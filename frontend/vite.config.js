@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
-        name: 'SIGIREC - Gestión de Recaudación Comunitaria',
+        name: 'SIGIREC - Sistema de Gestión Integral de Recursos Económicos Comunitarios',
         short_name: 'SIGIREC',
-        description: 'Sistema de Gestión Integral de Recaudación Comunitaria',
+        description: 'Sistema de Gestión Integral de Recursos Económicos Comunitarios',
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',

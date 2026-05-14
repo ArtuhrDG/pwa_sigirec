@@ -3,6 +3,9 @@
 // =============================================================================
 
 import { Router } from 'express';
+import rutasAuth from './rutasAuth.js';
+import rutasRegistro from './rutasRegistro.js';
+import rutasRecuperacion from './rutasRecuperacion.js';
 
 const router = Router();
 
@@ -16,26 +19,22 @@ router.get('/health', (req, res) => {
 });
 
 // =============================================================================
-// Registro de rutas por módulo
+// Módulo de Autenticación (Sprint 2)
 // =============================================================================
-// Se irán agregando conforme se desarrollen los módulos:
-//
-// import authRoutes from './auth.routes.js';
-// import comuneroRoutes from './comunero.routes.js';
-// import aporteRoutes from './aporte.routes.js';
-// import deudaRoutes from './deuda.routes.js';
-// import movimientoRoutes from './movimiento.routes.js';
-// import directivaRoutes from './directiva.routes.js';
-// import dashboardRoutes from './dashboard.routes.js';
-// import notificacionRoutes from './notificacion.routes.js';
-//
-// router.use('/auth', authRoutes);
-// router.use('/comuneros', comuneroRoutes);
-// router.use('/aportes', aporteRoutes);
-// router.use('/deudas', deudaRoutes);
-// router.use('/movimientos', movimientoRoutes);
-// router.use('/directivas', directivaRoutes);
-// router.use('/dashboard', dashboardRoutes);
-// router.use('/notificaciones', notificacionRoutes);
+
+router.use('/auth', rutasAuth);
+router.use('/registro', rutasRegistro);
+router.use('/recuperacion', rutasRecuperacion);
+
+// =============================================================================
+// Módulos siguientes (se agregarán en sprints posteriores)
+// =============================================================================
+// router.use('/comuneros', rutasComuneros);
+// router.use('/aportes', rutasAportes);
+// router.use('/deudas', rutasDeudas);
+// router.use('/movimientos', rutasMovimientos);
+// router.use('/directivas', rutasDirectivas);
+// router.use('/dashboard', rutasDashboard);
+// router.use('/notificaciones', rutasNotificaciones);
 
 export default router;

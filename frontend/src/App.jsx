@@ -1,68 +1,67 @@
 // =============================================================================
 // SIGIREC PWA - Componente Principal (App)
 // =============================================================================
-// Maneja el enrutamiento principal de la aplicación
 
 import { Routes, Route, Navigate } from 'react-router-dom'
+import PaginaLogin from './pages/PaginaLogin'
+import PaginaRegistro from './pages/PaginaRegistro'
+import PaginaRecuperarContrasena from './pages/PaginaRecuperarContrasena'
+import PaginaRestablecerContrasena from './pages/PaginaRestablecerContrasena'
+import RutaProtegida from './components/RutaProtegida'
+
+// Placeholder temporal de Dashboard (se reemplazará en Sprint 3)
+function PaginaDashboard() {
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="text-center">
+        <h1 className="text-4xl font-bold text-purple-900 mb-4">SIGIREC</h1>
+        <p className="text-gray-600 text-lg mb-6">
+          Bienvenido al Sistema de Gestión Integral de Recaudación Comunitaria
+        </p>
+        <p className="text-green-600 font-medium mb-8">✅ Sesión activa</p>
+        <button
+          onClick={() => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.href = '/login';
+          }}
+          className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-all"
+        >
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function App() {
   return (
     <Routes>
       {/* =================================================================
-          Rutas públicas (Autenticación)
+          Rutas públicas (Autenticación - Sprint 2)
           ================================================================= */}
-      {/* Se implementarán en el Sprint 2:
-          <Route path="/login" element={<Login />} />
-          <Route path="/registro" element={<Registro />} />
-          <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
-      */}
+      <Route path="/login" element={<PaginaLogin />} />
+      <Route path="/registro" element={<PaginaRegistro />} />
+      <Route path="/recuperar-contrasena" element={<PaginaRecuperarContrasena />} />
+      <Route path="/restablecer-contrasena/:token" element={<PaginaRestablecerContrasena />} />
 
       {/* =================================================================
-          Rutas protegidas (dentro del layout principal)
+          Rutas protegidas
           ================================================================= */}
-      {/* Se implementarán en sprints posteriores:
-          <Route path="/" element={<LayoutPrincipal />}>
-            <Route index element={<Dashboard />} />
-            <Route path="comuneros" element={<Comuneros />} />
-            <Route path="aportes" element={<Aportes />} />
-            <Route path="deudas" element={<Deudas />} />
-            <Route path="balance" element={<Balance />} />
-            <Route path="directiva" element={<Directiva />} />
-            <Route path="perfil" element={<Perfil />} />
-            <Route path="notificaciones" element={<Notificaciones />} />
-          </Route>
-      */}
-
-      {/* Ruta temporal - página de inicio */}
       <Route
-        path="/"
+        path="/dashboard"
         element={
-          <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-            <div className="text-center">
-              <h1 className="text-4xl font-bold text-white mb-4">
-                SIGIREC
-              </h1>
-              <p className="text-slate-400 text-lg">
-                Sistema de Gestión Integral de Recaudación Comunitaria
-              </p>
-              <div className="mt-8 flex gap-3 justify-center">
-                <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-sm font-medium">
-                  ✅ React {/* React 19 */}
-                </span>
-                <span className="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 text-sm font-medium">
-                  ✅ Tailwind CSS
-                </span>
-                <span className="px-3 py-1 rounded-full bg-violet-500/20 text-violet-400 text-sm font-medium">
-                  ✅ PWA
-                </span>
-              </div>
-            </div>
-          </div>
+          <RutaProtegida>
+            <PaginaDashboard />
+          </RutaProtegida>
         }
       />
 
+      {/* Ruta raíz redirige a login */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
+
       {/* Ruta no encontrada */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )
 }
