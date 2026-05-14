@@ -1,0 +1,82 @@
+# Dependencias
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Variables de entorno
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Archivos de sistema operativo
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# IDEs y editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Cobertura de tests
+coverage/
+.nyc_output/
+*.lcov
+
+# Build y distribución
+dist/
+build/
+out/
+
+# Archivos temporales
+tmp/
+temp/
+*.tmp
+
+# Prisma
+# Mantener: prisma/schema.prisma y prisma/migrations/
+# No ignorar el historial de migraciones para control de versiones
+
+# Base de datos local (si usas SQLite para desarrollo)
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploads y archivos generados
+uploads/
+public/uploads/
+
+# Cache
+.cache/
+.parcel-cache/
