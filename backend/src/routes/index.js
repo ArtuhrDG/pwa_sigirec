@@ -27,9 +27,17 @@ router.use('/registro', rutasRegistro);
 router.use('/recuperacion', rutasRecuperacion);
 
 // =============================================================================
+// Módulo de Comuneros (Sprint 3)
+// =============================================================================
+import rutasComuneros from './rutasComuneros.js';
+import rutasPerfil from './rutasPerfil.js';
+
+router.use('/comuneros', rutasComuneros);
+router.use('/perfil', rutasPerfil);
+
+// =============================================================================
 // Módulos siguientes (se agregarán en sprints posteriores)
 // =============================================================================
-// router.use('/comuneros', rutasComuneros);
 // router.use('/aportes', rutasAportes);
 // router.use('/deudas', rutasDeudas);
 // router.use('/movimientos', rutasMovimientos);

@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import useAuthStore from '../context/authStore';
+import { obtenerModulosAccesibles } from '../utils/permisos';
+import { IconoHome, IconoUsuario, IconoPerfil, IconoMenu, IconoSalir, IconoCerrar } from '../utils/iconos';
+
+const iconos = {
+  home: IconoHome,
+  usuarios: IconoUsuario,
+  perfil: IconoPerfil,
+};
+
+export default function Sidebar({ onLogout }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
+  const usuario = useAuthStore((s) => s.usuario);
+
+  const modulos = usuario ? obtenerModulosAccesibles(usuario.roles) : [];
+
+  const isActive = (path) => location.pathname === path;
+
+  return (
+    <>
+      <button
+        onClick={() => setIsOpen(true)}
+        className="lg:hidden fixed top-4 left-4 z-50 bg-purple-700 text-white p-2 rounded-lg shadow-lg hover:bg-purple-800 transition-colors"
+        aria-label="Abrir menú"
+      >
+        <IconoMenu size={24} />
+      </button>
+
+      {isOpen && (
+        <div className="lg:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setIsOpen(false)} />
+      )}
+
+      <aside
+        className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg z-40 transition-all duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } w-64`}
+      >
+        <div className="flex flex-col h-full">
+          <div className="flex items-center justify-between p-4 border-b border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-purple-700 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold">S</span>
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-gray-800">SIGIREC</h2>
+                <p className="text-xs text-gray-500">Menú</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            >
+              <IconoCerrar size={20} />
+            </button>
+          </div>
+
+          <div className="p-4 border-b border-gray-200 bg-purple-50">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-purple-700 font-bold text-lg">
+                  {(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-800 truncate">
+                  {usuario?.nombre_usuario}
+                </p>
+                <p className="text-xs text-purple-600 truncate">
+                  {usuario?.roles?.[0]?.nombre_rol || 'Usuario'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto p-4">
+            <ul className="space-y-2">
+              {modulos.map((modulo) => {
+                const active = isActive(modulo.path);
+                const Icono = iconos[modulo.icon] || IconoHome;
+                return (
+                  <li key={modulo.id}>
+                    <Link
+                      to={modulo.path}
+                      onClick={() => setIsOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                        active
+                          ? 'bg-purple-700 text-white shadow-md'
+                          : 'text-gray-700 hover:bg-purple-50 hover:text-purple-700'
+                      }`}
+                    >
+                      <Icono size={20} />
+                      <span className="font-medium">{modulo.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="p-4 border-t border-gray-200">
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <IconoSalir size={20} />
+              <span className="font-medium">Cerrar Sesión</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

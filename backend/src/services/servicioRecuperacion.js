@@ -9,7 +9,142 @@ import servicioEmail from './servicioEmail.js';
 
 const servicioRecuperacion = {
   /**
-   * Solicitar recuperación de contraseña.
+   * Obtener el correo enmascarado de un usuario por su nombre de usuario.
+   * Ejemplo: ju**@gm***.com
+   * @param {string} nombreUsuario
+   * @returns {Promise<{encontrado: boolean, correoEnmascarado?: string, mensaje: string}>}
+   */
+  async obtenerCorreoPorUsuario(nombreUsuario) {
+    try {
+      const usuario = await prisma.usuario.findUnique({
+        where: { nombre_usuario: nombreUsuario },
+        select: {
+          id_usuario: true,
+          estado: true,
+          comunero: {
+            select: { correo_electronico: true },
+          },
+        },
+      });
+
+      if (!usuario || usuario.estado !== 'activo') {
+        return {
+          encontrado: false,
+          mensaje: 'No se encontró una cuenta con ese nombre de usuario.',
+        };
+      }
+
+      const correo = usuario.comunero?.correo_electronico;
+      if (!correo) {
+        return {
+          encontrado: false,
+          mensaje: 'La cuenta no tiene un correo electrónico registrado. Contacta al administrador.',
+        };
+      }
+
+      // Enmascarar correo: ju**@gm***.com
+      const [local, dominio] = correo.split('@');
+      const [domNombre, ...domExt] = dominio.split('.');
+      const localEnmascarado =
+        local.length <= 2
+          ? local[0] + '*'
+          : local.substring(0, 2) + '*'.repeat(Math.min(local.length - 2, 4));
+      const domEnmascarado =
+        domNombre.length <= 2
+          ? domNombre[0] + '*'
+          : domNombre.substring(0, 2) + '*'.repeat(Math.min(domNombre.length - 2, 3));
+      const correoEnmascarado = `${localEnmascarado}@${domEnmascarado}.${domExt.join('.')}`;
+
+      return {
+        encontrado: true,
+        correoEnmascarado,
+        mensaje: 'Correo encontrado.',
+      };
+    } catch (error) {
+      console.error('❌ Error en obtenerCorreoPorUsuario:', error.message);
+      return {
+        encontrado: false,
+        mensaje: 'Error al buscar el correo asociado.',
+      };
+    }
+  },
+
+  /**
+   * Solicitar recuperación usando el nombre de usuario.
+   * Busca el email del comunero vinculado y envía el enlace.
+   * @param {string} nombreUsuario
+   * @returns {Promise<{exito: boolean, mensaje: string}>}
+   */
+  async solicitarRecuperacionPorUsuario(nombreUsuario) {
+    try {
+      const usuario = await prisma.usuario.findUnique({
+        where: { nombre_usuario: nombreUsuario },
+        select: {
+          id_usuario: true,
+          nombre_usuario: true,
+          estado: true,
+          comunero: {
+            select: { correo_electronico: true },
+          },
+        },
+      });
+
+      if (!usuario || usuario.estado !== 'activo' || !usuario.comunero?.correo_electronico) {
+        return {
+          exito: false,
+          mensaje: 'No se pudo procesar la solicitud. Verifica tu nombre de usuario.',
+        };
+      }
+
+      const email = usuario.comunero.correo_electronico;
+
+      // Invalidar tokens anteriores
+      await prisma.tokenRecuperacion.updateMany({
+        where: {
+          id_usuario: usuario.id_usuario,
+          usado: false,
+          fecha_expiracion: { gt: new Date() },
+        },
+        data: { usado: true },
+      });
+
+      // Generar token seguro
+      const token = crypto.randomBytes(32).toString('hex');
+      const fechaExpiracion = new Date();
+      fechaExpiracion.setMinutes(fechaExpiracion.getMinutes() + 10);
+
+      await prisma.tokenRecuperacion.create({
+        data: {
+          id_usuario: usuario.id_usuario,
+          token,
+          fecha_expiracion: fechaExpiracion,
+          usado: false,
+        },
+      });
+
+      console.log(`🔑 Token de recuperación generado para: ${usuario.nombre_usuario}`);
+
+      await servicioEmail.enviarCorreoRecuperacion(
+        email,
+        usuario.nombre_usuario,
+        token
+      );
+
+      return {
+        exito: true,
+        mensaje: 'Se ha enviado un enlace de recuperación a tu correo electrónico.',
+      };
+    } catch (error) {
+      console.error('❌ Error en solicitarRecuperacionPorUsuario:', error.message);
+      return {
+        exito: false,
+        mensaje: 'Hubo un error al procesar tu solicitud. Intenta nuevamente.',
+      };
+    }
+  },
+
+  /**
+   * Solicitar recuperación de contraseña por email.
    * Busca al comunero por email, genera token y envía correo.
    * Por seguridad, siempre retorna el mismo mensaje (exista o no el email).
    * @param {string} email
