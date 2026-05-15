@@ -179,14 +179,16 @@ export default function PaginaDirectiva() {
     }
   };
 
+  const comunerosConUsuario = comuneros.filter((c) => c.usuario);
+
   const sectoresOcupados = vocales.map((v) => {
-    const c = comuneros.find((c) => c.id_comunero === parseInt(v.id_usuario));
+    const c = comunerosConUsuario.find((c) => c.usuario?.id_usuario === parseInt(v.id_usuario));
     return c ? c.id_sector : null;
   }).filter(Boolean);
 
   const comunerosFiltrados = (busqueda, excluir = []) =>
-    comuneros.filter((c) => {
-      if (excluir.includes(c.id_comunero)) return false;
+    comunerosConUsuario.filter((c) => {
+      if (excluir.includes(c.usuario.id_usuario)) return false;
       if (!busqueda) return true;
       const q = busqueda.toLowerCase();
       return c.nombres.toLowerCase().includes(q) || c.apellidos.toLowerCase().includes(q) || c.cedula.includes(q);
@@ -375,7 +377,7 @@ export default function PaginaDirectiva() {
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                       <option value="">Seleccione un comunero</option>
                       {comunerosFiltrados(busquedaAsignar).map((c) => (
-                        <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
+                        <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
                       ))}
                     </select>
                   </div>
@@ -389,10 +391,10 @@ export default function PaginaDirectiva() {
                         className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <option value="">Seleccione un comunero</option>
                         {comunerosFiltrados(busquedaAsignar, [...nuevosCargos.map((nc) => parseInt(nc.id_usuario)).filter(Boolean)]).filter((c) => {
-                          if (v.id_usuario === String(c.id_comunero)) return true;
-                          return !sectoresOcupados.includes(c.id_sector) || vocales.some((vv, vi) => vi !== idx && vv.id_usuario === String(c.id_comunero));
+                          if (v.id_usuario === String(c.usuario.id_usuario)) return true;
+                          return !sectoresOcupados.includes(c.id_sector) || vocales.some((vv, vi) => vi !== idx && vv.id_usuario === String(c.usuario.id_usuario));
                         }).map((c) => (
-                          <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
+                          <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
                         ))}
                       </select>
                       {vocales.length > 1 && <button onClick={() => setVocales(vocales.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg">×</button>}
@@ -404,6 +406,9 @@ export default function PaginaDirectiva() {
                     </button>
                   )}
                 </div>
+                {comuneros.length > 0 && comuneros.filter((c) => !c.usuario).length > 0 && (
+                  <p className="text-xs text-amber-600">{comuneros.filter((c) => !c.usuario).length} comunero(s) no tienen usuario y no aparecen en la lista.</p>
+                )}
               </div>
               <div className="flex gap-3 mt-6">
                 <button onClick={() => setModalAsignar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
@@ -452,7 +457,7 @@ export default function PaginaDirectiva() {
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                     <option value="">Seleccione un comunero</option>
                     {comunerosFiltrados(busquedaCambio).map((c) => (
-                      <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
+                      <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
                     ))}
                   </select>
                 </div>
@@ -466,7 +471,7 @@ export default function PaginaDirectiva() {
                       className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                       <option value="">Seleccione un comunero</option>
                       {comunerosFiltrados(busquedaCambio, cargosCambio.map((nc) => parseInt(nc.id_usuario)).filter(Boolean)).map((c) => (
-                        <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
+                        <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
                       ))}
                     </select>
                     {vocalesCambio.length > 1 && <button onClick={() => setVocalesCambio(vocalesCambio.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg">×</button>}
