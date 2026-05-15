@@ -93,36 +93,90 @@ const servicioDirectiva = {
     });
   },
 
-  async cambioCompletoDirectiva(nuevosCargos, usuarioActualId) {
-    const periodo = await this.obtenerPeriodoActivo();
-    const fecha = new Date();
-    const mes = fecha.getMonth() + 1;
+  async asignarRoles(nuevosCargos, usuarioActualId) {
+    let periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
 
-    if (mes < 12) {
-      throw new Error('El cambio completo de directiva solo puede realizarse en diciembre');
+    if (!periodo) {
+      const anio = new Date().getFullYear();
+      periodo = await prisma.periodoGestion.create({
+        data: {
+          anio,
+          fecha_inicio: new Date(anio, 0, 1),
+          fecha_fin: new Date(anio, 11, 31),
+          estado: 'activo',
+        },
+      });
     }
 
-    return prisma.$transaction(async (tx) => {
-      await tx.directiva.updateMany({
-        where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
-        data: { activo: false, fecha_finalizacion: fecha, motivo_finalizacion: 'Cambio completo de directiva', finalizado_por: usuarioActualId },
+    const creados = [];
+    for (const nc of nuevosCargos) {
+      if (!nc.id_usuario) continue;
+      const d = await prisma.directiva.create({
+        data: {
+          id_periodo_gestion: periodo.id_periodo_gestion,
+          id_usuario: parseInt(nc.id_usuario),
+          cargo: nc.cargo,
+          activo: true,
+        },
       });
+      creados.push(d);
+    }
 
-      const creados = [];
-      for (const nc of nuevosCargos) {
-        const d = await tx.directiva.create({
-          data: {
-            id_periodo_gestion: periodo.id_periodo_gestion,
-            id_usuario: parseInt(nc.id_usuario),
-            cargo: nc.cargo,
-            activo: true,
-          },
+    return { mensaje: `${creados.length} cargo(s) asignado(s) exitosamente`, miembros: creados.length, periodo: periodo.anio };
+  },
+
+  async cambioCompletoDirectiva(nuevosCargos, usuarioActualId) {
+    let periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+
+    if (periodo) {
+      const totalIngresos = await prisma.movimiento.aggregate({
+        where: { id_periodo_gestion: periodo.id_periodo_gestion, eliminado: false, tipo_movimiento: { naturaleza: 'I' } },
+        _sum: { monto: true },
+      });
+      const totalGastos = await prisma.movimiento.aggregate({
+        where: { id_periodo_gestion: periodo.id_periodo_gestion, eliminado: false, tipo_movimiento: { naturaleza: 'E' } },
+        _sum: { monto: true },
+      });
+      const saldoFinal = Number(totalIngresos._sum.monto || 0) - Number(totalGastos._sum.monto || 0);
+
+      await prisma.$transaction(async (tx) => {
+        await tx.directiva.updateMany({
+          where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
+          data: { activo: false, fecha_finalizacion: new Date(), motivo_finalizacion: 'Cambio completo de directiva', finalizado_por: usuarioActualId },
         });
-        creados.push(d);
-      }
+        await tx.periodoGestion.update({
+          where: { id_periodo_gestion: periodo.id_periodo_gestion },
+          data: { estado: 'cerrado', saldo_final: saldoFinal, cerrado_por: usuarioActualId, fecha_cierre: new Date() },
+        });
+      });
+    }
 
-      return { mensaje: 'Directiva cambiada exitosamente', miembros: creados.length };
+    const nuevoAnio = periodo ? periodo.anio + 1 : new Date().getFullYear();
+    periodo = await prisma.periodoGestion.create({
+      data: {
+        anio: nuevoAnio,
+        fecha_inicio: new Date(nuevoAnio, 0, 1),
+        fecha_fin: new Date(nuevoAnio, 11, 31),
+        saldo_inicial: 0,
+        estado: 'activo',
+      },
     });
+
+    const creados = [];
+    for (const nc of nuevosCargos) {
+      if (!nc.id_usuario) continue;
+      const d = await prisma.directiva.create({
+        data: {
+          id_periodo_gestion: periodo.id_periodo_gestion,
+          id_usuario: parseInt(nc.id_usuario),
+          cargo: nc.cargo,
+          activo: true,
+        },
+      });
+      creados.push(d);
+    }
+
+    return { mensaje: `Directiva del periodo ${nuevoAnio} creada exitosamente`, miembros: creados.length, periodo: nuevoAnio };
   },
 
   async cerrarPeriodo(usuarioActualId) {
@@ -183,7 +237,43 @@ const servicioDirectiva = {
   },
 
   async listarHistorialPeriodos() {
-    return prisma.periodoGestion.findMany({ orderBy: { anio: 'desc' } });
+    const periodos = await prisma.periodoGestion.findMany({
+      orderBy: { anio: 'desc' },
+      include: {
+        usuario_cierre: { select: { nombre_usuario: true } },
+        directivas: {
+          where: { activo: false },
+          include: {
+            usuario: {
+              select: {
+                nombre_usuario: true,
+                comunero: { select: { nombres: true, apellidos: true } },
+              },
+            },
+            usuario_finalizador: { select: { nombre_usuario: true } },
+          },
+        },
+      },
+    });
+
+    return periodos.map((p) => ({
+      id_periodo_gestion: p.id_periodo_gestion,
+      anio: p.anio,
+      fecha_inicio: p.fecha_inicio,
+      fecha_fin: p.fecha_fin,
+      saldo_inicial: Number(p.saldo_inicial),
+      saldo_final: p.saldo_final ? Number(p.saldo_final) : null,
+      estado: p.estado,
+      cerrado_por: p.usuario_cierre?.nombre_usuario || null,
+      fecha_cierre: p.fecha_cierre,
+      miembros: p.directivas.map((d) => ({
+        cargo: d.cargo,
+        usuario: d.usuario?.nombre_usuario || 'Desconocido',
+        nombre: d.usuario?.comunero ? `${d.usuario.comunero.nombres} ${d.usuario.comunero.apellidos}` : 'N/A',
+        fecha_finalizacion: d.fecha_finalizacion,
+        motivo_finalizacion: d.motivo_finalizacion,
+      })),
+    }));
   },
 };
 

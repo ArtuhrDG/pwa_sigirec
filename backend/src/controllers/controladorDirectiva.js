@@ -30,6 +30,17 @@ const controladorDirectiva = {
     }
   },
 
+  async asignarRoles(req, res) {
+    try {
+      const { cargos } = req.body;
+      if (!cargos || !cargos.length) return res.status(400).json({ ok: false, mensaje: 'Debe proporcionar al menos un cargo' });
+      const resultado = await servicioDirectiva.asignarRoles(cargos, req.usuario?.id_usuario);
+      res.json({ ok: true, ...resultado });
+    } catch (error) {
+      res.status(400).json({ ok: false, mensaje: error.message });
+    }
+  },
+
   async cambioCompleto(req, res) {
     try {
       const { cargos } = req.body;
