@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { obtenerDirectiva, listarHistorialPeriodos, reemplazarMiembro, cambioCompleto } from '../services/servicioDirectiva';
+import { obtenerDirectiva, listarHistorialPeriodos, reemplazarMiembro, cambioCompleto, asignarRoles } from '../services/servicioDirectiva';
 import { listarComuneros } from '../services/servicioComuneros';
 import { IconoCerrar, IconoBusqueda } from '../utils/iconos';
 
@@ -64,6 +64,17 @@ export default function PaginaDirectiva() {
 
   useEffect(() => { cargarDatos(); }, []);
 
+  // Auto-abrir modal si no hay periodo o no hay directivos asignados
+  useEffect(() => {
+    if (!loading && directiva) {
+      const hayMiembros = CARGOS_DIRECTIVA.some((c) => directiva[c.cargo]);
+      const hayVocales = (directiva.vocales || []).length > 0;
+      if (!hayMiembros && !hayVocales) {
+        abrirAsignar();
+      }
+    }
+  }, [directiva, loading]);
+
   const todosMiembros = {};
   if (directiva) {
     CARGOS_DIRECTIVA.forEach((c) => { todosMiembros[c.cargo] = directiva[c.cargo]; });
@@ -125,11 +136,7 @@ export default function PaginaDirectiva() {
     if (todos.length === 0) { setError('Seleccione al menos un miembro'); return; }
     try {
       setLoading(true);
-      const res = await fetch('/api/directiva/asignar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
-        body: JSON.stringify({ cargos: todos }),
-      }).then((r) => r.json());
+      const res = await asignarRoles(todos);
       if (res.ok) {
         setSuccess(res.mensaje);
         setModalAsignar(false);
@@ -137,7 +144,7 @@ export default function PaginaDirectiva() {
       } else {
         setError(res.mensaje);
       }
-    } catch { setError('Error al asignar cargos'); }
+    } catch (err) { setError(err.response?.data?.mensaje || 'Error al asignar cargos'); }
     finally { setLoading(false); }
   };
 
