@@ -1,0 +1,30 @@
+import { Router } from 'express';
+import auth from '../middlewares/auth.js';
+import verificarRol from '../middlewares/role.js';
+import controladorAportes from '../controllers/controladorAportes.js';
+
+const router = Router();
+
+router.use(auth);
+
+// Tipos de aporte
+router.get('/tipos', controladorAportes.listarTiposAporte);
+
+// Motivos de aporte (Presidente)
+router.get('/motivos', verificarRol('administrador', 'presidente'), controladorAportes.listarMotivos);
+router.get('/motivos/:id', verificarRol('administrador', 'presidente'), controladorAportes.obtenerMotivo);
+router.post('/motivos', verificarRol('administrador', 'presidente'), controladorAportes.crearMotivo);
+router.put('/motivos/:id', verificarRol('administrador', 'presidente'), controladorAportes.actualizarMotivo);
+router.delete('/motivos/:id', verificarRol('administrador', 'presidente'), controladorAportes.eliminarMotivo);
+
+// Cobro de aportes (Vocal)
+router.get('/pendientes', verificarRol('administrador', 'presidente', 'vocal'), controladorAportes.listarPendientes);
+router.post('/pagar', verificarRol('administrador', 'vocal'), controladorAportes.registrarPago);
+router.post('/no-pagar', verificarRol('administrador', 'vocal'), controladorAportes.registrarNoPago);
+
+// Consolidación de aportes (Tesorero)
+router.get('/consolidar/pendientes', verificarRol('administrador', 'tesorero'), controladorAportes.listarPendientesConsolidar);
+router.post('/consolidar/:idTipoAporte', verificarRol('administrador', 'tesorero'), controladorAportes.consolidarAportes);
+router.get('/consolidar/historial', verificarRol('administrador', 'tesorero', 'presidente'), controladorAportes.listarHistorialConsolidaciones);
+
+export default router;

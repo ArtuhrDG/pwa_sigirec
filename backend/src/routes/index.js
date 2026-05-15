@@ -36,9 +36,15 @@ router.use('/comuneros', rutasComuneros);
 router.use('/perfil', rutasPerfil);
 
 // =============================================================================
+// Módulo de Aportes (Sprint 4)
+// =============================================================================
+import rutasAportes from './rutasAportes.js';
+
+router.use('/aportes', rutasAportes);
+
+// =============================================================================
 // Módulos siguientes (se agregarán en sprints posteriores)
 // =============================================================================
-// router.use('/aportes', rutasAportes);
 // router.use('/deudas', rutasDeudas);
 // router.use('/movimientos', rutasMovimientos);
 // router.use('/directivas', rutasDirectivas);

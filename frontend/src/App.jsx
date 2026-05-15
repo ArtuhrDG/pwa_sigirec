@@ -11,6 +11,9 @@ import RutaProtegida from './components/RutaProtegida'
 import DashboardLayout from './components/DashboardLayout'
 import PaginaComuneros from './pages/PaginaComuneros'
 import PaginaPerfil from './pages/PaginaPerfil'
+import PaginaMotivosAporte from './pages/PaginaMotivosAporte'
+import PaginaCobroAportes from './pages/PaginaCobroAportes'
+import PaginaConsolidarAportes from './pages/PaginaConsolidarAportes'
 
 function App() {
   return (
@@ -45,6 +48,9 @@ function App() {
           </div>
         } />
         <Route path="comuneros" element={<PaginaComuneros />} />
+        <Route path="motivos-aporte" element={<PaginaMotivosAporte />} />
+        <Route path="cobro-aportes" element={<PaginaCobroAportes />} />
+        <Route path="consolidar-aportes" element={<PaginaConsolidarAportes />} />
         <Route path="perfil" element={<PaginaPerfil />} />
       </Route>
 

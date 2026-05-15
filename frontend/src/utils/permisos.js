@@ -14,6 +14,27 @@ const MODULOS = [
     roles: ['presidente', 'administrador'],
   },
   {
+    id: 'motivos-aporte',
+    label: 'Motivos de Aporte',
+    path: '/motivos-aporte',
+    icon: 'home',
+    roles: ['presidente', 'administrador'],
+  },
+  {
+    id: 'cobro-aportes',
+    label: 'Cobro de Aportes',
+    path: '/cobro-aportes',
+    icon: 'home',
+    roles: ['vocal', 'administrador'],
+  },
+  {
+    id: 'consolidar-aportes',
+    label: 'Consolidar Aportes',
+    path: '/consolidar-aportes',
+    icon: 'home',
+    roles: ['tesorero', 'administrador'],
+  },
+  {
     id: 'perfil',
     label: 'Mi Perfil',
     path: '/perfil',
