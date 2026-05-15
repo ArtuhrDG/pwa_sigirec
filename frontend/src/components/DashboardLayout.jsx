@@ -1,15 +1,24 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import NetworkStatusIndicator from './NetworkStatusIndicator';
 import NotificacionesDropdown from './NotificacionesDropdown';
 import PerfilModal from './PerfilModal';
 import useAuthStore from '../context/authStore';
+import { IconoPerfil, IconoSalir } from '../utils/iconos';
 
 export default function DashboardLayout() {
   const [perfilAbierto, setPerfilAbierto] = useState(false);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const menuRef = useRef(null);
   const usuario = useAuthStore((s) => s.usuario);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleClick = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuAbierto(false); };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -24,15 +33,40 @@ export default function DashboardLayout() {
         <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex justify-end items-center gap-3">
             <NotificacionesDropdown />
-            <button
-              onClick={() => setPerfilAbierto(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
-            >
-              <div className="w-8 h-8 bg-purple-200 rounded-full flex items-center justify-center">
-                <span className="text-purple-700 font-bold text-sm">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
-              </div>
-              <span className="hidden sm:inline font-medium">{usuario?.nombre_usuario}</span>
-            </button>
+            <div ref={menuRef} className="relative">
+              <button
+                onClick={() => setMenuAbierto(!menuAbierto)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
+              >
+                <div className="w-8 h-8 bg-purple-200 rounded-full flex items-center justify-center">
+                  <span className="text-purple-700 font-bold text-sm">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
+                </div>
+                <span className="hidden sm:inline font-medium">{usuario?.nombre_usuario}</span>
+                <svg className={`w-4 h-4 text-gray-400 transition-transform ${menuAbierto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {menuAbierto && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
+                  <button
+                    onClick={() => { setMenuAbierto(false); setPerfilAbierto(true); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm rounded-t-lg"
+                  >
+                    <IconoPerfil size={18} />
+                    <span>Actualizar Perfil</span>
+                  </button>
+                  <div className="border-t border-gray-100" />
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition-colors text-sm rounded-b-lg"
+                  >
+                    <IconoSalir size={18} />
+                    <span>Cerrar Sesión</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

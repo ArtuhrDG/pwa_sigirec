@@ -43,9 +43,9 @@ const controladorDirectiva = {
 
   async cambioCompleto(req, res) {
     try {
-      const { cargos } = req.body;
+      const { cargos, fecha_inicio, fecha_fin } = req.body;
       if (!cargos || !cargos.length) return res.status(400).json({ ok: false, mensaje: 'Debe proporcionar los nuevos cargos' });
-      const resultado = await servicioDirectiva.cambioCompletoDirectiva(cargos, req.usuario?.id_usuario);
+      const resultado = await servicioDirectiva.cambioCompletoDirectiva(cargos, req.usuario?.id_usuario, fecha_inicio, fecha_fin);
       res.json({ ok: true, ...resultado });
     } catch (error) {
       res.status(400).json({ ok: false, mensaje: error.message });

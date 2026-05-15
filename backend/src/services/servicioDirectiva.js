@@ -125,7 +125,7 @@ const servicioDirectiva = {
     return { mensaje: `${creados.length} cargo(s) asignado(s) exitosamente`, miembros: creados.length, periodo: periodo.anio };
   },
 
-  async cambioCompletoDirectiva(nuevosCargos, usuarioActualId) {
+  async cambioCompletoDirectiva(nuevosCargos, usuarioActualId, fechaInicio, fechaFin) {
     let periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
 
     if (periodo) {
@@ -151,12 +151,14 @@ const servicioDirectiva = {
       });
     }
 
-    const nuevoAnio = periodo ? periodo.anio + 1 : new Date().getFullYear();
+    const inicio = fechaInicio ? new Date(fechaInicio) : new Date(new Date().getFullYear(), 0, 1);
+    const fin = fechaFin ? new Date(fechaFin) : new Date(new Date().getFullYear(), 11, 31);
+    const nuevoAnio = inicio.getFullYear();
     periodo = await prisma.periodoGestion.create({
       data: {
         anio: nuevoAnio,
-        fecha_inicio: new Date(nuevoAnio, 0, 1),
-        fecha_fin: new Date(nuevoAnio, 11, 31),
+        fecha_inicio: inicio,
+        fecha_fin: fin,
         saldo_inicial: 0,
         estado: 'activo',
       },
