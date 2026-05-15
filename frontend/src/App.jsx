@@ -17,6 +17,8 @@ import PaginaConsolidarAportes from './pages/PaginaConsolidarAportes'
 import PaginaDeudas from './pages/PaginaDeudas'
 import PaginaConsolidarDeudas from './pages/PaginaConsolidarDeudas'
 import PaginaMovimientos from './pages/PaginaMovimientos'
+import PaginaDashboard from './pages/PaginaDashboard'
+import PaginaDirectiva from './pages/PaginaDirectiva'
 
 function App() {
   return (
@@ -41,15 +43,7 @@ function App() {
         }
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={
-          <div className="text-center py-12">
-            <h1 className="text-4xl font-bold text-purple-900 mb-4">SIGIREC</h1>
-            <p className="text-gray-600 text-lg">
-              Bienvenido al Sistema de Gestión Integral de Recaudación Comunitaria
-            </p>
-            <p className="text-green-600 font-medium mt-8">✅ Sesión activa</p>
-          </div>
-        } />
+        <Route path="dashboard" element={<PaginaDashboard />} />
         <Route path="comuneros" element={<PaginaComuneros />} />
         <Route path="motivos-aporte" element={<PaginaMotivosAporte />} />
         <Route path="cobro-aportes" element={<PaginaCobroAportes />} />
@@ -57,6 +51,7 @@ function App() {
         <Route path="deudas" element={<PaginaDeudas />} />
         <Route path="consolidar-deudas" element={<PaginaConsolidarDeudas />} />
         <Route path="movimientos" element={<PaginaMovimientos />} />
+        <Route path="directiva" element={<PaginaDirectiva />} />
         <Route path="perfil" element={<PaginaPerfil />} />
       </Route>
 

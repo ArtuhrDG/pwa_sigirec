@@ -56,6 +56,13 @@ const MODULOS = [
     roles: ['tesorero', 'administrador', 'presidente'],
   },
   {
+    id: 'directiva',
+    label: 'Directiva',
+    path: '/directiva',
+    icon: 'home',
+    roles: ['administrador', 'presidente'],
+  },
+  {
     id: 'perfil',
     label: 'Mi Perfil',
     path: '/perfil',

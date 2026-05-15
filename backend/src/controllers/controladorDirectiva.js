@@ -1,0 +1,63 @@
+import servicioDirectiva from '../services/servicioDirectiva.js';
+
+const controladorDirectiva = {
+  async obtenerDirectiva(req, res) {
+    try {
+      const directiva = await servicioDirectiva.obtenerDirectivaActual();
+      res.json({ ok: true, datos: directiva });
+    } catch (error) {
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener directiva' });
+    }
+  },
+
+  async listarCandidatos(req, res) {
+    try {
+      const usuarios = await servicioDirectiva.listarUsuariosConRoles();
+      res.json({ ok: true, datos: usuarios });
+    } catch (error) {
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener candidatos' });
+    }
+  },
+
+  async reemplazarMiembro(req, res) {
+    try {
+      const { id_directiva, id_usuario, motivo } = req.body;
+      if (!id_directiva || !id_usuario) return res.status(400).json({ ok: false, mensaje: 'Datos incompletos' });
+      const resultado = await servicioDirectiva.reemplazarMiembro(id_directiva, id_usuario, motivo, req.usuario?.id_usuario);
+      res.json({ ok: true, ...resultado });
+    } catch (error) {
+      res.status(400).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async cambioCompleto(req, res) {
+    try {
+      const { cargos } = req.body;
+      if (!cargos || !cargos.length) return res.status(400).json({ ok: false, mensaje: 'Debe proporcionar los nuevos cargos' });
+      const resultado = await servicioDirectiva.cambioCompletoDirectiva(cargos, req.usuario?.id_usuario);
+      res.json({ ok: true, ...resultado });
+    } catch (error) {
+      res.status(400).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async cerrarPeriodo(req, res) {
+    try {
+      const resultado = await servicioDirectiva.cerrarPeriodo(req.usuario?.id_usuario);
+      res.json({ ok: true, ...resultado });
+    } catch (error) {
+      res.status(400).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async listarHistorial(req, res) {
+    try {
+      const periodos = await servicioDirectiva.listarHistorialPeriodos();
+      res.json({ ok: true, datos: periodos });
+    } catch (error) {
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener historial' });
+    }
+  },
+};
+
+export default controladorDirectiva;

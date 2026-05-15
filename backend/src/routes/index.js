@@ -57,10 +57,17 @@ import rutasMovimientos from './rutasMovimientos.js';
 router.use('/movimientos', rutasMovimientos);
 
 // =============================================================================
+// Módulo de Directiva y Dashboard (Sprint 7)
+// =============================================================================
+import rutasDirectiva from './rutasDirectiva.js';
+import rutasDashboard from './rutasDashboard.js';
+
+router.use('/directiva', rutasDirectiva);
+router.use('/dashboard', rutasDashboard);
+
+// =============================================================================
 // Módulos siguientes (se agregarán en sprints posteriores)
 // =============================================================================
-// router.use('/directivas', rutasDirectivas);
-// router.use('/dashboard', rutasDashboard);
 // router.use('/notificaciones', rutasNotificaciones);
 
 export default router;
