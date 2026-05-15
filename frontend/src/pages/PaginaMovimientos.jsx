@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
-import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar } from '../utils/iconos';
+import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
+import syncQueueService from '../services/syncQueueService';
+import useNetworkStatus from '../hooks/useNetworkStatus';
+import { IconoAgregar, IconoEliminar, IconoCerrar } from '../utils/iconos';
 
 const formVacio = {
   id_tipo_movimiento: '',
@@ -10,12 +12,14 @@ const formVacio = {
 };
 
 export default function PaginaMovimientos() {
+  const { isOnline, pendientes } = useNetworkStatus();
   const [movimientos, setMovimientos] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [modoOffline, setModoOffline] = useState(false);
 
   const [filtroTipo, setFiltroTipo] = useState('');
   const [filtroFechaDesde, setFiltroFechaDesde] = useState('');
@@ -30,6 +34,7 @@ export default function PaginaMovimientos() {
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
+      setModoOffline(false);
       const params = {};
       if (filtroTipo) params.tipo = filtroTipo;
       if (filtroFechaDesde) params.fecha_desde = filtroFechaDesde;
@@ -43,7 +48,11 @@ export default function PaginaMovimientos() {
       setResumen(resumenRes.datos);
       setTipos(tiposRes.datos || []);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar datos');
+      if (!navigator.onLine) {
+        setModoOffline(true);
+      } else {
+        setError(err.response?.data?.mensaje || 'Error al cargar datos');
+      }
     } finally {
       setLoading(false);
     }
@@ -68,16 +77,18 @@ export default function PaginaMovimientos() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({ accion: 'POST', modulo: 'movimientos', url: '/movimientos', datos: form });
+      setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+      setModal(null);
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       setLoading(true);
       setError('');
-      if (modal === 'crear') {
-        await crearMovimiento(form);
-        setSuccess('Movimiento registrado exitosamente');
-      } else {
-        await actualizarMovimiento(editando.id_movimiento, form);
-        setSuccess('Movimiento actualizado exitosamente');
-      }
+      await crearMovimiento(form);
+      setSuccess('Movimiento registrado exitosamente');
       setModal(null);
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
@@ -90,6 +101,13 @@ export default function PaginaMovimientos() {
 
   const handleEliminar = async (id) => {
     if (!confirm('¿Está seguro de eliminar este movimiento?')) return;
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({ accion: 'DELETE', modulo: 'movimientos', url: `/movimientos/${id}`, datos: {} });
+      setMovimientos((prev) => prev.filter((m) => m.id_movimiento !== id));
+      setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       await eliminarMovimiento(id);
       setSuccess('Movimiento eliminado exitosamente');
@@ -118,6 +136,22 @@ export default function PaginaMovimientos() {
           </button>
         </div>
       </div>
+
+      {modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
+          <div className="text-amber-700 font-medium">Modo sin conexión</div>
+          <div className="flex-1 text-sm text-amber-700">
+            Los movimientos se guardarán localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
+          </div>
+          <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
+        </div>
+      )}
+
+      {!isOnline && !modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
+          Sin conexión a internet. Los movimientos se guardarán localmente.
+        </div>
+      )}
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}

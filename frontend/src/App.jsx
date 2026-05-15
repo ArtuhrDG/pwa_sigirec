@@ -22,7 +22,19 @@ import PaginaDirectiva from './pages/PaginaDirectiva'
 import PaginaMisCuentas from './pages/PaginaMisCuentas'
 import PaginaNotificaciones from './pages/PaginaNotificaciones'
 
+import { useEffect } from 'react'
+import syncQueueService from './services/syncQueueService'
+
 function App() {
+  useEffect(() => {
+    const initOffline = async () => {
+      if (navigator.onLine) {
+        await syncQueueService.sincronizarTodo();
+      }
+    };
+    initOffline();
+  }, []);
+
   return (
     <Routes>
       {/* =================================================================

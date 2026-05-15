@@ -1,14 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../context/authStore';
 import { listarPendientes, registrarPagoAporte, registrarNoPagoAporte } from '../services/servicioAportes';
-import { IconoCerrar, IconoCheck } from '../utils/iconos';
+import syncQueueService from '../services/syncQueueService';
+import useNetworkStatus from '../hooks/useNetworkStatus';
+import { IconoCerrar } from '../utils/iconos';
 
 export default function PaginaCobroAportes() {
   const usuario = useAuthStore((s) => s.usuario);
+  const { isOnline, pendientes } = useNetworkStatus();
   const [motivos, setMotivos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [modoOffline, setModoOffline] = useState(false);
   const [motivoExpandido, setMotivoExpandido] = useState(null);
   const [modalPago, setModalPago] = useState(null);
   const [metodoPago, setMetodoPago] = useState('efectivo');
@@ -22,10 +26,16 @@ export default function PaginaCobroAportes() {
     try {
       setLoading(true);
       setError('');
+      setModoOffline(false);
       const res = await listarPendientes(idSector);
       setMotivos(res.datos || []);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
+      if (!navigator.onLine) {
+        setModoOffline(true);
+        setError('');
+      } else {
+        setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
+      }
     } finally {
       setLoading(false);
     }
@@ -33,16 +43,38 @@ export default function PaginaCobroAportes() {
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
+  const guardarOffline = async (accion, datos) => {
+    await syncQueueService.encolar({
+      accion: 'POST',
+      modulo: 'aportes',
+      url: accion === 'pagar' ? '/aportes/pagar' : '/aportes/no-pagar',
+      datos,
+    });
+    setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+    setModalPago(null);
+    setMetodoPago('efectivo');
+    setReferencia('');
+    setMotivoNoPago('');
+    setTimeout(() => setSuccess(''), 4000);
+  };
+
   const handlePagar = async () => {
     if (!modalPago) return;
+    const datos = {
+      id_motivo_aporte: modalPago.id_motivo_aporte,
+      id_comunero: modalPago.id_comunero,
+      metodo_pago: metodoPago,
+      referencia: referencia || undefined,
+    };
+
+    if (!navigator.onLine) {
+      await guardarOffline('pagar', datos);
+      return;
+    }
+
     try {
       setLoading(true);
-      await registrarPagoAporte({
-        id_motivo_aporte: modalPago.id_motivo_aporte,
-        id_comunero: modalPago.id_comunero,
-        metodo_pago: metodoPago,
-        referencia: referencia || undefined,
-      });
+      await registrarPagoAporte(datos);
       setSuccess('Pago registrado exitosamente');
       setModalPago(null);
       setMetodoPago('efectivo');
@@ -58,13 +90,20 @@ export default function PaginaCobroAportes() {
 
   const handleNoPagar = async () => {
     if (!modalPago) return;
+    const datos = {
+      id_motivo_aporte: modalPago.id_motivo_aporte,
+      id_comunero: modalPago.id_comunero,
+      motivo: motivoNoPago || undefined,
+    };
+
+    if (!navigator.onLine) {
+      await guardarOffline('no-pagar', datos);
+      return;
+    }
+
     try {
       setLoading(true);
-      await registrarNoPagoAporte({
-        id_motivo_aporte: modalPago.id_motivo_aporte,
-        id_comunero: modalPago.id_comunero,
-        motivo: motivoNoPago || undefined,
-      });
+      await registrarNoPagoAporte(datos);
       setSuccess('Registrado exitosamente');
       setModalPago(null);
       setMotivoNoPago('');
@@ -87,6 +126,25 @@ export default function PaginaCobroAportes() {
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Cobro de Aportes</h1>
         <p className="text-gray-600">Registra los pagos de los comuneros de tu sector</p>
       </div>
+
+      {modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
+          <div className="text-amber-700 font-medium">Modo sin conexión</div>
+          <div className="flex-1 text-sm text-amber-700">
+            Los registros se guardarán localmente y se sincronizarán automáticamente al recuperar la conexión.
+            {pendientes > 0 && ` (${pendientes} operaciones pendientes de sincronizar)`}
+          </div>
+          <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!isOnline && !modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
+          Sin conexión a internet. Al registrar acciones se guardarán localmente.
+        </div>
+      )}
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}

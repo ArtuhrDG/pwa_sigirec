@@ -2,15 +2,19 @@ import { useState, useEffect, useCallback } from 'react';
 import { listarDeudas, listarTiposDeuda, crearDeuda, pagarDeuda } from '../services/servicioDeudas';
 import { listarComuneros } from '../services/servicioComuneros';
 import useAuthStore from '../context/authStore';
+import syncQueueService from '../services/syncQueueService';
+import useNetworkStatus from '../hooks/useNetworkStatus';
 import { IconoAgregar, IconoCheck, IconoCerrar } from '../utils/iconos';
 
 export default function PaginaDeudas() {
   const usuario = useAuthStore((s) => s.usuario);
+  const { isOnline, pendientes } = useNetworkStatus();
   const [deudas, setDeudas] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [modoOffline, setModoOffline] = useState(false);
 
   const [filtroEstado, setFiltroEstado] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -22,6 +26,7 @@ export default function PaginaDeudas() {
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
+      setModoOffline(false);
       const params = {};
       if (filtroEstado) params.estado = filtroEstado;
       if (busqueda) params.busqueda = busqueda;
@@ -29,7 +34,11 @@ export default function PaginaDeudas() {
       setDeudas(deudasRes.datos || []);
       setTipos(tiposRes.datos || []);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar deudas');
+      if (!navigator.onLine) {
+        setModoOffline(true);
+      } else {
+        setError(err.response?.data?.mensaje || 'Error al cargar deudas');
+      }
     } finally {
       setLoading(false);
     }
@@ -58,6 +67,13 @@ export default function PaginaDeudas() {
 
   const handleCrear = async (e) => {
     e.preventDefault();
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({ accion: 'POST', modulo: 'deudas', url: '/deudas', datos: form });
+      setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+      setModalCrear(false);
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       setLoading(true);
       await crearDeuda(form);
@@ -73,6 +89,13 @@ export default function PaginaDeudas() {
   };
 
   const handlePagar = async (id) => {
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({ accion: 'PATCH', modulo: 'deudas', url: `/deudas/${id}/pagar`, datos: {} });
+      setDeudas((prev) => prev.map((d) => d.id_deuda === id ? { ...d, estado: 'pagada' } : d));
+      setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       setLoading(true);
       await pagarDeuda(id);
@@ -103,6 +126,22 @@ export default function PaginaDeudas() {
           <IconoAgregar size={20} /> Nueva Deuda
         </button>
       </div>
+
+      {modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
+          <div className="text-amber-700 font-medium">Modo sin conexión</div>
+          <div className="flex-1 text-sm text-amber-700">
+            Las acciones se guardarán localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
+          </div>
+          <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
+        </div>
+      )}
+
+      {!isOnline && !modoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
+          Sin conexión a internet. Las acciones se guardarán localmente.
+        </div>
+      )}
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}

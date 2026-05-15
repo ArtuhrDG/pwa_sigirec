@@ -1,5 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import NetworkStatusIndicator from './NetworkStatusIndicator';
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export default function DashboardLayout() {
           <Outlet />
         </div>
       </main>
+      <NetworkStatusIndicator />
     </div>
   );
 }
