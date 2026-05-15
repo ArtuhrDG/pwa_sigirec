@@ -1,0 +1,219 @@
+import prisma from '../utils/prisma.js';
+
+const servicioDeudas = {
+  async listarTiposDeuda() {
+    return prisma.tipoDeuda.findMany({ orderBy: { nombre_tipo_deuda: 'asc' } });
+  },
+
+  async listarDeudas(filtros = {}) {
+    const { estado, id_comunero, id_sector, busqueda } = filtros;
+    const where = {};
+
+    if (estado) where.estado = estado;
+    if (id_comunero) where.id_comunero = parseInt(id_comunero);
+    if (id_sector) where.comunero = { id_sector: parseInt(id_sector) };
+    if (busqueda && busqueda.trim()) {
+      where.comunero = {
+        ...where.comunero,
+        OR: [
+          { nombres: { contains: busqueda.trim(), mode: 'insensitive' } },
+          { apellidos: { contains: busqueda.trim(), mode: 'insensitive' } },
+          { cedula: { contains: busqueda.trim(), mode: 'insensitive' } },
+        ],
+      };
+    }
+
+    return prisma.deuda.findMany({
+      where,
+      include: {
+        tipo_deuda: true,
+        comunero: { include: { sector: true } },
+        usuario: { select: { nombre_usuario: true } },
+      },
+      orderBy: { fecha_creacion: 'desc' },
+    });
+  },
+
+  async obtenerDeuda(id) {
+    const deuda = await prisma.deuda.findUnique({
+      where: { id_deuda: parseInt(id) },
+      include: {
+        tipo_deuda: true,
+        comunero: { include: { sector: true } },
+        usuario: { select: { nombre_usuario: true } },
+      },
+    });
+    if (!deuda) throw new Error('Deuda no encontrada');
+    return deuda;
+  },
+
+  async crearDeuda(datos, usuarioId) {
+    const { id_tipo_deuda, id_comunero, monto_total, motivo } = datos;
+
+    if (!id_tipo_deuda || !id_comunero || !monto_total) {
+      throw new Error('Tipo de deuda, comunero y monto son obligatorios');
+    }
+
+    const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
+    if (!comunero) throw new Error('Comunero no encontrado');
+
+    return prisma.deuda.create({
+      data: {
+        id_tipo_deuda: parseInt(id_tipo_deuda),
+        id_comunero: parseInt(id_comunero),
+        monto_total: parseFloat(monto_total),
+        motivo: motivo?.trim() || null,
+        registrado_por: usuarioId,
+      },
+      include: {
+        tipo_deuda: true,
+        comunero: { include: { sector: true } },
+      },
+    });
+  },
+
+  async crearDeudaMasiva(datos, usuarioId) {
+    const { id_tipo_deuda, ids_comuneros, monto_total, motivo } = datos;
+
+    if (!id_tipo_deuda || !ids_comuneros || !ids_comuneros.length || !monto_total) {
+      throw new Error('Tipo de deuda, comuneros y monto son obligatorios');
+    }
+
+    const creadas = [];
+    for (const idComunero of ids_comuneros) {
+      const deuda = await prisma.deuda.create({
+        data: {
+          id_tipo_deuda: parseInt(id_tipo_deuda),
+          id_comunero: parseInt(idComunero),
+          monto_total: parseFloat(monto_total),
+          motivo: motivo?.trim() || null,
+          registrado_por: usuarioId,
+        },
+        include: { comunero: { select: { nombres: true, apellidos: true } } },
+      });
+      creadas.push(deuda);
+    }
+
+    return { mensaje: `${creadas.length} deudas creadas exitosamente`, cantidad: creadas.length };
+  },
+
+  async pagarDeuda(idDeuda, usuarioId) {
+    const deuda = await prisma.deuda.findUnique({ where: { id_deuda: parseInt(idDeuda) } });
+    if (!deuda) throw new Error('Deuda no encontrada');
+    if (deuda.estado === 'pagada') throw new Error('Esta deuda ya está pagada');
+
+    return prisma.deuda.update({
+      where: { id_deuda: parseInt(idDeuda) },
+      data: { estado: 'pagada' },
+      include: {
+        tipo_deuda: true,
+        comunero: { include: { sector: true } },
+      },
+    });
+  },
+
+  async pagarDeudasMasivo(idsDeudas, usuarioId) {
+    const result = await prisma.deuda.updateMany({
+      where: { id_deuda: { in: idsDeudas.map(Number) }, estado: 'pendiente' },
+      data: { estado: 'pagada' },
+    });
+    return { mensaje: `${result.count} deudas pagadas exitosamente`, cantidad: result.count };
+  },
+
+  async listarPendientesConsolidar() {
+    const deudas = await prisma.deuda.findMany({
+      where: { estado: 'pagada', id_movimiento: null },
+      include: {
+        tipo_deuda: true,
+        comunero: { select: { nombres: true, apellidos: true } },
+      },
+    });
+
+    const agrupado = {};
+    for (const d of deudas) {
+      const idTipo = d.id_tipo_deuda;
+      if (!agrupado[idTipo]) {
+        agrupado[idTipo] = {
+          id_tipo_deuda: idTipo,
+          tipo_deuda: d.tipo_deuda.nombre_tipo_deuda,
+          cantidad: 0,
+          monto_total: 0,
+          deudas: [],
+        };
+      }
+      agrupado[idTipo].cantidad++;
+      agrupado[idTipo].monto_total += Number(d.monto_total);
+      agrupado[idTipo].deudas.push({
+        id_deuda: d.id_deuda,
+        comunero: `${d.comunero.nombres} ${d.comunero.apellidos}`,
+        monto: Number(d.monto_total),
+      });
+    }
+
+    return Object.values(agrupado);
+  },
+
+  async consolidarPagosDeudas(idTipoDeuda, usuarioId, observaciones) {
+    const pendientes = await prisma.deuda.findMany({
+      where: { estado: 'pagada', id_movimiento: null, id_tipo_deuda: parseInt(idTipoDeuda) },
+    });
+
+    if (pendientes.length === 0) {
+      throw new Error('No hay pagos de deudas pendientes de consolidar para este tipo');
+    }
+
+    const total = pendientes.reduce((sum, d) => sum + Number(d.monto_total), 0);
+    const tipoDeuda = pendientes[0].tipo_deuda;
+
+    const periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+
+    return prisma.$transaction(async (tx) => {
+      const movimiento = await tx.movimiento.create({
+        data: {
+          monto: total,
+          detalle: observaciones || `Consolidación de ${pendientes.length} pagos de deudas - ${tipoDeuda}`,
+          fecha_movimiento: new Date(),
+          origen: 'online',
+          registrado_por: usuarioId,
+          ...(periodo && { id_periodo_gestion: periodo.id_periodo_gestion }),
+        },
+      });
+
+      await tx.deuda.updateMany({
+        where: { id_deuda: { in: pendientes.map((d) => d.id_deuda) } },
+        data: { id_movimiento: movimiento.id_movimiento },
+      });
+
+      return {
+        mensaje: `${pendientes.length} pagos de deudas consolidados exitosamente`,
+        cantidad: pendientes.length,
+        monto_total: total,
+        movimiento,
+      };
+    });
+  },
+
+  async listarHistorialConsolidaciones() {
+    const movimientos = await prisma.movimiento.findMany({
+      where: { deudas: { some: {} } },
+      include: {
+        deudas: {
+          include: { comunero: { select: { nombres: true, apellidos: true } } },
+        },
+        usuario: { select: { nombre_usuario: true } },
+      },
+      orderBy: { fecha_movimiento: 'desc' },
+    });
+
+    return movimientos.map((m) => ({
+      id_movimiento: m.id_movimiento,
+      fecha: m.fecha_movimiento,
+      monto_total: Number(m.monto),
+      detalle: m.detalle,
+      consolidado_por: m.usuario?.nombre_usuario,
+      cantidad: m.deudas.length,
+    }));
+  },
+};
+
+export default servicioDeudas;

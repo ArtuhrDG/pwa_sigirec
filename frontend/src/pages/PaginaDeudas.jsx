@@ -1,0 +1,218 @@
+import { useState, useEffect, useCallback } from 'react';
+import { listarDeudas, listarTiposDeuda, crearDeuda, pagarDeuda } from '../services/servicioDeudas';
+import { listarComuneros } from '../services/servicioComuneros';
+import useAuthStore from '../context/authStore';
+import { IconoAgregar, IconoCheck, IconoCerrar } from '../utils/iconos';
+
+export default function PaginaDeudas() {
+  const usuario = useAuthStore((s) => s.usuario);
+  const [deudas, setDeudas] = useState([]);
+  const [tipos, setTipos] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [filtroEstado, setFiltroEstado] = useState('');
+  const [busqueda, setBusqueda] = useState('');
+
+  const [modalCrear, setModalCrear] = useState(false);
+  const [form, setForm] = useState({ id_tipo_deuda: '', id_comunero: '', monto_total: '', motivo: '' });
+  const [comuneros, setComuneros] = useState([]);
+
+  const cargarDatos = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = {};
+      if (filtroEstado) params.estado = filtroEstado;
+      if (busqueda) params.busqueda = busqueda;
+      const [deudasRes, tiposRes] = await Promise.all([listarDeudas(params), listarTiposDeuda()]);
+      setDeudas(deudasRes.datos || []);
+      setTipos(tiposRes.datos || []);
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al cargar deudas');
+    } finally {
+      setLoading(false);
+    }
+  }, [filtroEstado, busqueda]);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => cargarDatos(), 500);
+    return () => clearTimeout(timeout);
+  }, [busqueda]);
+
+  useEffect(() => { cargarDatos(); }, [filtroEstado, cargarDatos]);
+
+  const abrirModalCrear = async () => {
+    setForm({ id_tipo_deuda: '', id_comunero: '', monto_total: '', motivo: '' });
+    setError('');
+    setModalCrear(true);
+    try {
+      const res = await listarComuneros({ estado: 'activo' });
+      setComuneros(res.datos || []);
+    } catch { }
+    if (tipos.length === 0) {
+      const res = await listarTiposDeuda();
+      setTipos(res.datos || []);
+    }
+  };
+
+  const handleCrear = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      await crearDeuda(form);
+      setSuccess('Deuda registrada exitosamente');
+      setModalCrear(false);
+      cargarDatos();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al crear deuda');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePagar = async (id) => {
+    try {
+      setLoading(true);
+      await pagarDeuda(id);
+      setSuccess('Deuda pagada exitosamente');
+      cargarDatos();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al pagar deuda');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const stats = {
+    pendientes: deudas.filter((d) => d.estado === 'pendiente').reduce((s, d) => s + Number(d.monto_total), 0),
+    pagadas: deudas.filter((d) => d.estado === 'pagada').reduce((s, d) => s + Number(d.monto_total), 0),
+    cantidadPendientes: deudas.filter((d) => d.estado === 'pendiente').length,
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Gestión de Deudas</h1>
+          <p className="text-gray-600">Registra y administra las deudas de los comuneros</p>
+        </div>
+        <button onClick={abrirModalCrear} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+          <IconoAgregar size={20} /> Nueva Deuda
+        </button>
+      </div>
+
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-red-100 text-sm font-medium mb-1">Total Pendiente</p>
+          <p className="text-2xl font-bold">${stats.pendientes.toFixed(2)}</p>
+          <p className="text-red-100 text-sm">{stats.cantidadPendientes} deudas</p>
+        </div>
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-green-100 text-sm font-medium mb-1">Total Pagado</p>
+          <p className="text-2xl font-bold">${stats.pagadas.toFixed(2)}</p>
+        </div>
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-blue-100 text-sm font-medium mb-1">Total Deudas</p>
+          <p className="text-2xl font-bold">{deudas.length}</p>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input type="text" placeholder="Buscar por nombre o cédula..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="pagada">Pagadas</option>
+          </select>
+        </div>
+      </div>
+
+      {loading && deudas.length === 0 ? (
+        <div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
+      ) : deudas.length === 0 ? (
+        <div className="bg-white rounded-lg shadow-md p-12 text-center"><p className="text-gray-600">No hay deudas registradas</p></div>
+      ) : (
+        <div className="grid gap-4">
+          {deudas.map((d) => (
+            <div key={d.id_deuda} className="bg-white rounded-lg shadow-md p-6">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="text-lg font-bold text-gray-800">{d.comunero?.nombres} {d.comunero?.apellidos}</h3>
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${d.estado === 'pendiente' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                      {d.estado}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm text-gray-600">
+                    <p><span className="font-medium">Tipo:</span> {d.tipo_deuda?.nombre_tipo_deuda}</p>
+                    <p><span className="font-medium">Monto:</span> ${Number(d.monto_total).toFixed(2)}</p>
+                    <p><span className="font-medium">Motivo:</span> {d.motivo || 'N/A'}</p>
+                    <p><span className="font-medium">Sector:</span> {d.comunero?.sector?.nombre_sector}</p>
+                    <p><span className="font-medium">Cédula:</span> {d.comunero?.cedula}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {d.estado === 'pendiente' && (
+                    <button onClick={() => handlePagar(d.id_deuda)} className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors flex items-center gap-1">
+                      <IconoCheck size={16} /> Pagar
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {modalCrear && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
+            <div className="border-b px-6 py-4 flex justify-between items-center">
+              <h2 className="text-xl font-bold text-gray-800">Nueva Deuda</h2>
+              <button onClick={() => setModalCrear(false)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+            </div>
+            <form onSubmit={handleCrear} className="p-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Comunero *</label>
+                  <select required value={form.id_comunero} onChange={(e) => setForm({ ...form, id_comunero: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Seleccione un comunero</option>
+                    {comuneros.map((c) => <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Deuda *</label>
+                  <select required value={form.id_tipo_deuda} onChange={(e) => setForm({ ...form, id_tipo_deuda: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Seleccione un tipo</option>
+                    {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Monto *</label>
+                  <input type="number" step="0.01" min="0.01" required value={form.monto_total} onChange={(e) => setForm({ ...form, monto_total: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Motivo</label>
+                  <textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Motivo de la deuda" />
+                </div>
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button type="button" onClick={() => setModalCrear(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+                  {loading ? 'Creando...' : 'Crear Deuda'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

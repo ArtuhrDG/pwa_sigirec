@@ -35,6 +35,20 @@ const MODULOS = [
     roles: ['tesorero', 'administrador'],
   },
   {
+    id: 'deudas',
+    label: 'Deudas',
+    path: '/deudas',
+    icon: 'home',
+    roles: ['vocal', 'secretario', 'administrador', 'presidente'],
+  },
+  {
+    id: 'consolidar-deudas',
+    label: 'Consolidar Deudas',
+    path: '/consolidar-deudas',
+    icon: 'home',
+    roles: ['tesorero', 'administrador'],
+  },
+  {
     id: 'perfil',
     label: 'Mi Perfil',
     path: '/perfil',
