@@ -19,6 +19,8 @@ import PaginaConsolidarDeudas from './pages/PaginaConsolidarDeudas'
 import PaginaMovimientos from './pages/PaginaMovimientos'
 import PaginaDashboard from './pages/PaginaDashboard'
 import PaginaDirectiva from './pages/PaginaDirectiva'
+import PaginaMisCuentas from './pages/PaginaMisCuentas'
+import PaginaNotificaciones from './pages/PaginaNotificaciones'
 
 function App() {
   return (
@@ -52,6 +54,8 @@ function App() {
         <Route path="consolidar-deudas" element={<PaginaConsolidarDeudas />} />
         <Route path="movimientos" element={<PaginaMovimientos />} />
         <Route path="directiva" element={<PaginaDirectiva />} />
+        <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
+        <Route path="notificaciones" element={<PaginaNotificaciones />} />
         <Route path="perfil" element={<PaginaPerfil />} />
       </Route>
 

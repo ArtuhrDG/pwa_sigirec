@@ -66,8 +66,12 @@ router.use('/directiva', rutasDirectiva);
 router.use('/dashboard', rutasDashboard);
 
 // =============================================================================
-// Módulos siguientes (se agregarán en sprints posteriores)
+// Módulo de Mis Cuentas y Notificaciones (Sprint 8)
 // =============================================================================
-// router.use('/notificaciones', rutasNotificaciones);
+import rutasMisCuentas from './rutasMisCuentas.js';
+import rutasNotificaciones from './rutasNotificaciones.js';
+
+router.use('/mis-cuentas', rutasMisCuentas);
+router.use('/notificaciones', rutasNotificaciones);
 
 export default router;

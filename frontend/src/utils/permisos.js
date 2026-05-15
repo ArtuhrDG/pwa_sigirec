@@ -63,6 +63,20 @@ const MODULOS = [
     roles: ['administrador', 'presidente'],
   },
   {
+    id: 'mis-cuentas',
+    label: 'Mis Finanzas',
+    path: '/mis-cuentas',
+    icon: 'home',
+    roles: ['comunero', 'presidente', 'tesorero', 'vocal', 'secretario'],
+  },
+  {
+    id: 'notificaciones',
+    label: 'Notificaciones',
+    path: '/notificaciones',
+    icon: 'home',
+    roles: ['comunero', 'presidente', 'tesorero', 'vocal', 'secretario', 'administrador'],
+  },
+  {
     id: 'perfil',
     label: 'Mi Perfil',
     path: '/perfil',
