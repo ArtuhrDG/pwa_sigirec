@@ -10,7 +10,6 @@ import PaginaRestablecerContrasena from './pages/PaginaRestablecerContrasena'
 import RutaProtegida from './components/RutaProtegida'
 import DashboardLayout from './components/DashboardLayout'
 import PaginaComuneros from './pages/PaginaComuneros'
-import PaginaPerfil from './pages/PaginaPerfil'
 import PaginaMotivosAporte from './pages/PaginaMotivosAporte'
 import PaginaCobroAportes from './pages/PaginaCobroAportes'
 import PaginaConsolidarAportes from './pages/PaginaConsolidarAportes'
@@ -68,7 +67,6 @@ function App() {
         <Route path="directiva" element={<PaginaDirectiva />} />
         <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
         <Route path="notificaciones" element={<PaginaNotificaciones />} />
-        <Route path="perfil" element={<PaginaPerfil />} />
       </Route>
 
       {/* Ruta no encontrada */}
