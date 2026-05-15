@@ -49,6 +49,13 @@ const MODULOS = [
     roles: ['tesorero', 'administrador'],
   },
   {
+    id: 'movimientos',
+    label: 'Ingresos y Gastos',
+    path: '/movimientos',
+    icon: 'home',
+    roles: ['tesorero', 'administrador', 'presidente'],
+  },
+  {
     id: 'perfil',
     label: 'Mi Perfil',
     path: '/perfil',

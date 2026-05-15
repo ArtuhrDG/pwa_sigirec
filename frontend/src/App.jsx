@@ -16,6 +16,7 @@ import PaginaCobroAportes from './pages/PaginaCobroAportes'
 import PaginaConsolidarAportes from './pages/PaginaConsolidarAportes'
 import PaginaDeudas from './pages/PaginaDeudas'
 import PaginaConsolidarDeudas from './pages/PaginaConsolidarDeudas'
+import PaginaMovimientos from './pages/PaginaMovimientos'
 
 function App() {
   return (
@@ -55,6 +56,7 @@ function App() {
         <Route path="consolidar-aportes" element={<PaginaConsolidarAportes />} />
         <Route path="deudas" element={<PaginaDeudas />} />
         <Route path="consolidar-deudas" element={<PaginaConsolidarDeudas />} />
+        <Route path="movimientos" element={<PaginaMovimientos />} />
         <Route path="perfil" element={<PaginaPerfil />} />
       </Route>
 
