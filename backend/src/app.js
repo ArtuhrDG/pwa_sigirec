@@ -7,7 +7,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
-import { rateLimit } from 'express-rate-limit';
 import env from './config/env.js';
 import routes from './routes/index.js';
 import errorHandler from './middlewares/errorHandler.js';
@@ -30,19 +29,6 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
-
-// Rate Limiter general (100 peticiones por 15 minutos por IP)
-const limiterGeneral = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    ok: false,
-    mensaje: 'Demasiadas peticiones. Intente más tarde.',
-  },
-});
-app.use('/api', limiterGeneral);
 
 // =============================================================================
 // Middlewares de Parsing
