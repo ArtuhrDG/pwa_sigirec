@@ -25,6 +25,11 @@ const servicioAuth = {
       include: {
         comunero: { include: { sector: true } },
         usuarios_roles: { include: { rol: true } },
+        directivas: {
+          where: { activo: true },
+          take: 1,
+          select: { cargo: true },
+        },
       },
     });
 
@@ -92,15 +97,18 @@ const servicioAuth = {
       data: { ultimo_inicio_sesion: new Date() },
     });
 
-    // Construir payload del JWT
+    // Construir payload del JWT (siempre en minúsculas para evitar errores de casing)
     const rolesActivos = usuario.usuarios_roles
       .filter((ur) => ur.activo)
-      .map((ur) => ur.rol.nombre_rol);
+      .map((ur) => ur.rol.nombre_rol.toLowerCase());
+
+    const cargoActivo = usuario.directivas?.length > 0 ? usuario.directivas[0].cargo.toLowerCase() : null;
 
     const payloadToken = {
       id_usuario: usuario.id_usuario,
       nombre_usuario: usuario.nombre_usuario,
       roles: rolesActivos,
+      cargo: cargoActivo,
     };
 
     if (usuario.comunero) {
@@ -113,10 +121,11 @@ const servicioAuth = {
     });
 
     // Preparar respuesta del usuario (sin contraseña)
-    const { contrasena_hash: _, ...usuarioSinContrasena } = usuario;
+    const { contrasena_hash: _, directivas: _d, ...usuarioSinContrasena } = usuario;
 
     const respuestaUsuario = {
       ...usuarioSinContrasena,
+      cargo: cargoActivo, // ya en minúsculas
       roles: usuario.usuarios_roles
         .filter((ur) => ur.activo)
         .map((ur) => ({
@@ -147,6 +156,11 @@ const servicioAuth = {
       where: { id_usuario: decodificado.id_usuario },
       include: {
         usuarios_roles: { include: { rol: true } },
+        directivas: {
+          where: { activo: true },
+          take: 1,
+          select: { cargo: true },
+        },
       },
     });
 
@@ -154,11 +168,14 @@ const servicioAuth = {
       throw new Error('Token inválido o usuario inactivo.');
     }
 
+    const cargoActivo = usuario.directivas?.length > 0 ? usuario.directivas[0].cargo.toLowerCase() : null;
+
     return {
       ...decodificado,
       roles: usuario.usuarios_roles
         .filter((ur) => ur.activo)
-        .map((ur) => ur.rol.nombre_rol),
+        .map((ur) => ur.rol.nombre_rol.toLowerCase()),
+      cargo: cargoActivo,
     };
   },
 

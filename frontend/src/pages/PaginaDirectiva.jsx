@@ -331,8 +331,11 @@ export default function PaginaDirectiva() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nuevo comunero *</label>
                 <select value={nuevoIdReemplazo} onChange={(e) => setNuevoIdReemplazo(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                   <option value="">Seleccione un comunero</option>
-                  {comuneros.map((c) => <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>)}
+                  {comunerosConUsuario.map((c) => <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>)}
                 </select>
+                {comuneros.filter((c) => !c.usuario).length > 0 && (
+                  <p className="text-xs text-amber-600 mt-1">{comuneros.filter((c) => !c.usuario).length} comunero(s) no tienen usuario y no aparecen en la lista.</p>
+                )}
               </div>
 
               <div>

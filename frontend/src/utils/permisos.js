@@ -2,53 +2,53 @@ const GRUPOS = [
   {
     id: 'tablero',
     label: 'Tablero de Control',
-    roles: ['comunero', 'presidente', 'tesorero', 'vocal', 'secretario', 'administrador'],
+    roles: ['comunero', 'directivo', 'administrador'],
     modulos: [
-      { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: 'home', roles: ['comunero', 'presidente', 'tesorero', 'vocal', 'secretario', 'administrador'] },
-      { id: 'mis-cuentas', label: 'Mis Finanzas', path: '/mis-cuentas', icon: 'home', roles: ['comunero', 'presidente', 'tesorero', 'vocal', 'secretario'] },
+      { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: 'home', roles: ['comunero', 'directivo', 'administrador'] },
+      { id: 'mis-cuentas', label: 'Mis Finanzas', path: '/mis-cuentas', icon: 'home', roles: ['comunero', 'directivo'] },
     ],
   },
   {
     id: 'gestion-comuneros',
     label: 'Gestión de Comuneros',
-    roles: ['presidente', 'administrador'],
+    roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['presidente', 'administrador'] },
+      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo', 'administrador'] },
     ],
   },
   {
     id: 'gestion-aportes',
     label: 'Gestión de Aportes',
-    roles: ['presidente', 'vocal', 'tesorero', 'administrador'],
+    roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['presidente', 'administrador'] },
-      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['vocal', 'administrador'] },
-      { id: 'consolidar-aportes', label: 'Consolidación de Aportes', path: '/consolidar-aportes', icon: 'home', roles: ['tesorero', 'administrador'] },
+      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'consolidar-aportes', label: 'Consolidación de Aportes', path: '/consolidar-aportes', icon: 'home', roles: ['directivo', 'administrador'] },
     ],
   },
   {
     id: 'gestion-deudas',
     label: 'Gestión de Deudas',
-    roles: ['vocal', 'secretario', 'tesorero', 'administrador', 'presidente'],
+    roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'deudas', label: 'Deudas', path: '/deudas', icon: 'home', roles: ['vocal', 'secretario', 'administrador', 'presidente'] },
-      { id: 'consolidar-deudas', label: 'Consolidar Deudas', path: '/consolidar-deudas', icon: 'home', roles: ['tesorero', 'administrador'] },
+      { id: 'deudas', label: 'Deudas', path: '/deudas', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'consolidar-deudas', label: 'Consolidar Deudas', path: '/consolidar-deudas', icon: 'home', roles: ['directivo', 'administrador'] },
     ],
   },
   {
     id: 'ingresos-gastos',
     label: 'Ingresos y Gastos',
-    roles: ['tesorero', 'administrador', 'presidente'],
+    roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['tesorero', 'administrador', 'presidente'] },
+      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo', 'administrador'] },
     ],
   },
   {
     id: 'directiva',
     label: 'Gestión de Directiva',
-    roles: ['administrador', 'presidente'],
+    roles: ['administrador', 'directivo'],
     modulos: [
-      { id: 'directiva', label: 'Directiva', path: '/directiva', icon: 'home', roles: ['administrador', 'presidente'] },
+      { id: 'directiva', label: 'Directiva', path: '/directiva', icon: 'home', roles: ['administrador', 'directivo'] },
     ],
   },
 ];

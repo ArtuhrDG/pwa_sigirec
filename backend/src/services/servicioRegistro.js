@@ -90,9 +90,9 @@ const servicioRegistro = {
     const sal = await bcrypt.genSalt(10);
     const contrasenaHash = await bcrypt.hash(contrasena, sal);
 
-    // Buscar el rol "Comunero"
-    const rolComunero = await prisma.rol.findUnique({
-      where: { nombre_rol: 'Comunero' },
+    // Buscar el rol "comunero" (búsqueda insensible a mayúsculas)
+    const rolComunero = await prisma.rol.findFirst({
+      where: { nombre_rol: { equals: 'comunero', mode: 'insensitive' } },
     });
 
     if (!rolComunero) {

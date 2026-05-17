@@ -1,7 +1,7 @@
 // =============================================================================
 // Store de Autenticación (Zustand)
 // =============================================================================
-// Maneja el estado global de autenticación: usuario, token, roles
+// Maneja el estado global de autenticación: usuario, token, roles, cargo
 
 import { create } from 'zustand';
 
@@ -52,6 +52,19 @@ const useAuthStore = create((set, get) => ({
     const usuario = get().usuario;
     if (!usuario || !usuario.roles) return false;
     return usuario.roles.some((rol) => roles.includes(rol));
+  },
+
+  /**
+   * Verifica si el usuario tiene alguno de los cargos directivos especificados.
+   * Los administradores pasan cualquier verificación de cargo.
+   * @param  {...string} cargos - Cargos a verificar
+   * @returns {boolean}
+   */
+  tieneCargo: (...cargos) => {
+    const usuario = get().usuario;
+    if (!usuario) return false;
+    if (usuario.roles && usuario.roles.includes('administrador')) return true;
+    return usuario.cargo && cargos.includes(usuario.cargo);
   },
 }));
 
