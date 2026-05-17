@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { obtenerDirectiva, listarHistorialPeriodos, reemplazarMiembro, cambioCompleto, asignarRoles } from '../services/servicioDirectiva';
 import { listarComuneros } from '../services/servicioComuneros';
-import { IconoCerrar, IconoBusqueda } from '../utils/iconos';
+import SelectConBusqueda from '../components/SelectConBusqueda';
+import { IconoCerrar } from '../utils/iconos';
 
 const CARGOS_DIRECTIVA = [
   { cargo: 'presidente', label: 'Presidente' },
@@ -20,30 +21,32 @@ export default function PaginaDirectiva() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Modal reemplazar individual
   const [modalReemplazar, setModalReemplazar] = useState(false);
   const [cargoSeleccionado, setCargoSeleccionado] = useState('');
   const [miembroActual, setMiembroActual] = useState(null);
   const [nuevoIdReemplazo, setNuevoIdReemplazo] = useState('');
   const [motivoReemplazo, setMotivoReemplazo] = useState('');
 
-  // Modal asignar roles
   const [modalAsignar, setModalAsignar] = useState(false);
-  const [nuevosCargos, setNuevosCargos] = useState(
-    CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' }))
-  );
+  const [nuevosCargos, setNuevosCargos] = useState(CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' })));
   const [vocales, setVocales] = useState([{ id_usuario: '' }]);
-  const [busquedaAsignar, setBusquedaAsignar] = useState('');
 
-  // Modal cambio completo
   const [modalCambio, setModalCambio] = useState(false);
-  const [cargosCambio, setCargosCambio] = useState(
-    CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' }))
-  );
+  const [cargosCambio, setCargosCambio] = useState(CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' })));
   const [vocalesCambio, setVocalesCambio] = useState([{ id_usuario: '' }]);
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
-  const [busquedaCambio, setBusquedaCambio] = useState('');
+
+  const comunerosConUsuario = comuneros.filter((c) => c.usuario);
+
+  // IDs de todos los miembros actuales (para excluir de selección)
+  const idsDirectivosActuales = useMemo(() => {
+    if (!directiva) return new Set();
+    const ids = new Set();
+    CARGOS_DIRECTIVA.forEach((c) => { if (directiva[c.cargo]?.usuario?.id_usuario) ids.add(directiva[c.cargo].usuario.id_usuario); });
+    (directiva.vocales || []).forEach((v) => { if (v.usuario?.id_usuario) ids.add(v.usuario.id_usuario); });
+    return ids;
+  }, [directiva]);
 
   const cargarDatos = async () => {
     try {
@@ -64,22 +67,70 @@ export default function PaginaDirectiva() {
 
   useEffect(() => { cargarDatos(); }, []);
 
-  // Auto-abrir modal si no hay periodo o no hay directivos asignados
   useEffect(() => {
     if (!loading && directiva) {
       const hayMiembros = CARGOS_DIRECTIVA.some((c) => directiva[c.cargo]);
       const hayVocales = (directiva.vocales || []).length > 0;
-      if (!hayMiembros && !hayVocales) {
-        abrirAsignar();
-      }
+      if (!hayMiembros && !hayVocales) abrirAsignar();
     }
   }, [directiva, loading]);
 
-  const todosMiembros = {};
-  if (directiva) {
-    CARGOS_DIRECTIVA.forEach((c) => { todosMiembros[c.cargo] = directiva[c.cargo]; });
-    (directiva.vocales || []).forEach((v, i) => { todosMiembros[`vocal_${i}`] = v; });
-  }
+  // Issue 3: Auto-agregar selector de vocal cuando el último tiene valor
+  useEffect(() => {
+    if (vocales.length > 0 && vocales.length < MAX_VOCALES) {
+      if (vocales[vocales.length - 1].id_usuario) {
+        setVocales((prev) => [...prev, { id_usuario: '' }]);
+      }
+    }
+  }, [vocales]);
+
+  useEffect(() => {
+    if (vocalesCambio.length > 0 && vocalesCambio.length < MAX_VOCALES) {
+      if (vocalesCambio[vocalesCambio.length - 1].id_usuario) {
+        setVocalesCambio((prev) => [...prev, { id_usuario: '' }]);
+      }
+    }
+  }, [vocalesCambio]);
+
+  // Issue 6: IDs ya seleccionados en Asignar (para excluir de otros selects)
+  const idsSeleccionadosAsignar = useMemo(() => {
+    const ids = new Set(nuevosCargos.map((c) => parseInt(c.id_usuario)).filter(Boolean));
+    vocales.forEach((v) => { if (v.id_usuario) ids.add(parseInt(v.id_usuario)); });
+    return ids;
+  }, [nuevosCargos, vocales]);
+
+  const idsSeleccionadosCambio = useMemo(() => {
+    const ids = new Set(cargosCambio.map((c) => parseInt(c.id_usuario)).filter(Boolean));
+    vocalesCambio.forEach((v) => { if (v.id_usuario) ids.add(parseInt(v.id_usuario)); });
+    return ids;
+  }, [cargosCambio, vocalesCambio]);
+
+  // Issue 3: control sectores ocupados
+  const sectoresOcupados = useMemo(() => {
+    return vocales.map((v) => {
+      const c = comunerosConUsuario.find((cu) => cu.usuario?.id_usuario === parseInt(v.id_usuario));
+      return c ? c.id_sector : null;
+    }).filter(Boolean);
+  }, [vocales, comunerosConUsuario]);
+
+  const sectoresOcupadosCambio = useMemo(() => {
+    return vocalesCambio.map((v) => {
+      const c = comunerosConUsuario.find((cu) => cu.usuario?.id_usuario === parseInt(v.id_usuario));
+      return c ? c.id_sector : null;
+    }).filter(Boolean);
+  }, [vocalesCambio, comunerosConUsuario]);
+
+  const opcionesComuneros = comunerosConUsuario.map((c) => ({
+    valor: c.usuario.id_usuario,
+    label: `${c.nombres} ${c.apellidos} - ${c.cedula}${c.sector ? ` [${c.sector.nombre_sector}]` : ''}`,
+    busqueda: `${c.nombres} ${c.apellidos} ${c.cedula}`,
+    id_sector: c.id_sector,
+  }));
+
+  // Issue 2: Verificar si hay miembros asignados
+  const tieneMiembros = directiva && (
+    CARGOS_DIRECTIVA.some((c) => directiva[c.cargo]) || (directiva.vocales || []).length > 0
+  );
 
   const abrirReemplazar = () => {
     setCargoSeleccionado('');
@@ -112,7 +163,7 @@ export default function PaginaDirectiva() {
       setSuccess(res.mensaje);
       setModalReemplazar(false);
       cargarDatos();
-      setTimeout(() => setSuccess(''), 3000);
+      setTimeout(() => setSuccess(''), 5000);
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al reemplazar');
     } finally {
@@ -120,11 +171,15 @@ export default function PaginaDirectiva() {
     }
   };
 
+  // Issue 4: Excluir directivos actuales del selector de nuevo comunero en reemplazo
+  const opcionesReemplazo = opcionesComuneros.filter(
+    (o) => !idsDirectivosActuales.has(o.valor) || o.valor === miembroActual?.usuario?.id_usuario
+  );
+
   const abrirAsignar = () => {
     setError('');
     setNuevosCargos(CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' })));
     setVocales([{ id_usuario: '' }]);
-    setBusquedaAsignar('');
     setModalAsignar(true);
   };
 
@@ -141,6 +196,7 @@ export default function PaginaDirectiva() {
         setSuccess(res.mensaje);
         setModalAsignar(false);
         cargarDatos();
+        setTimeout(() => setSuccess(''), 5000);
       } else {
         setError(res.mensaje);
       }
@@ -155,7 +211,6 @@ export default function PaginaDirectiva() {
     const year = new Date().getFullYear();
     setFechaInicio(`${year}-01-01`);
     setFechaFin(`${year}-12-31`);
-    setBusquedaCambio('');
     setModalCambio(true);
   };
 
@@ -171,7 +226,7 @@ export default function PaginaDirectiva() {
       setSuccess(res.mensaje);
       setModalCambio(false);
       cargarDatos();
-      setTimeout(() => setSuccess(''), 3000);
+      setTimeout(() => setSuccess(''), 5000);
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al realizar cambio');
     } finally {
@@ -179,22 +234,7 @@ export default function PaginaDirectiva() {
     }
   };
 
-  const comunerosConUsuario = comuneros.filter((c) => c.usuario);
-
-  const sectoresOcupados = vocales.map((v) => {
-    const c = comunerosConUsuario.find((c) => c.usuario?.id_usuario === parseInt(v.id_usuario));
-    return c ? c.id_sector : null;
-  }).filter(Boolean);
-
-  const comunerosFiltrados = (busqueda, excluir = []) =>
-    comunerosConUsuario.filter((c) => {
-      if (excluir.includes(c.usuario.id_usuario)) return false;
-      if (!busqueda) return true;
-      const q = busqueda.toLowerCase();
-      return c.nombres.toLowerCase().includes(q) || c.apellidos.toLowerCase().includes(q) || c.cedula.includes(q);
-    });
-
-  const renderMiembro = (label, data, cargoKey) => (
+  const renderMiembro = (label, data) => (
     <div className="bg-white rounded-lg shadow-md p-6">
       <h3 className="text-lg font-semibold text-gray-800 mb-2">{label}</h3>
       {data ? (
@@ -217,7 +257,9 @@ export default function PaginaDirectiva() {
         </div>
         <div className="flex gap-2 flex-wrap">
           <button onClick={abrirReemplazar} className="bg-yellow-600 hover:bg-yellow-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Reemplazar Directivo</button>
-          <button onClick={abrirAsignar} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Asignar Roles</button>
+          {!tieneMiembros && (
+            <button onClick={abrirAsignar} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Asignar Roles</button>
+          )}
           <button onClick={abrirCambio} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Cambio Completo</button>
         </div>
       </div>
@@ -245,7 +287,7 @@ export default function PaginaDirectiva() {
         </div>
       )}
 
-      {/* Historial de periodos */}
+      {/* Historial */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Historial de Periodos</h3>
         {historial.length === 0 ? <p className="text-gray-500">No hay periodos registrados</p> : (
@@ -296,7 +338,7 @@ export default function PaginaDirectiva() {
         )}
       </div>
 
-      {/* Modal Reemplazar Individual */}
+      {/* Modal Reemplazar */}
       {modalReemplazar && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6">
@@ -329,12 +371,14 @@ export default function PaginaDirectiva() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nuevo comunero *</label>
-                <select value={nuevoIdReemplazo} onChange={(e) => setNuevoIdReemplazo(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                  <option value="">Seleccione un comunero</option>
-                  {comunerosConUsuario.map((c) => <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>)}
-                </select>
+                <SelectConBusqueda
+                  value={nuevoIdReemplazo}
+                  onChange={setNuevoIdReemplazo}
+                  opciones={opcionesReemplazo}
+                  placeholder="Seleccione un comunero"
+                />
                 {comuneros.filter((c) => !c.usuario).length > 0 && (
-                  <p className="text-xs text-amber-600 mt-1">{comuneros.filter((c) => !c.usuario).length} comunero(s) no tienen usuario y no aparecen en la lista.</p>
+                  <p className="text-xs text-amber-600 mt-1">{comuneros.filter((c) => !c.usuario).length} comunero(s) sin usuario no aparecen.</p>
                 )}
               </div>
 
@@ -364,25 +408,16 @@ export default function PaginaDirectiva() {
             <div className="p-6">
               <p className="text-sm text-gray-500 mb-4">Si no hay un periodo activo se creará automáticamente. Máximo {MAX_VOCALES} vocales (uno por sector).</p>
 
-              {/* Buscador */}
-              <div className="relative mb-4">
-                <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                <input type="text" placeholder="Buscar comunero por nombre o cédula..." value={busquedaAsignar}
-                  onChange={(e) => setBusquedaAsignar(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
-              </div>
-
               <div className="space-y-4">
                 {nuevosCargos.map((nc, idx) => (
                   <div key={nc.cargo}>
                     <label className="block text-sm font-medium text-gray-700 mb-2 capitalize">{nc.cargo} *</label>
-                    <select value={nc.id_usuario} onChange={(e) => { const u = [...nuevosCargos]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setNuevosCargos(u); }}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                      <option value="">Seleccione un comunero</option>
-                      {comunerosFiltrados(busquedaAsignar).map((c) => (
-                        <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
-                      ))}
-                    </select>
+                    <SelectConBusqueda
+                      value={nc.id_usuario}
+                      onChange={(v) => { const u = [...nuevosCargos]; u[idx] = { ...u[idx], id_usuario: v }; setNuevosCargos(u); }}
+                      opciones={opcionesComuneros.filter((o) => !idsSeleccionadosAsignar.has(o.valor) || String(o.valor) === String(nc.id_usuario))}
+                      placeholder="Seleccione un comunero"
+                    />
                   </div>
                 ))}
 
@@ -390,27 +425,27 @@ export default function PaginaDirectiva() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">Vocales (máx. {MAX_VOCALES}, uno por sector)</label>
                   {vocales.map((v, idx) => (
                     <div key={idx} className="flex gap-2 mb-2">
-                      <select value={v.id_usuario} onChange={(e) => { const u = [...vocales]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setVocales(u); }}
-                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                        <option value="">Seleccione un comunero</option>
-                        {comunerosFiltrados(busquedaAsignar, [...nuevosCargos.map((nc) => parseInt(nc.id_usuario)).filter(Boolean)]).filter((c) => {
-                          if (v.id_usuario === String(c.usuario.id_usuario)) return true;
-                          return !sectoresOcupados.includes(c.id_sector) || vocales.some((vv, vi) => vi !== idx && vv.id_usuario === String(c.usuario.id_usuario));
-                        }).map((c) => (
-                          <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
-                        ))}
-                      </select>
-                      {vocales.length > 1 && <button onClick={() => setVocales(vocales.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg">×</button>}
+                      <div className="flex-1">
+                        <SelectConBusqueda
+                          value={v.id_usuario}
+                          onChange={(val) => { const u = [...vocales]; u[idx] = { ...u[idx], id_usuario: val }; setVocales(u); }}
+                          opciones={opcionesComuneros.filter((o) => {
+                            if (String(o.valor) === String(v.id_usuario)) return true;
+                            if (idsSeleccionadosAsignar.has(o.valor)) return false;
+                            if (!sectoresOcupados.includes(o.id_sector)) return true;
+                            return vocales.some((vv, vi) => vi !== idx && String(vv.id_usuario) === String(o.valor));
+                          })}
+                          placeholder="Seleccione un vocal"
+                        />
+                      </div>
+                      {vocales.length > 1 && idx === vocales.length - 1 && v.id_usuario === '' && (
+                        <button onClick={() => setVocales(vocales.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
+                      )}
                     </div>
                   ))}
-                  {vocales.length < MAX_VOCALES && (
-                    <button onClick={() => setVocales([...vocales, { id_usuario: '' }])} className="text-sm text-blue-600 hover:text-blue-800">
-                      + Agregar vocal
-                    </button>
-                  )}
                 </div>
-                {comuneros.length > 0 && comuneros.filter((c) => !c.usuario).length > 0 && (
-                  <p className="text-xs text-amber-600">{comuneros.filter((c) => !c.usuario).length} comunero(s) no tienen usuario y no aparecen en la lista.</p>
+                {comuneros.filter((c) => !c.usuario).length > 0 && (
+                  <p className="text-xs text-amber-600">{comuneros.filter((c) => !c.usuario).length} comunero(s) sin usuario no aparecen.</p>
                 )}
               </div>
               <div className="flex gap-3 mt-6">
@@ -446,23 +481,15 @@ export default function PaginaDirectiva() {
                 </div>
               </div>
 
-              <div className="relative mb-4">
-                <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                <input type="text" placeholder="Buscar comunero..." value={busquedaCambio}
-                  onChange={(e) => setBusquedaCambio(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
-              </div>
-
               {cargosCambio.map((nc, idx) => (
                 <div key={nc.cargo} className="mb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2 capitalize">{nc.cargo} *</label>
-                  <select value={nc.id_usuario} onChange={(e) => { const u = [...cargosCambio]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setCargosCambio(u); }}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccione un comunero</option>
-                    {comunerosFiltrados(busquedaCambio).map((c) => (
-                      <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
-                    ))}
-                  </select>
+                  <SelectConBusqueda
+                    value={nc.id_usuario}
+                    onChange={(v) => { const u = [...cargosCambio]; u[idx] = { ...u[idx], id_usuario: v }; setCargosCambio(u); }}
+                    opciones={opcionesComuneros.filter((o) => !idsSeleccionadosCambio.has(o.valor) || String(o.valor) === String(nc.id_usuario))}
+                    placeholder="Seleccione un comunero"
+                  />
                 </div>
               ))}
 
@@ -470,17 +497,24 @@ export default function PaginaDirectiva() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Vocales (máx. {MAX_VOCALES})</label>
                 {vocalesCambio.map((v, idx) => (
                   <div key={idx} className="flex gap-2 mb-2">
-                    <select value={v.id_usuario} onChange={(e) => { const u = [...vocalesCambio]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setVocalesCambio(u); }}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                      <option value="">Seleccione un comunero</option>
-                      {comunerosFiltrados(busquedaCambio, cargosCambio.map((nc) => parseInt(nc.id_usuario)).filter(Boolean)).map((c) => (
-                        <option key={c.usuario.id_usuario} value={c.usuario.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula} [{c.sector?.nombre_sector}]</option>
-                      ))}
-                    </select>
-                    {vocalesCambio.length > 1 && <button onClick={() => setVocalesCambio(vocalesCambio.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg">×</button>}
+                    <div className="flex-1">
+                      <SelectConBusqueda
+                        value={v.id_usuario}
+                        onChange={(val) => { const u = [...vocalesCambio]; u[idx] = { ...u[idx], id_usuario: val }; setVocalesCambio(u); }}
+                        opciones={opcionesComuneros.filter((o) => {
+                          if (String(o.valor) === String(v.id_usuario)) return true;
+                          if (idsSeleccionadosCambio.has(o.valor)) return false;
+                          if (!sectoresOcupadosCambio.includes(o.id_sector)) return true;
+                          return vocalesCambio.some((vv, vi) => vi !== idx && String(vv.id_usuario) === String(o.valor));
+                        })}
+                        placeholder="Seleccione un vocal"
+                      />
+                    </div>
+                    {vocalesCambio.length > 1 && idx === vocalesCambio.length - 1 && v.id_usuario === '' && (
+                      <button onClick={() => setVocalesCambio(vocalesCambio.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
+                    )}
                   </div>
                 ))}
-                {vocalesCambio.length < MAX_VOCALES && <button onClick={() => setVocalesCambio([...vocalesCambio, { id_usuario: '' }])} className="text-sm text-blue-600 hover:text-blue-800">+ Agregar vocal</button>}
               </div>
 
               <div className="flex gap-3 mt-6">
