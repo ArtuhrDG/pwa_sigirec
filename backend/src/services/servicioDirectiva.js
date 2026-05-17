@@ -2,6 +2,33 @@ import prisma from '../utils/prisma.js';
 
 const CARGOS = ['presidente', 'tesorero', 'secretario'];
 
+// =============================================================================
+// Helpers de gestión del rol 'directivo' en t_usuarios_roles
+// =============================================================================
+
+async function _asignarDirectivo(idUsuario, tx) {
+  const rol = await tx.rol.findFirst({
+    where: { nombre_rol: { equals: 'directivo', mode: 'insensitive' } },
+  });
+  if (!rol) { console.warn('Rol "directivo" no encontrado en t_roles'); return; }
+  await tx.usuarioRol.upsert({
+    where: { id_usuario_id_rol: { id_usuario: idUsuario, id_rol: rol.id_rol } },
+    update: { activo: true, fecha_revocacion: null, motivo_revocacion: null, revocado_por: null },
+    create: { id_usuario: idUsuario, id_rol: rol.id_rol, activo: true },
+  });
+}
+
+async function _revocarDirectivo(idUsuario, usuarioActualId, tx) {
+  const rol = await tx.rol.findFirst({
+    where: { nombre_rol: { equals: 'directivo', mode: 'insensitive' } },
+  });
+  if (!rol) return;
+  await tx.usuarioRol.updateMany({
+    where: { id_usuario: idUsuario, id_rol: rol.id_rol, activo: true },
+    data: { activo: false, fecha_revocacion: new Date(), motivo_revocacion: 'Fin de periodo directivo', revocado_por: usuarioActualId },
+  });
+}
+
 const servicioDirectiva = {
   async obtenerPeriodoActivo() {
     let periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
@@ -70,11 +97,21 @@ const servicioDirectiva = {
     if (!directiva.activo) throw new Error('Este cargo ya no está activo');
 
     return prisma.$transaction(async (tx) => {
+      // Finalizar cargo anterior
       await tx.directiva.update({
         where: { id_directiva: parseInt(idDirectiva) },
         data: { activo: false, fecha_finalizacion: new Date(), motivo_finalizacion: motivo || 'Reemplazo individual', finalizado_por: usuarioActualId },
       });
 
+      // Revocar rol directivo del miembro saliente si ya no tiene otros cargos activos
+      const otrosCargos = await tx.directiva.count({
+        where: { id_usuario: directiva.id_usuario, activo: true, id_directiva: { not: parseInt(idDirectiva) } },
+      });
+      if (otrosCargos === 0) {
+        await _revocarDirectivo(directiva.id_usuario, usuarioActualId, tx);
+      }
+
+      // Asignar nuevo miembro
       const nuevo = await tx.directiva.create({
         data: {
           id_periodo_gestion: directiva.id_periodo_gestion,
@@ -88,6 +125,9 @@ const servicioDirectiva = {
           },
         },
       });
+
+      // Asignar rol directivo al nuevo miembro
+      await _asignarDirectivo(parseInt(nuevoIdUsuario), tx);
 
       return { mensaje: `${directiva.cargo} reemplazado exitosamente`, nuevo };
     });
@@ -108,18 +148,26 @@ const servicioDirectiva = {
       });
     }
 
+    const usuariosAsignados = new Set();
     const creados = [];
     for (const nc of nuevosCargos) {
       if (!nc.id_usuario) continue;
+      const idUsuario = parseInt(nc.id_usuario);
       const d = await prisma.directiva.create({
         data: {
           id_periodo_gestion: periodo.id_periodo_gestion,
-          id_usuario: parseInt(nc.id_usuario),
+          id_usuario: idUsuario,
           cargo: nc.cargo,
           activo: true,
         },
       });
       creados.push(d);
+      usuariosAsignados.add(idUsuario);
+    }
+
+    // Asignar rol 'directivo' a todos los usuarios que recibieron cargo
+    for (const idUsuario of usuariosAsignados) {
+      await _asignarDirectivo(idUsuario, prisma);
     }
 
     return { mensaje: `${creados.length} cargo(s) asignado(s) exitosamente`, miembros: creados.length, periodo: periodo.anio };
@@ -139,11 +187,22 @@ const servicioDirectiva = {
       });
       const saldoFinal = Number(totalIngresos._sum.monto || 0) - Number(totalGastos._sum.monto || 0);
 
+      // Obtener miembros activos para revocar roles
+      const miembrosActuales = await prisma.directiva.findMany({
+        where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
+      });
+
       await prisma.$transaction(async (tx) => {
         await tx.directiva.updateMany({
           where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
           data: { activo: false, fecha_finalizacion: new Date(), motivo_finalizacion: 'Cambio completo de directiva', finalizado_por: usuarioActualId },
         });
+
+        // Revocar rol directivo de miembros salientes
+        for (const m of miembrosActuales) {
+          await _revocarDirectivo(m.id_usuario, usuarioActualId, tx);
+        }
+
         await tx.periodoGestion.update({
           where: { id_periodo_gestion: periodo.id_periodo_gestion },
           data: { estado: 'cerrado', saldo_final: saldoFinal, cerrado_por: usuarioActualId, fecha_cierre: new Date() },
@@ -164,18 +223,26 @@ const servicioDirectiva = {
       },
     });
 
+    const usuariosAsignados = new Set();
     const creados = [];
     for (const nc of nuevosCargos) {
       if (!nc.id_usuario) continue;
+      const idUsuario = parseInt(nc.id_usuario);
       const d = await prisma.directiva.create({
         data: {
           id_periodo_gestion: periodo.id_periodo_gestion,
-          id_usuario: parseInt(nc.id_usuario),
+          id_usuario: idUsuario,
           cargo: nc.cargo,
           activo: true,
         },
       });
       creados.push(d);
+      usuariosAsignados.add(idUsuario);
+    }
+
+    // Asignar rol directivo a los nuevos miembros
+    for (const idUsuario of usuariosAsignados) {
+      await _asignarDirectivo(idUsuario, prisma);
     }
 
     return { mensaje: `Directiva del periodo ${nuevoAnio} creada exitosamente`, miembros: creados.length, periodo: nuevoAnio };
@@ -196,11 +263,21 @@ const servicioDirectiva = {
 
     const saldoFinal = Number(totalIngresos._sum.monto || 0) - Number(totalGastos._sum.monto || 0);
 
+    // Obtener miembros activos para revocar roles
+    const miembrosActuales = await prisma.directiva.findMany({
+      where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
+    });
+
     return prisma.$transaction(async (tx) => {
       await tx.directiva.updateMany({
         where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
         data: { activo: false, fecha_finalizacion: new Date(), motivo_finalizacion: 'Cierre de periodo', finalizado_por: usuarioActualId },
       });
+
+      // Revocar rol directivo de todos los miembros del periodo cerrado
+      for (const m of miembrosActuales) {
+        await _revocarDirectivo(m.id_usuario, usuarioActualId, tx);
+      }
 
       await tx.periodoGestion.update({
         where: { id_periodo_gestion: periodo.id_periodo_gestion },
