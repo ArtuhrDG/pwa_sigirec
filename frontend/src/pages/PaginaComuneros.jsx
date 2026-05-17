@@ -132,8 +132,8 @@ export default function PaginaComuneros() {
     if (!form.apellidos || form.apellidos.trim().length < 2) {
       errs.apellidos = 'El apellido debe tener al menos 2 caracteres';
     }
-    if (form.telefono && !/^0[2-9]\d{8}$/.test(form.telefono)) {
-      errs.telefono = 'Formato: 0XXXXXXXXX (10 dígitos, inicia con 0)';
+    if (form.telefono && !/^09\d{8}$/.test(form.telefono)) {
+      errs.telefono = 'Formato: 09XXXXXXXX (10 dígitos, inicia con 09)';
     }
     if (form.correo_electronico && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo_electronico)) {
       errs.correo_electronico = 'Correo electrónico no válido';
@@ -427,8 +427,8 @@ export default function PaginaComuneros() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Fecha de Ingreso *</label>
-                  <input type="date" required value={form.fecha_ingreso} onChange={(e) => setForm({ ...form, fecha_ingreso: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Fecha de Ingreso * {editando && <span className="text-xs text-gray-500">(No editable)</span>}</label>
+                  <input type="date" required value={form.fecha_ingreso} onChange={(e) => setForm({ ...form, fecha_ingreso: e.target.value })} disabled={!!editando} className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${editando ? 'bg-gray-100 cursor-not-allowed' : 'border-gray-300'}`} />
                 </div>
               </div>
 

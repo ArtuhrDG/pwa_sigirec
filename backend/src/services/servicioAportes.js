@@ -58,7 +58,7 @@ const servicioAportes = {
   },
 
   async crearMotivo(datos, usuarioId) {
-    const { id_tipo_aporte, titulo, descripcion, monto_base, es_voluntario, permite_materiales, genera_deuda, fecha_limite, exceptuados } = datos;
+    const { id_tipo_aporte, titulo, descripcion, monto_base, es_voluntario, aplica_por_medidor, exceptuados } = datos;
 
     if (!id_tipo_aporte || !titulo) {
       throw new Error('Tipo de aporte y título son obligatorios');
@@ -72,9 +72,7 @@ const servicioAportes = {
           descripcion: descripcion?.trim() || null,
           monto_base: monto_base ? parseFloat(monto_base) : null,
           es_voluntario: es_voluntario || false,
-          permite_materiales: permite_materiales || false,
-          genera_deuda: genera_deuda !== false,
-          fecha_limite: fecha_limite ? new Date(fecha_limite) : null,
+          aplica_por_medidor: aplica_por_medidor || false,
           creado_por: usuarioId,
         },
       });
@@ -89,12 +87,12 @@ const servicioAportes = {
       }
 
       const totalComuneros = await tx.comunero.count({ where: { estado: 'activo' } });
-      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros };
+      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros: totalComuneros };
     });
   },
 
   async actualizarMotivo(id, datos) {
-    const { titulo, descripcion, monto_base, es_voluntario, permite_materiales, genera_deuda, fecha_limite, estado } = datos;
+    const { titulo, descripcion, monto_base, es_voluntario, aplica_por_medidor, estado, exceptuados } = datos;
 
     const existente = await prisma.motivoAporte.findUnique({ where: { id_motivo_aporte: parseInt(id) } });
     if (!existente) throw new Error('Motivo de aporte no encontrado');
@@ -110,15 +108,31 @@ const servicioAportes = {
     if (titulo !== undefined) data.titulo = titulo.trim();
     if (descripcion !== undefined) data.descripcion = descripcion?.trim() || null;
     if (monto_base !== undefined) data.monto_base = monto_base ? parseFloat(monto_base) : null;
-    if (es_voluntario !== undefined) data.es_voluntario = es_voluntario;
-    if (permite_materiales !== undefined) data.permite_materiales = permite_materiales;
-    if (genera_deuda !== undefined) data.genera_deuda = genera_deuda;
-    if (fecha_limite !== undefined) data.fecha_limite = fecha_limite ? new Date(fecha_limite) : null;
+    if (es_voluntario !== undefined) {
+      data.es_voluntario = es_voluntario;
+    }
+    if (aplica_por_medidor !== undefined) data.aplica_por_medidor = aplica_por_medidor;
     if (estado !== undefined) data.estado = estado;
 
-    return prisma.motivoAporte.update({
-      where: { id_motivo_aporte: parseInt(id) },
-      data,
+    return prisma.$transaction(async (tx) => {
+      const motivo = await tx.motivoAporte.update({
+        where: { id_motivo_aporte: parseInt(id) },
+        data,
+      });
+
+      if (exceptuados !== undefined) {
+        await tx.excepcionAporte.deleteMany({ where: { id_motivo_aporte: parseInt(id) } });
+        if (exceptuados.length > 0) {
+          await tx.excepcionAporte.createMany({
+            data: exceptuados.map((idComunero) => ({
+              id_motivo_aporte: parseInt(id),
+              id_comunero: parseInt(idComunero),
+            })),
+          });
+        }
+      }
+
+      return motivo;
     });
   },
 
@@ -181,9 +195,7 @@ const servicioAportes = {
         tipo_aporte: motivo.tipo_aporte?.nombre_tipo_aporte,
         monto_base: motivo.monto_base ? Number(motivo.monto_base) : null,
         es_voluntario: motivo.es_voluntario,
-        permite_materiales: motivo.permite_materiales,
-        genera_deuda: motivo.genera_deuda,
-        fecha_limite: motivo.fecha_limite,
+        aplica_por_medidor: motivo.aplica_por_medidor,
         pendientes: pendientes.filter((p) => !p.registrado),
         registrados: pendientes.filter((p) => p.registrado),
       };
@@ -215,11 +227,18 @@ const servicioAportes = {
     });
     if (!motivo) throw new Error('Motivo de aporte no encontrado');
 
+    let montoFinal = monto ? parseFloat(monto) : null;
+    if (montoFinal === null && motivo.monto_base) {
+      const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
+      const factor = motivo.aplica_por_medidor ? (comunero?.cantidad_medidores || 1) : 1;
+      montoFinal = Number(motivo.monto_base) * factor;
+    }
+
     return prisma.registroAporte.create({
       data: {
         id_motivo_aporte: parseInt(id_motivo_aporte),
         id_comunero: parseInt(id_comunero),
-        monto: monto ? parseFloat(monto) : motivo.monto_base ? Number(motivo.monto_base) : null,
+        monto: montoFinal,
         tipo_contribucion: 'pago',
         metodo_pago: metodo_pago || 'efectivo',
         referencia: referencia?.trim() || null,
@@ -255,7 +274,7 @@ const servicioAportes = {
     });
     if (!motivoAporte) throw new Error('Motivo de aporte no encontrado');
 
-    if (!motivoAporte.genera_deuda) {
+    if (motivoAporte.es_voluntario) {
       return prisma.registroAporte.create({
         data: {
           id_motivo_aporte: parseInt(id_motivo_aporte),
@@ -269,11 +288,15 @@ const servicioAportes = {
     }
 
     return prisma.$transaction(async (tx) => {
+      const comunero = await tx.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
+      const factor = motivoAporte.aplica_por_medidor ? (comunero?.cantidad_medidores || 1) : 1;
+      const montoCalculado = motivoAporte.monto_base ? Number(motivoAporte.monto_base) * factor : 0;
+
       const registro = await tx.registroAporte.create({
         data: {
           id_motivo_aporte: parseInt(id_motivo_aporte),
           id_comunero: parseInt(id_comunero),
-          monto: motivoAporte.monto_base ? Number(motivoAporte.monto_base) : 0,
+          monto: montoCalculado,
           tipo_contribucion: 'deuda',
           detalle_contribucion: motivo || 'No pagado',
           origen: origen || 'online',
@@ -297,7 +320,7 @@ const servicioAportes = {
         data: {
           id_tipo_deuda: tipoDeuda.id_tipo_deuda,
           id_comunero: parseInt(id_comunero),
-          monto_total: motivoAporte.monto_base ? Number(motivoAporte.monto_base) : 0,
+          monto_total: montoCalculado,
           motivo: motivo || `Aporte no pagado: ${motivoAporte.titulo}`,
           registrado_por: usuarioId,
         },

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarMotivos, listarTiposAporte, crearMotivo, actualizarMotivo, eliminarMotivo } from '../services/servicioAportes';
 import { listarComuneros } from '../services/servicioComuneros';
-import { IconoAgregar, IconoEliminar, IconoCerrar } from '../utils/iconos';
+import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoBusqueda } from '../utils/iconos';
 
 const formVacio = {
   id_tipo_aporte: '',
@@ -9,22 +9,28 @@ const formVacio = {
   descripcion: '',
   monto_base: '',
   es_voluntario: false,
-  permite_materiales: false,
-  genera_deuda: true,
-  fecha_limite: '',
+  aplica_por_medidor: false,
   exceptuados: [],
 };
 
 export default function PaginaMotivosAporte() {
   const [motivos, setMotivos] = useState([]);
   const [tipos, setTipos] = useState([]);
+  const [comuneros, setComuneros] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('');
+
   const [modal, setModal] = useState(null);
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState({ ...formVacio });
-  const [comuneros, setComuneros] = useState([]);
+
+  const [modalEliminar, setModalEliminar] = useState(null);
+  const [mostrarExcluir, setMostrarExcluir] = useState(false);
+  const [busquedaComuneros, setBusquedaComuneros] = useState('');
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -52,43 +58,76 @@ export default function PaginaMotivosAporte() {
     setEditando(null);
     setForm({ ...formVacio });
     setError('');
+    setMostrarExcluir(false);
+    setBusquedaComuneros('');
     setModal('crear');
     if (tipos.length === 0) cargarDatos();
     cargarComuneros();
   };
 
+  const abrirModalEditar = (motivo) => {
+    setEditando(motivo);
+    setForm({
+      id_tipo_aporte: String(motivo.id_tipo_aporte),
+      titulo: motivo.titulo,
+      descripcion: motivo.descripcion || '',
+      monto_base: motivo.monto_base ? String(motivo.monto_base) : '',
+      es_voluntario: motivo.es_voluntario,
+      aplica_por_medidor: motivo.aplica_por_medidor || false,
+      exceptuados: (motivo.excepciones || []).map((e) => e.id_comunero),
+    });
+    setError('');
+    setMostrarExcluir(false);
+    setBusquedaComuneros('');
+    setModal('editar');
+    cargarComuneros();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.id_tipo_aporte || !form.titulo.trim()) {
+      setError('Tipo de aporte y título son obligatorios');
+      return;
+    }
     try {
       setLoading(true);
       setError('');
 
-      const payload = { ...form };
+      const payload = {
+        ...form,
+        exceptuados: form.exceptuados,
+      };
       if (!payload.monto_base) payload.monto_base = null;
-      if (!payload.fecha_limite) payload.fecha_limite = null;
 
-      await crearMotivo(payload);
-      setSuccess('Motivo de aporte creado exitosamente');
+      if (modal === 'crear') {
+        await crearMotivo(payload);
+        setSuccess('Motivo de aporte creado exitosamente');
+      } else {
+        await actualizarMotivo(editando.id_motivo_aporte, payload);
+        setSuccess('Motivo de aporte actualizado exitosamente');
+      }
       setModal(null);
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al crear motivo');
+      setError(err.response?.data?.mensaje || 'Error al guardar motivo');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEliminar = async (id) => {
-    if (!confirm('¿Está seguro de eliminar este motivo? No se puede eliminar si tiene pagos registrados.')) return;
+  const handleEliminar = async () => {
+    if (!modalEliminar) return;
     try {
       setLoading(true);
-      await eliminarMotivo(id);
+      await eliminarMotivo(modalEliminar);
       setSuccess('Motivo eliminado exitosamente');
+      setModalEliminar(null);
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al eliminar');
+      setModalEliminar(null);
     } finally {
       setLoading(false);
     }
@@ -103,9 +142,31 @@ export default function PaginaMotivosAporte() {
     }));
   };
 
+  const comunerosFiltrados = comuneros.filter((c) => {
+    if (!busquedaComuneros) return true;
+    const q = busquedaComuneros.toLowerCase();
+    return (
+      c.nombres?.toLowerCase().includes(q) ||
+      c.apellidos?.toLowerCase().includes(q) ||
+      c.cedula?.includes(q)
+    );
+  });
+
+  const motivosFiltrados = motivos.filter((m) => {
+    if (busqueda && !m.titulo.toLowerCase().includes(busqueda.toLowerCase()) && !m.tipo_aporte?.nombre_tipo_aporte?.toLowerCase().includes(busqueda.toLowerCase())) return false;
+    if (filtroTipo && String(m.id_tipo_aporte) !== filtroTipo) return false;
+    return true;
+  });
+
+  const totalStats = {
+    total: motivos.length,
+    activos: motivos.filter((m) => m.estado === 'activo').length,
+    recaudado: motivos.reduce((sum, m) => sum + Number(m.resumen?.monto_recaudado || 0), 0),
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-6 flex justify-between items-start">
+      <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Motivos de Aporte</h1>
           <p className="text-gray-600">Crea y administra los motivos de aporte para la comunidad</p>
@@ -118,44 +179,86 @@ export default function PaginaMotivosAporte() {
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-blue-100 text-sm font-medium mb-1">Total Motivos</p>
+          <p className="text-2xl font-bold">{totalStats.total}</p>
+        </div>
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-green-100 text-sm font-medium mb-1">Activos</p>
+          <p className="text-2xl font-bold">{totalStats.activos}</p>
+        </div>
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-md p-4 text-white">
+          <p className="text-purple-100 text-sm font-medium mb-1">Total Recaudado</p>
+          <p className="text-2xl font-bold">${Number(totalStats.recaudado).toFixed(2)}</p>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="relative">
+            <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+            <input type="text" placeholder="Buscar por título o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos los tipos</option>
+            {tipos.map((t) => <option key={t.id_tipo_aporte} value={t.id_tipo_aporte}>{t.nombre_tipo_aporte}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {/* Lista */}
       {loading && motivos.length === 0 ? (
         <div className="text-center py-12">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
         </div>
-      ) : motivos.length === 0 ? (
+      ) : motivosFiltrados.length === 0 ? (
         <div className="bg-white rounded-lg shadow-md p-12 text-center">
           <p className="text-gray-600">No hay motivos de aporte registrados</p>
         </div>
       ) : (
         <div className="grid gap-4">
-          {motivos.map((m) => (
+          {motivosFiltrados.map((m) => (
             <div key={m.id_motivo_aporte} className="bg-white rounded-lg shadow-md p-6">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <h3 className="text-xl font-bold text-gray-800">{m.titulo}</h3>
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${m.estado === 'activo' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                      {m.estado}
-                    </span>
+                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${m.estado === 'activo' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{m.estado}</span>
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">{m.tipo_aporte?.nombre_tipo_aporte}</span>
                     {m.es_voluntario && <span className="px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800">Voluntario</span>}
+                    {m.aplica_por_medidor && <span className="px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">Por medidor</span>}
                   </div>
-                  <p className="text-gray-600 mb-2">{m.descripcion || 'Sin descripción'}</p>
+                  {m.descripcion && <p className="text-gray-600 mb-2">{m.descripcion}</p>}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-gray-600 mb-3">
-                    <p><span className="font-medium">Tipo:</span> {m.tipo_aporte?.nombre_tipo_aporte}</p>
-                    <p><span className="font-medium">Monto base:</span> {m.monto_base ? `$${Number(m.monto_base).toFixed(2)}` : 'Voluntario'}</p>
-                    <p><span className="font-medium">Fecha límite:</span> {m.fecha_limite ? new Date(m.fecha_limite).toLocaleDateString() : 'Sin fecha'}</p>
-                    <p><span className="font-medium">Genera deuda:</span> {m.genera_deuda ? 'Sí' : 'No'}</p>
+                    <p><span className="font-medium">Monto base:</span> {m.monto_base ? `$${Number(m.monto_base).toFixed(2)}` : '—'}</p>
+                    {m.es_voluntario && <p><span className="font-medium">Acepta:</span> Materiales</p>}
                   </div>
                   {m.resumen && (
-                    <div className="flex gap-4 text-sm">
-                      <span className="text-green-600">Pagados: {m.resumen.pagados}</span>
-                      <span className="text-red-600">En deuda: {m.resumen.en_deuda}</span>
-                      <span className="text-blue-600">Total recaudado: ${Number(m.resumen.monto_recaudado).toFixed(2)}</span>
+                    <div className="flex gap-4 text-sm flex-wrap">
+                      <span className="text-green-600">Pagados: {m.resumen.pagados || 0}</span>
+                      <span className="text-red-600">En deuda: {m.resumen.en_deuda || 0}</span>
+                      <span className="text-blue-600">Total recaudado: ${Number(m.resumen.monto_recaudado || 0).toFixed(2)}</span>
                     </div>
                   )}
+                  {m.excepciones?.length > 0 && (
+                    <details className="mt-2">
+                      <summary className="text-xs text-gray-500 cursor-pointer hover:text-gray-700">Excluidos ({m.excepciones.length})</summary>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {m.excepciones.map((exc) => (
+                          <span key={exc.id_excepcion_aporte || exc.id_comunero} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded">{exc.comunero?.nombres} {exc.comunero?.apellidos}</span>
+                        ))}
+                      </div>
+                    </details>
+                  )}
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={() => handleEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                <div className="flex gap-2 ml-4">
+                  <button onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                    <IconoEditar size={20} />
+                  </button>
+                  <button onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
                     <IconoEliminar size={20} />
                   </button>
                 </div>
@@ -165,73 +268,125 @@ export default function PaginaMotivosAporte() {
         </div>
       )}
 
-      {modal === 'crear' && (
+      {/* Modal Crear/Editar */}
+      {modal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-800">Nuevo Motivo de Aporte</h2>
-              <button onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700">
-                <IconoCerrar size={24} />
-              </button>
+              <h2 className="text-xl font-bold text-gray-800">{modal === 'crear' ? 'Nuevo Motivo de Aporte' : 'Editar Motivo de Aporte'}</h2>
+              <button onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
+              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Título *</label>
-                  <input type="text" required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ej: Cuota anual 2026" />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
-                  <textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Descripción del motivo" />
-                </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Aporte *</label>
-                  <select required value={form.id_tipo_aporte} onChange={(e) => setForm({ ...form, id_tipo_aporte: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <select required value={form.id_tipo_aporte} onChange={(e) => setForm({ ...form, id_tipo_aporte: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" disabled={modal === 'editar'}>
                     <option value="">Seleccione un tipo</option>
                     {tipos.map((t) => <option key={t.id_tipo_aporte} value={t.id_tipo_aporte}>{t.nombre_tipo_aporte}</option>)}
                   </select>
                 </div>
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Monto Base ($)</label>
-                  <input type="number" step="0.01" min="0" value={form.monto_base} onChange={(e) => setForm({ ...form, monto_base: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                    <input type="number" step="0.01" min="0" value={form.monto_base} onChange={(e) => setForm({ ...form, monto_base: e.target.value })} className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Fecha Límite</label>
-                  <input type="date" value={form.fecha_limite} onChange={(e) => setForm({ ...form, fecha_limite: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Título *</label>
+                  <input type="text" required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ej: Cuota anual 2026" />
                 </div>
-                <div className="flex items-end gap-4">
+
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
+                  <textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Descripción del motivo (opcional)" />
+                </div>
+
+                <div className="md:col-span-2 flex flex-wrap gap-6">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" checked={form.es_voluntario} onChange={(e) => setForm({ ...form, es_voluntario: e.target.checked })} className="rounded text-blue-600 focus:ring-blue-500" />
                     <span className="text-sm font-medium text-gray-700">Aporte voluntario</span>
                   </label>
+
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" checked={form.genera_deuda} onChange={(e) => setForm({ ...form, genera_deuda: e.target.checked })} className="rounded text-blue-600 focus:ring-blue-500" />
-                    <span className="text-sm font-medium text-gray-700">Genera deuda</span>
+                    <input type="checkbox" checked={form.aplica_por_medidor} onChange={(e) => setForm({ ...form, aplica_por_medidor: e.target.checked })} className="rounded text-blue-600 focus:ring-blue-500" />
+                    <span className="text-sm font-medium text-gray-700">Aplica por medidor</span>
                   </label>
                 </div>
+
+                {form.aplica_por_medidor && (
+                  <div className="md:col-span-2 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    El cobro se calculará multiplicando el monto base por la cantidad de medidores de cada comunero.
+                  </div>
+                )}
+
+                {form.es_voluntario && (
+                  <div className="md:col-span-2 text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    Los aportes voluntarios aceptan contribuciones en dinero o materiales. No generan deuda automática.
+                  </div>
+                )}
               </div>
 
+              {/* Excluir comuneros */}
               {comuneros.length > 0 && (
                 <div className="mt-6">
-                  <h3 className="text-sm font-medium text-gray-700 mb-2">Excluir comuneros (opcional)</h3>
-                  <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
-                    {comuneros.map((c) => (
-                      <label key={c.id_comunero} className="flex items-center gap-2 px-2 py-1 hover:bg-gray-50 rounded cursor-pointer">
-                        <input type="checkbox" checked={form.exceptuados.includes(c.id_comunero)} onChange={() => toggleExcluir(c.id_comunero)} className="rounded text-blue-600" />
-                        <span className="text-sm">{c.nombres} {c.apellidos} - {c.cedula}</span>
-                      </label>
-                    ))}
-                  </div>
+                  <button type="button" onClick={() => setMostrarExcluir(!mostrarExcluir)} className="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-gray-900">
+                    <svg className={`w-4 h-4 transition-transform ${mostrarExcluir ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                    Excluir comuneros {form.exceptuados.length > 0 && `(${form.exceptuados.length})`}
+                  </button>
+
+                  {mostrarExcluir && (
+                    <div className="mt-2">
+                      <div className="relative mb-2">
+                        <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                        <input type="text" placeholder="Buscar comunero..." value={busquedaComuneros} onChange={(e) => setBusquedaComuneros(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500" />
+                      </div>
+                      <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
+                        {comunerosFiltrados.length === 0 ? (
+                          <p className="text-gray-400 text-sm text-center py-4">No se encontraron comuneros</p>
+                        ) : (
+                          comunerosFiltrados.map((c) => (
+                            <label key={c.id_comunero} className="flex items-center gap-2 px-2 py-1.5 hover:bg-gray-50 rounded cursor-pointer">
+                              <input type="checkbox" checked={form.exceptuados.includes(c.id_comunero)} onChange={() => toggleExcluir(c.id_comunero)} className="rounded text-blue-600" />
+                              <span className="text-sm">{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</span>
+                            </label>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
               <div className="flex gap-3 mt-6">
                 <button type="button" onClick={() => setModal(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
                 <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
-                  {loading ? 'Creando...' : 'Crear Motivo'}
+                  {loading ? 'Guardando...' : modal === 'crear' ? 'Crear Motivo' : 'Actualizar Motivo'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmar Eliminación */}
+      {modalEliminar && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Confirmar Eliminación</h2>
+            <p className="text-gray-600 mb-6">¿Está seguro que desea eliminar este motivo? No se puede eliminar si ya tiene pagos registrados.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
+              <button onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
+                {loading ? 'Eliminando...' : 'Eliminar'}
+              </button>
+            </div>
           </div>
         </div>
       )}

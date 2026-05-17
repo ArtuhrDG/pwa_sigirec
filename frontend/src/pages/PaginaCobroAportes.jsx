@@ -206,7 +206,7 @@ export default function PaginaCobroAportes() {
                             >
                               Pagar
                             </button>
-                            {motivo.genera_deuda && (
+                            {!motivo.es_voluntario && (
                               <button
                                 onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, accion: 'no-pagar' }); setMotivoNoPago(''); }}
                                 className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
