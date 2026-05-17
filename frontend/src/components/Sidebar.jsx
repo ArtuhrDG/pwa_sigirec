@@ -9,13 +9,25 @@ const iconos = {
   usuarios: IconoUsuario,
 };
 
+const generarRolLabel = (roles, cargo) => {
+  if (!roles || !Array.isArray(roles)) return 'Usuario';
+  const rolesNorm = roles.map((r) => (typeof r === 'string' ? r.toLowerCase() : (r.nombre_rol || '').toLowerCase()));
+  if (rolesNorm.includes('administrador')) return 'Administrador';
+  if (rolesNorm.includes('directivo')) {
+    const labelCargo = cargo ? cargo.charAt(0).toUpperCase() + cargo.slice(1) : '';
+    return labelCargo ? `Directivo — ${labelCargo}` : 'Directivo';
+  }
+  if (rolesNorm.includes('comunero')) return 'Comunero';
+  return 'Usuario';
+};
+
 export default function Sidebar({ onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const [gruposExpandidos, setGruposExpandidos] = useState({});
   const location = useLocation();
   const usuario = useAuthStore((s) => s.usuario);
 
-  const grupos = usuario ? obtenerGruposAccesibles(usuario.roles) : [];
+  const grupos = usuario ? obtenerGruposAccesibles(usuario.roles, usuario.cargo) : [];
 
   const toggleGrupo = (id) => {
     setGruposExpandidos((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -67,7 +79,7 @@ export default function Sidebar({ onLogout }) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-gray-800 truncate">{usuario?.nombre_usuario}</p>
-                <p className="text-xs text-purple-600 truncate">{usuario?.roles?.[0]?.nombre_rol || 'Usuario'}</p>
+                <p className="text-xs text-purple-600 truncate">{generarRolLabel(usuario?.roles, usuario?.cargo)}</p>
               </div>
             </div>
           </div>

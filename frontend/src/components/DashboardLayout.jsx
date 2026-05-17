@@ -20,9 +20,9 @@ export default function DashboardLayout() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
+  const logout = useAuthStore((s) => s.logout);
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
+    logout();
     navigate('/login');
   };
 

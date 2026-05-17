@@ -12,8 +12,9 @@ const GRUPOS = [
     id: 'gestion-comuneros',
     label: 'Gestión de Comuneros',
     roles: ['directivo', 'administrador'],
+    cargos: ['presidente'],
     modulos: [
-      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo', 'administrador'] },
+      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
     ],
   },
   {
@@ -21,9 +22,9 @@ const GRUPOS = [
     label: 'Gestión de Aportes',
     roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'] },
-      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'] },
-      { id: 'consolidar-aportes', label: 'Consolidación de Aportes', path: '/consolidar-aportes', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
+      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
+      { id: 'consolidar-aportes', label: 'Consolidación de Aportes', path: '/consolidar-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {
@@ -31,8 +32,8 @@ const GRUPOS = [
     label: 'Gestión de Deudas',
     roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'deudas', label: 'Deudas', path: '/deudas', icon: 'home', roles: ['directivo', 'administrador'] },
-      { id: 'consolidar-deudas', label: 'Consolidar Deudas', path: '/consolidar-deudas', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'deudas', label: 'Deudas', path: '/deudas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal', 'secretario'] },
+      { id: 'consolidar-deudas', label: 'Consolidar Deudas', path: '/consolidar-deudas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {
@@ -40,7 +41,7 @@ const GRUPOS = [
     label: 'Ingresos y Gastos',
     roles: ['directivo', 'administrador'],
     modulos: [
-      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo', 'administrador'] },
+      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {
@@ -59,12 +60,34 @@ function tieneAcceso(rolesUsuario, rolesRequeridos) {
   return rolesRequeridos.some((rol) => nombresRoles.includes(rol.toLowerCase()));
 }
 
-export function obtenerGruposAccesibles(rolesUsuario) {
+function esAdministrador(rolesUsuario) {
+  if (!rolesUsuario || !Array.isArray(rolesUsuario)) return false;
+  return rolesUsuario.some((r) => (typeof r === 'string' ? r.toLowerCase() : (r.nombre_rol || '').toLowerCase()) === 'administrador');
+}
+
+function tieneCargoAcceso(rolesUsuario, cargoUsuario, cargosRequeridos) {
+  if (!cargosRequeridos || cargosRequeridos.length === 0) return true;
+  if (esAdministrador(rolesUsuario)) return true;
+  if (!cargoUsuario) return false;
+  return cargosRequeridos.includes(cargoUsuario.toLowerCase());
+}
+
+export function obtenerGruposAccesibles(rolesUsuario, cargoUsuario) {
+  if (esAdministrador(rolesUsuario)) return GRUPOS;
+
   return GRUPOS
-    .filter((grupo) => tieneAcceso(rolesUsuario, grupo.roles))
+    .filter((grupo) => {
+      if (!tieneAcceso(rolesUsuario, grupo.roles)) return false;
+      if (grupo.cargos && !tieneCargoAcceso(rolesUsuario, cargoUsuario, grupo.cargos)) return false;
+      return true;
+    })
     .map((grupo) => ({
       ...grupo,
-      modulos: grupo.modulos.filter((mod) => tieneAcceso(rolesUsuario, mod.roles)),
+      modulos: grupo.modulos.filter((mod) => {
+        if (!tieneAcceso(rolesUsuario, mod.roles)) return false;
+        if (mod.cargos && !tieneCargoAcceso(rolesUsuario, cargoUsuario, mod.cargos)) return false;
+        return true;
+      }),
     }))
     .filter((grupo) => grupo.modulos.length > 0);
 }

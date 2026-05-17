@@ -234,20 +234,6 @@ export default function PaginaDirectiva() {
     }
   };
 
-  const renderMiembro = (label, data) => (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <h3 className="text-lg font-semibold text-gray-800 mb-2">{label}</h3>
-      {data ? (
-        <div>
-          <p className="font-medium text-gray-900">{data.usuario?.comunero?.nombres} {data.usuario?.comunero?.apellidos}</p>
-          <p className="text-sm text-gray-500">@{data.usuario?.nombre_usuario}</p>
-        </div>
-      ) : (
-        <p className="text-gray-400 italic">Vacante</p>
-      )}
-    </div>
-  );
-
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
@@ -268,7 +254,19 @@ export default function PaginaDirectiva() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        {CARGOS_DIRECTIVA.map((c) => renderMiembro(c.label, directiva?.[c.cargo]))}
+        {CARGOS_DIRECTIVA.map((c) => (
+          <div key={c.cargo} className="bg-white rounded-lg shadow-md p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-2">{c.label}</h3>
+            {directiva?.[c.cargo] ? (
+              <div>
+                <p className="font-medium text-gray-900">{directiva[c.cargo].usuario?.comunero?.nombres} {directiva[c.cargo].usuario?.comunero?.apellidos}</p>
+                <p className="text-sm text-gray-500">@{directiva[c.cargo].usuario?.nombre_usuario}</p>
+              </div>
+            ) : (
+              <p className="text-gray-400 italic">Vacante</p>
+            )}
+          </div>
+        ))}
       </div>
 
       {directiva?.vocales?.length > 0 && (
