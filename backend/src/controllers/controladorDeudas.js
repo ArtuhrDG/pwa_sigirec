@@ -12,9 +12,9 @@ const controladorDeudas = {
 
   async listarDeudas(req, res) {
     try {
-      const { estado, id_comunero, busqueda } = req.query;
+      const { estado, id_comunero, busqueda, id_tipo_deuda } = req.query;
       const idSector = req.query.id_sector || req.usuario?.id_sector;
-      const deudas = await servicioDeudas.listarDeudas({ estado, id_comunero, id_sector: idSector, busqueda });
+      const deudas = await servicioDeudas.listarDeudas({ estado, id_comunero, id_sector: idSector, busqueda, id_tipo_deuda });
       res.json({ ok: true, datos: deudas });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: 'Error al obtener deudas' });

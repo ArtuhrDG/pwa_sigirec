@@ -184,6 +184,7 @@ const servicioAportes = {
             apellidos: c.apellidos,
             cedula: c.cedula,
             sector: c.sector?.nombre_sector,
+            cantidad_medidores: c.cantidad_medidores || 1,
             registrado: !!registro,
             tipo_contribucion: registro?.tipo_contribucion || null,
           };
@@ -203,7 +204,7 @@ const servicioAportes = {
   },
 
   async registrarPago(datos, usuarioId) {
-    const { id_motivo_aporte, id_comunero, monto, metodo_pago, referencia, origen } = datos;
+    const { id_motivo_aporte, id_comunero, monto, metodo_pago, referencia, origen, tipo_contribucion: tipoContribucion, detalle_contribucion: detalleContribucion } = datos;
 
     if (!id_motivo_aporte || !id_comunero) {
       throw new Error('Motivo de aporte y comunero son requeridos');
@@ -238,9 +239,10 @@ const servicioAportes = {
       data: {
         id_motivo_aporte: parseInt(id_motivo_aporte),
         id_comunero: parseInt(id_comunero),
-        monto: montoFinal,
-        tipo_contribucion: 'pago',
-        metodo_pago: metodo_pago || 'efectivo',
+        monto: tipoContribucion === 'material' ? null : montoFinal,
+        tipo_contribucion: tipoContribucion || 'pago',
+        detalle_contribucion: detalleContribucion?.trim() || null,
+        metodo_pago: metodo_pago || (tipoContribucion === 'material' ? null : 'efectivo'),
         referencia: referencia?.trim() || null,
         origen: origen || 'online',
         registrado_por: usuarioId,

@@ -6,12 +6,13 @@ const servicioDeudas = {
   },
 
   async listarDeudas(filtros = {}) {
-    const { estado, id_comunero, id_sector, busqueda } = filtros;
+    const { estado, id_comunero, id_sector, busqueda, id_tipo_deuda } = filtros;
     const where = {};
 
     if (estado) where.estado = estado;
     if (id_comunero) where.id_comunero = parseInt(id_comunero);
     if (id_sector) where.comunero = { id_sector: parseInt(id_sector) };
+    if (id_tipo_deuda) where.id_tipo_deuda = parseInt(id_tipo_deuda);
     if (busqueda && busqueda.trim()) {
       where.comunero = {
         ...where.comunero,
@@ -48,7 +49,7 @@ const servicioDeudas = {
   },
 
   async crearDeuda(datos, usuarioId) {
-    const { id_tipo_deuda, id_comunero, monto_total, motivo } = datos;
+    const { id_tipo_deuda, id_comunero, monto_total, motivo, fecha_deuda } = datos;
 
     if (!id_tipo_deuda || !id_comunero || !monto_total) {
       throw new Error('Tipo de deuda, comunero y monto son obligatorios');
@@ -57,14 +58,16 @@ const servicioDeudas = {
     const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
     if (!comunero) throw new Error('Comunero no encontrado');
 
-    return prisma.deuda.create({
-      data: {
-        id_tipo_deuda: parseInt(id_tipo_deuda),
-        id_comunero: parseInt(id_comunero),
-        monto_total: parseFloat(monto_total),
-        motivo: motivo?.trim() || null,
-        registrado_por: usuarioId,
-      },
+    const data = {
+      id_tipo_deuda: parseInt(id_tipo_deuda),
+      id_comunero: parseInt(id_comunero),
+      monto_total: parseFloat(monto_total),
+      motivo: motivo?.trim() || null,
+      registrado_por: usuarioId,
+    };
+    if (fecha_deuda) data.fecha_deuda = new Date(fecha_deuda);
+
+    return prisma.deuda.create({ data,
       include: {
         tipo_deuda: true,
         comunero: { include: { sector: true } },
@@ -73,7 +76,7 @@ const servicioDeudas = {
   },
 
   async crearDeudaMasiva(datos, usuarioId) {
-    const { id_tipo_deuda, ids_comuneros, monto_total, motivo } = datos;
+    const { id_tipo_deuda, ids_comuneros, monto_total, motivo, fecha_deuda } = datos;
 
     if (!id_tipo_deuda || !ids_comuneros || !ids_comuneros.length || !monto_total) {
       throw new Error('Tipo de deuda, comuneros y monto son obligatorios');
@@ -81,14 +84,15 @@ const servicioDeudas = {
 
     const creadas = [];
     for (const idComunero of ids_comuneros) {
-      const deuda = await prisma.deuda.create({
-        data: {
-          id_tipo_deuda: parseInt(id_tipo_deuda),
-          id_comunero: parseInt(idComunero),
-          monto_total: parseFloat(monto_total),
-          motivo: motivo?.trim() || null,
-          registrado_por: usuarioId,
-        },
+      const data = {
+        id_tipo_deuda: parseInt(id_tipo_deuda),
+        id_comunero: parseInt(idComunero),
+        monto_total: parseFloat(monto_total),
+        motivo: motivo?.trim() || null,
+        registrado_por: usuarioId,
+      };
+      if (fecha_deuda) data.fecha_deuda = new Date(fecha_deuda);
+      const deuda = await prisma.deuda.create({ data,
         include: { comunero: { select: { nombres: true, apellidos: true } } },
       });
       creadas.push(deuda);
