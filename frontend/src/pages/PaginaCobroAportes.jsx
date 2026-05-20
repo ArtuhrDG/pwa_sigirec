@@ -3,7 +3,7 @@ import useAuthStore from '../context/authStore';
 import { listarPendientes, registrarPagoAporte, registrarNoPagoAporte } from '../services/servicioAportes';
 import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
-import { IconoCerrar } from '../utils/iconos';
+import { IconoCerrar, IconoChevron } from '../utils/iconos';
 
 export default function PaginaCobroAportes() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -176,13 +176,15 @@ export default function PaginaCobroAportes() {
                     {motivo.es_voluntario && ' (Voluntario)'}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium">
-                    <span className="text-red-600">{motivo.pendientes?.length || 0} pendientes</span>
-                    {' | '}
-                    <span className="text-green-600">{motivo.registrados?.length || 0} registrados</span>
-                  </p>
-                  <p className="text-xs text-gray-500">Toca para ver detalles</p>
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-sm font-medium">
+                      <span className="text-red-600">{motivo.pendientes?.length || 0} pendientes</span>
+                      {' | '}
+                      <span className="text-green-600">{motivo.registrados?.length || 0} registrados</span>
+                    </p>
+                  </div>
+                  <IconoChevron className={`transition-transform duration-200 ${motivoExpandido === idx ? 'rotate-180' : ''}`} size={24} />
                 </div>
               </button>
 
@@ -201,14 +203,14 @@ export default function PaginaCobroAportes() {
                           </div>
                           <div className="flex gap-2">
                             <button
-                              onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, accion: 'pagar' }); setMetodoPago('efectivo'); setReferencia(''); }}
+                              onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, aplica_por_medidor: motivo.aplica_por_medidor, accion: 'pagar' }); setMetodoPago('efectivo'); setReferencia(''); }}
                               className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
                             >
                               Pagar
                             </button>
                             {!motivo.es_voluntario && (
                               <button
-                                onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, accion: 'no-pagar' }); setMotivoNoPago(''); }}
+                                onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, aplica_por_medidor: motivo.aplica_por_medidor, accion: 'no-pagar' }); setMotivoNoPago(''); }}
                                 className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
                               >
                                 No Pagó
@@ -233,9 +235,14 @@ export default function PaginaCobroAportes() {
               <h2 className="text-xl font-bold text-gray-800">Registrar Pago</h2>
               <button onClick={() => setModalPago(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
-            <p className="text-gray-600 mb-4">
+            <p className="text-gray-600 mb-1">
               Comunero: <span className="font-semibold">{modalPago.nombres} {modalPago.apellidos}</span>
             </p>
+            {modalPago.monto_base && (
+              <p className="text-lg font-bold text-blue-600 mb-4">
+                Monto a cobrar: ${Number(modalPago.monto_base).toFixed(2)}{modalPago.aplica_por_medidor ? ' × medidores' : ''}
+              </p>
+            )}
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Método de Pago</label>
@@ -267,9 +274,14 @@ export default function PaginaCobroAportes() {
               <h2 className="text-xl font-bold text-gray-800">Registrar No Pago</h2>
               <button onClick={() => setModalPago(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
-            <p className="text-gray-600 mb-4">
+            <p className="text-gray-600 mb-1">
               Comunero: <span className="font-semibold">{modalPago.nombres} {modalPago.apellidos}</span>
             </p>
+            {modalPago.monto_base && (
+              <p className="text-lg font-bold text-orange-600 mb-2">
+                Monto: ${Number(modalPago.monto_base).toFixed(2)}{modalPago.aplica_por_medidor ? ' × medidores' : ''}
+              </p>
+            )}
             <p className="text-sm text-orange-600 mb-4">Se generará una deuda por el monto del aporte.</p>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Motivo (opcional)</label>

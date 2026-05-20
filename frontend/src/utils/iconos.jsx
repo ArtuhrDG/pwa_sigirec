@@ -28,6 +28,12 @@ export const IconoCerrar = ({ className = '', size = 24 }) => (
   </svg>
 );
 
+export const IconoChevron = ({ className = '', size = 20 }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" width={size} height={size}>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+  </svg>
+);
+
 export const IconoCheck = ({ className = '', size = 20 }) => (
   <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" width={size} height={size}>
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />

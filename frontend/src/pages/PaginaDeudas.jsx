@@ -4,7 +4,7 @@ import { listarComuneros } from '../services/servicioComuneros';
 import useAuthStore from '../context/authStore';
 import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
-import { IconoAgregar, IconoCheck, IconoCerrar } from '../utils/iconos';
+import { IconoAgregar, IconoBusqueda, IconoCheck, IconoCerrar } from '../utils/iconos';
 
 export default function PaginaDeudas() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -22,6 +22,7 @@ export default function PaginaDeudas() {
   const [modalCrear, setModalCrear] = useState(false);
   const [form, setForm] = useState({ id_tipo_deuda: '', id_comunero: '', monto_total: '', motivo: '' });
   const [comuneros, setComuneros] = useState([]);
+  const [busquedaComuneros, setBusquedaComuneros] = useState('');
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -54,6 +55,7 @@ export default function PaginaDeudas() {
   const abrirModalCrear = async () => {
     setForm({ id_tipo_deuda: '', id_comunero: '', monto_total: '', motivo: '' });
     setError('');
+    setBusquedaComuneros('');
     setModalCrear(true);
     try {
       const res = await listarComuneros({ estado: 'activo' });
@@ -221,10 +223,30 @@ export default function PaginaDeudas() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Comunero *</label>
-                  <select required value={form.id_comunero} onChange={(e) => setForm({ ...form, id_comunero: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccione un comunero</option>
-                    {comuneros.map((c) => <option key={c.id_comunero} value={c.id_comunero}>{c.nombres} {c.apellidos} - {c.cedula}</option>)}
-                  </select>
+                  <div className="relative mb-2">
+                    <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                    <input type="text" placeholder="Buscar comunero..." value={busquedaComuneros} onChange={(e) => setBusquedaComuneros(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg">
+                    {comuneros.filter((c) => {
+                      if (!busquedaComuneros) return true;
+                      const q = busquedaComuneros.toLowerCase();
+                      return c.nombres?.toLowerCase().includes(q) || c.apellidos?.toLowerCase().includes(q) || c.cedula?.includes(q);
+                    }).length === 0 ? (
+                      <p className="text-gray-400 text-sm text-center py-4">No se encontraron comuneros</p>
+                    ) : (
+                      comuneros.filter((c) => {
+                        if (!busquedaComuneros) return true;
+                        const q = busquedaComuneros.toLowerCase();
+                        return c.nombres?.toLowerCase().includes(q) || c.apellidos?.toLowerCase().includes(q) || c.cedula?.includes(q);
+                      }).map((c) => (
+                        <label key={c.id_comunero} className={`flex items-center gap-2 px-3 py-2 hover:bg-gray-50 cursor-pointer ${form.id_comunero === String(c.id_comunero) ? 'bg-blue-50' : ''}`}>
+                          <input type="radio" name="id_comunero" checked={form.id_comunero === String(c.id_comunero)} onChange={() => setForm({ ...form, id_comunero: String(c.id_comunero) })} className="text-blue-600" />
+                          <span className="text-sm">{c.nombres} {c.apellidos} - {c.cedula}</span>
+                        </label>
+                      ))
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Deuda *</label>
