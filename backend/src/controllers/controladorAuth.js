@@ -47,7 +47,7 @@ const controladorAuth = {
             `Su cuenta ha sido BLOQUEADA temporalmente por seguridad.\n\n` +
             `⏰ Podrá volver a intentar después de las ${horaFormateada}\n` +
             `⏳ Tiempo restante: ~${minutosRestantes} minuto${minutosRestantes === 1 ? '' : 's'}\n\n` +
-            `💡 Si olvidó su contraseña, use "¿Olvidaste tu contraseña?" para recuperarla.`,
+            `💡 Si olvidó su contraseña, use "¿Olvidaste tu contraseña?" para reestablecerla.`,
           bloqueada: true,
           minutosRestantes,
         });

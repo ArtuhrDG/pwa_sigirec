@@ -183,10 +183,10 @@ const servicioComuneros = {
       include: { sector: true },
     });
 
-    if (estado === 'inactivo' && comunero.usuario) {
+    if (comunero.usuario) {
       await prisma.usuario.update({
         where: { id_usuario: comunero.usuario.id_usuario },
-        data: { estado: 'inactivo' },
+        data: { estado },
       });
     }
 

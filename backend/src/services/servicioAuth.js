@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import prisma from '../utils/prisma.js';
 import env from '../config/env.js';
 
-const MAX_INTENTOS = 3;
+const MAX_INTENTOS = 5;
 const TIEMPO_BLOQUEO_MS = 60 * 60 * 1000; // 1 hora
 
 const servicioAuth = {

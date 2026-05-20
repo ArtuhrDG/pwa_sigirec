@@ -15,7 +15,7 @@ import {
   IconoCerrar,
   IconoCheck,
 } from '../utils/iconos';
-
+/*
 function validarCedula(cedula) {
   if (cedula.length !== 10) return false;
   const digitos = cedula.split('').map(Number);
@@ -25,12 +25,40 @@ function validarCedula(cedula) {
     let d = digitos[i];
     if (i % 2 === 0) {
       d *= 2;
-      if (d > 9) d -= 9;
+      if (d >= 10) d -= 9;
     }
     suma += d;
   }
   const resultado = 10 - (suma % 10);
   return (resultado === 10 ? 0 : resultado) === digitoVerificador;
+}
+*/
+function validarCedula(cedula) {
+  // Validaciones básicas
+  if (!/^\d{10}$/.test(cedula)) return false;
+  const digitos = cedula.split('').map(Number);
+
+  // El tercer dígito debe ser menor a 6 (según la imagen)
+  if (digitos[2] >= 6) return false;
+  // Provincia válida (01-24)
+  const provincia = parseInt(cedula.substring(0, 2));
+  if (provincia < 1 || provincia > 24) return false;
+
+  const digitoVerificador = digitos[9];
+
+  let suma = 0;
+  for (let i = 0; i < 9; i++) {
+    let d = digitos[i];
+    if (i % 2 === 0) {  // índices pares del array 
+      d *= 2;
+      if (d >= 10) d -= 9; 
+    }
+    suma += d;
+  }
+  const ultimoDigito = suma % 10;
+  const verificador = ultimoDigito === 0 ? 0 : 10 - ultimoDigito;
+
+  return verificador === digitoVerificador;
 }
 
 const formVacio = {
