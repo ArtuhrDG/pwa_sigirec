@@ -1,5 +1,32 @@
 import { useState, useEffect } from 'react';
 import { obtenerResumenMisCuentas, listarDeudasPersonales } from '../services/servicioMisCuentas';
+import { jsPDF } from 'jspdf';
+
+const descargarPDFAporte = (aporte, idx) => {
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text('Comprobante de Aporte', 20, 30);
+  doc.setFontSize(10);
+  doc.text(`Fecha: ${new Date(aporte.fecha).toLocaleDateString()}`, 20, 45);
+  doc.text(`Motivo: ${aporte.motivo}`, 20, 55);
+  doc.text(`Tipo: ${aporte.tipo}`, 20, 65);
+  doc.text(`Monto: $${Number(aporte.monto).toFixed(2)}`, 20, 75);
+  doc.text(`Comprobante #${idx + 1}`, 20, 90);
+  doc.save(`aporte_${idx + 1}_${Date.now()}.pdf`);
+};
+
+const descargarPDFDeuda = (deuda) => {
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text('Comprobante de Deuda', 20, 30);
+  doc.setFontSize(10);
+  doc.text(`Tipo: ${deuda.tipo_deuda?.nombre_tipo_deuda || '-'}`, 20, 45);
+  doc.text(`Motivo: ${deuda.motivo || 'Sin motivo'}`, 20, 55);
+  doc.text(`Monto: $${Number(deuda.monto_total).toFixed(2)}`, 20, 65);
+  doc.text(`Estado: ${deuda.estado}`, 20, 75);
+  doc.text(`Fecha: ${new Date(deuda.fecha_deuda || deuda.createdAt).toLocaleDateString()}`, 20, 85);
+  doc.save(`deuda_${deuda.id_deuda}.pdf`);
+};
 
 export default function PaginaMisCuentas() {
   const [resumen, setResumen] = useState(null);
@@ -86,7 +113,7 @@ export default function PaginaMisCuentas() {
               Mis Aportes ({a?.cantidad || 0})
             </button>
             <button onClick={() => setVista('deudas')} className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${vista === 'deudas' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-              Mis Deudas ({deudas.length})
+              Mis Deudas ({(d?.pendientes?.cantidad || 0) + (d?.pagadas?.cantidad || 0)})
             </button>
           </nav>
         </div>
@@ -110,6 +137,7 @@ export default function PaginaMisCuentas() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Motivo</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
                       <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                      <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">PDF</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -119,6 +147,9 @@ export default function PaginaMisCuentas() {
                         <td className="px-6 py-4 text-sm">{ap.motivo}</td>
                         <td className="px-6 py-4 text-sm">{ap.tipo}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600 text-right">{formatearMoneda(ap.monto)}</td>
+                        <td className="px-6 py-4 text-center">
+                          <button onClick={() => descargarPDFAporte(ap, i)} className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">PDF</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -146,11 +177,14 @@ export default function PaginaMisCuentas() {
                         <p className="font-medium text-gray-900">{d.tipo_deuda?.nombre_tipo_deuda}</p>
                         <p className="text-sm text-gray-500">{d.motivo || 'Sin motivo'}</p>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-red-600">{formatearMoneda(d.monto_total)}</p>
-                        <span className={`text-xs px-2 py-1 rounded-full ${d.estado === 'pendiente' ? 'bg-orange-100 text-orange-800' : 'bg-green-100 text-green-800'}`}>
-                          {d.estado}
-                        </span>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <p className="font-bold text-red-600">{formatearMoneda(d.monto_total)}</p>
+                          <span className={`text-xs px-2 py-1 rounded-full ${d.estado === 'pendiente' ? 'bg-orange-100 text-orange-800' : 'bg-green-100 text-green-800'}`}>
+                            {d.estado}
+                          </span>
+                        </div>
+                        <button onClick={() => descargarPDFDeuda(d)} className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">PDF</button>
                       </div>
                     </div>
                   ))}
