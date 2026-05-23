@@ -1,8 +1,24 @@
+import prisma from '../utils/prisma.js';
 import servicioDeudas from '../services/servicioDeudas.js';
+
+const obtenerIdInasistencia = async () => {
+  const tipo = await prisma.tipoDeuda.findFirst({
+    where: { nombre_tipo_deuda: { contains: 'inasistencia', mode: 'insensitive' } },
+  });
+  return tipo?.id_tipo_deuda || null;
+};
 
 const controladorDeudas = {
   async listarTiposDeuda(req, res) {
     try {
+      const esSecretario = req.usuario?.cargo === 'secretario';
+      if (esSecretario) {
+        const idInasistencia = await obtenerIdInasistencia();
+        const tipos = idInasistencia
+          ? await prisma.tipoDeuda.findMany({ where: { id_tipo_deuda: idInasistencia }, orderBy: { nombre_tipo_deuda: 'asc' } })
+          : [];
+        return res.json({ ok: true, datos: tipos });
+      }
       const tipos = await servicioDeudas.listarTiposDeuda();
       res.json({ ok: true, datos: tipos });
     } catch (error) {
@@ -12,8 +28,13 @@ const controladorDeudas = {
 
   async listarDeudas(req, res) {
     try {
-      const { estado, id_comunero, busqueda, id_tipo_deuda } = req.query;
+      let { estado, id_comunero, busqueda, id_tipo_deuda } = req.query;
       const idSector = req.query.id_sector || req.usuario?.id_sector;
+      const esSecretario = req.usuario?.cargo === 'secretario';
+      if (esSecretario) {
+        const idInasistencia = await obtenerIdInasistencia();
+        if (!id_tipo_deuda && idInasistencia) id_tipo_deuda = String(idInasistencia);
+      }
       const deudas = await servicioDeudas.listarDeudas({ estado, id_comunero, id_sector: idSector, busqueda, id_tipo_deuda });
       res.json({ ok: true, datos: deudas });
     } catch (error) {
@@ -32,7 +53,13 @@ const controladorDeudas = {
 
   async crearDeuda(req, res) {
     try {
-      const deuda = await servicioDeudas.crearDeuda(req.body, req.usuario?.id_usuario);
+      const body = { ...req.body };
+      const esSecretario = req.usuario?.cargo === 'secretario';
+      if (esSecretario) {
+        const idInasistencia = await obtenerIdInasistencia();
+        if (idInasistencia) body.id_tipo_deuda = idInasistencia;
+      }
+      const deuda = await servicioDeudas.crearDeuda(body, req.usuario?.id_usuario);
       res.status(201).json({ ok: true, mensaje: 'Deuda registrada exitosamente', datos: deuda });
     } catch (error) {
       const status = error.message.includes('obligatorios') ? 400 : 500;
@@ -42,7 +69,13 @@ const controladorDeudas = {
 
   async crearDeudaMasiva(req, res) {
     try {
-      const resultado = await servicioDeudas.crearDeudaMasiva(req.body, req.usuario?.id_usuario);
+      const body = { ...req.body };
+      const esSecretario = req.usuario?.cargo === 'secretario';
+      if (esSecretario) {
+        const idInasistencia = await obtenerIdInasistencia();
+        if (idInasistencia) body.id_tipo_deuda = idInasistencia;
+      }
+      const resultado = await servicioDeudas.crearDeudaMasiva(body, req.usuario?.id_usuario);
       res.status(201).json({ ok: true, ...resultado });
     } catch (error) {
       res.status(400).json({ ok: false, mensaje: error.message });

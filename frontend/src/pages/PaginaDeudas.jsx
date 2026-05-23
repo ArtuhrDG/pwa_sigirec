@@ -8,7 +8,9 @@ import { IconoAgregar, IconoBusqueda, IconoCheck, IconoCerrar } from '../utils/i
 
 export default function PaginaDeudas() {
   const usuario = useAuthStore((s) => s.usuario);
+  const tieneCargo = useAuthStore((s) => s.tieneCargo);
   const { isOnline, pendientes } = useNetworkStatus();
+  const esSecretario = tieneCargo('secretario');
   const [deudas, setDeudas] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -65,9 +67,10 @@ export default function PaginaDeudas() {
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al cargar comuneros');
     }
-    if (tipos.length === 0) {
-      const res = await listarTiposDeuda();
-      setTipos(res.datos || []);
+    const resTipos = await listarTiposDeuda();
+    setTipos(resTipos.datos || []);
+    if (resTipos.datos?.length === 1) {
+      setForm((prev) => ({ ...prev, id_tipo_deuda: String(resTipos.datos[0].id_tipo_deuda) }));
     }
   };
 
@@ -211,10 +214,12 @@ export default function PaginaDeudas() {
             <option value="pendiente">Pendientes</option>
             <option value="pagada">Pagadas</option>
           </select>
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
-            <option value="">Todos los tipos</option>
-            {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
-          </select>
+          {!esSecretario && (
+            <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+              <option value="">Todos los tipos</option>
+              {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
+            </select>
+          )}
         </div>
       </div>
 
@@ -290,10 +295,14 @@ export default function PaginaDeudas() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Deuda *</label>
-                  <select required value={form.id_tipo_deuda} onChange={(e) => setForm({ ...form, id_tipo_deuda: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccione un tipo</option>
-                    {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
-                  </select>
+                  {esSecretario && tipos.length === 1 ? (
+                    <input type="text" value={tipos[0]?.nombre_tipo_deuda || 'Inasistencia a reuniones'} disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600" />
+                  ) : (
+                    <select required value={form.id_tipo_deuda} onChange={(e) => setForm({ ...form, id_tipo_deuda: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                      <option value="">Seleccione un tipo</option>
+                      {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Monto *</label>
