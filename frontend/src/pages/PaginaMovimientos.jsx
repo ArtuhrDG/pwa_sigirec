@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
+import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
 import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
-import { IconoAgregar, IconoEliminar, IconoCerrar } from '../utils/iconos';
+import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar } from '../utils/iconos';
 
 const formVacio = {
   id_tipo_movimiento: '',
@@ -73,23 +73,50 @@ export default function PaginaMovimientos() {
     setModal('crear');
   };
 
+  useEffect(() => {
+    const intervalo = setInterval(() => cargarDatos(), 30000);
+    return () => clearInterval(intervalo);
+  }, [cargarDatos]);
+
   const tiposFiltrados = tipos.filter((t) => t.naturaleza === naturalezaMov);
+
+  const abrirModalEditar = (mov) => {
+    setNaturalezaMov(mov.tipo_movimiento?.naturaleza === 'I' ? 'I' : 'E');
+    setEditando(mov);
+    setForm({
+      id_tipo_movimiento: mov.id_tipo_movimiento || '',
+      monto: mov.monto?.toString() || '',
+      detalle: mov.detalle || '',
+      fecha_movimiento: mov.fecha_movimiento?.split('T')[0] || new Date().toISOString().split('T')[0],
+    });
+    setError('');
+    setModal('crear');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!navigator.onLine) {
-      await syncQueueService.encolar({ accion: 'POST', modulo: 'movimientos', url: '/movimientos', datos: form });
+      const accion = editando ? 'PUT' : 'POST';
+      const url = editando ? `/movimientos/${editando.id_movimiento}` : '/movimientos';
+      await syncQueueService.encolar({ accion, modulo: 'movimientos', url, datos: form });
       setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
       setModal(null);
+      setEditando(null);
       setTimeout(() => setSuccess(''), 4000);
       return;
     }
     try {
       setLoading(true);
       setError('');
-      await crearMovimiento(form);
-      setSuccess('Movimiento registrado exitosamente');
+      if (editando) {
+        await actualizarMovimiento(editando.id_movimiento, form);
+        setSuccess('Movimiento actualizado exitosamente');
+      } else {
+        await crearMovimiento(form);
+        setSuccess('Movimiento registrado exitosamente');
+      }
       setModal(null);
+      setEditando(null);
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -215,7 +242,10 @@ export default function PaginaMovimientos() {
                   <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${m.tipo_movimiento?.naturaleza === 'I' ? 'text-green-600' : 'text-red-600'}`}>
                     {m.tipo_movimiento?.naturaleza === 'I' ? '+' : '-'}${Number(m.monto).toFixed(2)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center">
+                  <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
+                    <button onClick={() => abrirModalEditar(m)} className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar">
+                      <IconoEditar size={18} />
+                    </button>
                     <button onClick={() => handleEliminar(m.id_movimiento)} className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors" title="Eliminar">
                       <IconoEliminar size={18} />
                     </button>
@@ -231,8 +261,8 @@ export default function PaginaMovimientos() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
             <div className="border-b px-6 py-4 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-800">Nuevo {naturalezaMov === 'I' ? 'Ingreso' : 'Gasto'}</h2>
-              <button onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <h2 className="text-xl font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {naturalezaMov === 'I' ? 'Ingreso' : 'Gasto'}</h2>
+              <button onClick={() => { setModal(null); setEditando(null); }} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
               <div className="space-y-4">
@@ -257,9 +287,9 @@ export default function PaginaMovimientos() {
                 </div>
               </div>
               <div className="flex gap-3 mt-6">
-                <button type="button" onClick={() => setModal(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button type="button" onClick={() => { setModal(null); setEditando(null); }} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
                 <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
-                  {loading ? 'Guardando...' : 'Registrar'}
+                  {loading ? 'Guardando...' : editando ? 'Actualizar' : 'Registrar'}
                 </button>
               </div>
             </form>
