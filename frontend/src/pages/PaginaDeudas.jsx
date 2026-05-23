@@ -28,11 +28,6 @@ export default function PaginaDeudas() {
   const [comuneros, setComuneros] = useState([]);
   const [busquedaComuneros, setBusquedaComuneros] = useState('');
 
-  useEffect(() => {
-    const intervalo = setInterval(() => cargarDatos(), 30000);
-    return () => clearInterval(intervalo);
-  }, [cargarDatos]);
-
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
@@ -61,6 +56,11 @@ export default function PaginaDeudas() {
   }, [busqueda]);
 
   useEffect(() => { cargarDatos(); }, [filtroEstado, filtroTipo, cargarDatos]);
+
+  useEffect(() => {
+    const intervalo = setInterval(() => cargarDatos(), 30000);
+    return () => clearInterval(intervalo);
+  }, [cargarDatos]);
 
   const abrirModalCrear = async () => {
     setForm({ id_tipo_deuda: '', ids_comuneros: [], monto_total: '', motivo: '', fecha_deuda: new Date().toISOString().split('T')[0] });
