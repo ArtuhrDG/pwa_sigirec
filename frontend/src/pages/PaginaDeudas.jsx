@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { listarDeudas, listarTiposDeuda, crearDeuda, crearDeudaMasiva, pagarDeuda } from '../services/servicioDeudas';
+import { listarDeudas, listarTiposDeuda, crearDeuda, crearDeudaMasiva, actualizarDeuda, eliminarDeuda, pagarDeuda } from '../services/servicioDeudas';
 import { listarComuneros } from '../services/servicioComuneros';
 import useAuthStore from '../context/authStore';
 import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
-import { IconoAgregar, IconoBusqueda, IconoCheck, IconoCerrar } from '../utils/iconos';
+import { IconoAgregar, IconoBusqueda, IconoCheck, IconoEditar, IconoEliminar, IconoCerrar } from '../utils/iconos';
 
 export default function PaginaDeudas() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -23,9 +23,15 @@ export default function PaginaDeudas() {
   const [busqueda, setBusqueda] = useState('');
 
   const [modalCrear, setModalCrear] = useState(false);
+  const [modalEditar, setModalEditar] = useState(null);
   const [form, setForm] = useState({ id_tipo_deuda: '', ids_comuneros: [], monto_total: '', motivo: '', fecha_deuda: new Date().toISOString().split('T')[0] });
   const [comuneros, setComuneros] = useState([]);
   const [busquedaComuneros, setBusquedaComuneros] = useState('');
+
+  useEffect(() => {
+    const intervalo = setInterval(() => cargarDatos(), 30000);
+    return () => clearInterval(intervalo);
+  }, [cargarDatos]);
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -118,6 +124,40 @@ export default function PaginaDeudas() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const abrirModalEditar = (deuda) => {
+    setModalEditar(deuda);
+    setForm({ id_tipo_deuda: String(deuda.id_tipo_deuda || ''), ids_comuneros: [String(deuda.id_comunero)], monto_total: String(deuda.monto_total), motivo: deuda.motivo || '', fecha_deuda: deuda.fecha_deuda ? deuda.fecha_deuda.split('T')[0] : new Date().toISOString().split('T')[0] });
+    setError('');
+  };
+
+  const handleActualizar = async (e) => {
+    e.preventDefault();
+    if (!form.id_tipo_deuda || !form.monto_total) { setError('Tipo de deuda y monto son obligatorios'); return; }
+    try {
+      setLoading(true); setError('');
+      await actualizarDeuda(modalEditar.id_deuda, { id_tipo_deuda: form.id_tipo_deuda, monto_total: form.monto_total, motivo: form.motivo, fecha_deuda: form.fecha_deuda });
+      setSuccess('Deuda actualizada exitosamente');
+      setModalEditar(null);
+      cargarDatos();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al actualizar');
+    } finally { setLoading(false); }
+  };
+
+  const handleEliminarDeuda = async (id) => {
+    if (!confirm('¿Está seguro de eliminar esta deuda pendiente?')) return;
+    try {
+      setLoading(true);
+      await eliminarDeuda(id);
+      setSuccess('Deuda eliminada exitosamente');
+      cargarDatos();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al eliminar');
+    } finally { setLoading(false); }
   };
 
   const handlePagar = async (id) => {
@@ -248,13 +288,17 @@ export default function PaginaDeudas() {
                     {d.fecha_deuda && <p><span className="font-medium">Fecha:</span> {new Date(d.fecha_deuda).toLocaleDateString()}</p>}
                   </div>
                 </div>
-                <div className="flex gap-2 ml-4">
-                  {d.estado === 'pendiente' && (
-                    <button onClick={() => handlePagar(d.id_deuda)} className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors flex items-center gap-1">
-                      <IconoCheck size={16} /> Pagar
-                    </button>
-                  )}
-                </div>
+                  <div className="flex gap-2 ml-4">
+                    {d.estado === 'pendiente' && (
+                      <>
+                        <button onClick={() => abrirModalEditar(d)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar"><IconoEditar size={18} /></button>
+                        <button onClick={() => handleEliminarDeuda(d.id_deuda)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar"><IconoEliminar size={18} /></button>
+                        <button onClick={() => handlePagar(d.id_deuda)} className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors flex items-center gap-1">
+                          <IconoCheck size={16} /> Pagar
+                        </button>
+                      </>
+                    )}
+                  </div>
               </div>
             </div>
           ))}
@@ -321,6 +365,51 @@ export default function PaginaDeudas() {
                 <button type="button" onClick={() => setModalCrear(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
                 <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Creando...' : form.ids_comuneros.length > 1 ? 'Crear Deudas' : 'Crear Deuda'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {modalEditar && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
+            <div className="border-b px-6 py-4 flex justify-between items-center">
+              <h2 className="text-xl font-bold text-gray-800">Editar Deuda</h2>
+              <button onClick={() => setModalEditar(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+            </div>
+            <form onSubmit={handleActualizar} className="p-6">
+              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Comunero</label>
+                  <input type="text" value={`${modalEditar.comunero?.nombres || ''} ${modalEditar.comunero?.apellidos || ''}`} disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-600" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Deuda *</label>
+                  <select required value={form.id_tipo_deuda} onChange={(e) => setForm({ ...form, id_tipo_deuda: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Seleccione un tipo</option>
+                    {tipos.map((t) => <option key={t.id_tipo_deuda} value={t.id_tipo_deuda}>{t.nombre_tipo_deuda}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Monto *</label>
+                  <input type="number" step="0.01" min="0.01" required value={form.monto_total} onChange={(e) => setForm({ ...form, monto_total: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Fecha</label>
+                  <input type="date" value={form.fecha_deuda} onChange={(e) => setForm({ ...form, fecha_deuda: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Motivo</label>
+                  <textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} />
+                </div>
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button type="button" onClick={() => setModalEditar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+                  {loading ? 'Guardando...' : 'Actualizar'}
                 </button>
               </div>
             </form>

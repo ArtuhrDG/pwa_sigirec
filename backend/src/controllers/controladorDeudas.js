@@ -82,6 +82,26 @@ const controladorDeudas = {
     }
   },
 
+  async actualizarDeuda(req, res) {
+    try {
+      const deuda = await servicioDeudas.actualizarDeuda(req.params.id, req.body);
+      res.json({ ok: true, mensaje: 'Deuda actualizada exitosamente', datos: deuda });
+    } catch (error) {
+      const status = error.message.includes('no encontrada') ? 404 : error.message.includes('deudas pendientes') ? 400 : 500;
+      res.status(status).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async eliminarDeuda(req, res) {
+    try {
+      const resultado = await servicioDeudas.eliminarDeuda(req.params.id);
+      res.json({ ok: true, ...resultado });
+    } catch (error) {
+      const status = error.message.includes('no encontrada') ? 404 : error.message.includes('deudas pendientes') ? 400 : 500;
+      res.status(status).json({ ok: false, mensaje: error.message });
+    }
+  },
+
   async pagarDeuda(req, res) {
     try {
       const deuda = await servicioDeudas.pagarDeuda(req.params.id, req.usuario?.id_usuario);

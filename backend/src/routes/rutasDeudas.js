@@ -14,6 +14,8 @@ router.get('/', verificarRol('administrador', 'directivo'), verificarCargo('pres
 router.get('/:id', verificarRol('administrador', 'directivo'), verificarCargo('presidente', 'vocal', 'secretario'), controladorDeudas.obtenerDeuda);
 router.post('/', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario'), controladorDeudas.crearDeuda);
 router.post('/masivo', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario'), controladorDeudas.crearDeudaMasiva);
+router.put('/:id', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'tesorero'), controladorDeudas.actualizarDeuda);
+router.delete('/:id', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'tesorero'), controladorDeudas.eliminarDeuda);
 router.patch('/:id/pagar', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario'), controladorDeudas.pagarDeuda);
 router.post('/pagar-masivo', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario'), controladorDeudas.pagarDeudasMasivo);
 

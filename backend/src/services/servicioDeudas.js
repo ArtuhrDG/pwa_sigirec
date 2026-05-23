@@ -101,6 +101,33 @@ const servicioDeudas = {
     return { mensaje: `${creadas.length} deudas creadas exitosamente`, cantidad: creadas.length };
   },
 
+  async actualizarDeuda(id, datos) {
+    const deuda = await prisma.deuda.findUnique({ where: { id_deuda: parseInt(id) } });
+    if (!deuda) throw new Error('Deuda no encontrada');
+    if (deuda.estado !== 'pendiente') throw new Error('Solo se pueden editar deudas pendientes');
+
+    const update = {};
+    if (datos.monto_total) update.monto_total = parseFloat(datos.monto_total);
+    if (datos.motivo !== undefined) update.motivo = datos.motivo?.trim() || null;
+    if (datos.fecha_deuda) update.fecha_deuda = new Date(datos.fecha_deuda);
+    if (datos.id_tipo_deuda) update.id_tipo_deuda = parseInt(datos.id_tipo_deuda);
+
+    return prisma.deuda.update({
+      where: { id_deuda: parseInt(id) },
+      data: update,
+      include: { tipo_deuda: true, comunero: { include: { sector: true } } },
+    });
+  },
+
+  async eliminarDeuda(id) {
+    const deuda = await prisma.deuda.findUnique({ where: { id_deuda: parseInt(id) } });
+    if (!deuda) throw new Error('Deuda no encontrada');
+    if (deuda.estado !== 'pendiente') throw new Error('Solo se pueden eliminar deudas pendientes');
+
+    await prisma.deuda.delete({ where: { id_deuda: parseInt(id) } });
+    return { mensaje: 'Deuda eliminada exitosamente' };
+  },
+
   async pagarDeuda(idDeuda, usuarioId) {
     const deuda = await prisma.deuda.findUnique({ where: { id_deuda: parseInt(idDeuda) } });
     if (!deuda) throw new Error('Deuda no encontrada');
