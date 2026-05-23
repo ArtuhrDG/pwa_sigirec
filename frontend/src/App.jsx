@@ -13,6 +13,7 @@ import PaginaComuneros from './pages/PaginaComuneros'
 import PaginaMotivosAporte from './pages/PaginaMotivosAporte'
 import PaginaCobroAportes from './pages/PaginaCobroAportes'
 import PaginaConsolidarAportes from './pages/PaginaConsolidarAportes'
+import ErrorBoundary from './components/ErrorBoundary'
 import PaginaDeudas from './pages/PaginaDeudas'
 import PaginaConsolidarDeudas from './pages/PaginaConsolidarDeudas'
 import PaginaMovimientos from './pages/PaginaMovimientos'
@@ -61,7 +62,7 @@ function App() {
         <Route path="motivos-aporte" element={<PaginaMotivosAporte />} />
         <Route path="cobro-aportes" element={<PaginaCobroAportes />} />
         <Route path="consolidar-aportes" element={<PaginaConsolidarAportes />} />
-        <Route path="deudas" element={<PaginaDeudas />} />
+        <Route path="deudas" element={<ErrorBoundary><PaginaDeudas /></ErrorBoundary>} />
         <Route path="consolidar-deudas" element={<PaginaConsolidarDeudas />} />
         <Route path="movimientos" element={<PaginaMovimientos />} />
         <Route path="directiva" element={<PaginaDirectiva />} />
