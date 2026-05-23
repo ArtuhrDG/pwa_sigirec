@@ -1,103 +1,216 @@
 import { useState, useEffect } from 'react';
-import { obtenerDashboard, obtenerMovimientosRecientes } from '../services/servicioDashboard';
+import { obtenerDashboard, obtenerMovimientosRecientes, obtenerTendenciaMensual, obtenerDistribucionGastos, obtenerDistribucionIngresos, obtenerDeudasPorTipo, obtenerSectores } from '../services/servicioDashboard';
 import useAuthStore from '../context/authStore';
+import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+
+const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
+
+const formatearMoneda = (valor) => '$' + Number(valor).toFixed(2);
+const formatearFecha = (f) => new Date(f).toLocaleDateString();
+const formatearMes = (mes) => {
+  const [a, m] = mes.split('-');
+  const nombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  return nombres[parseInt(m) - 1] + ' ' + a;
+};
 
 export default function PaginaDashboard() {
   const usuario = useAuthStore((s) => s.usuario);
-  const [data, setData] = useState(null);
-  const [movimientos, setMovimientos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [data, setData] = useState(null);
+  const [movimientos, setMovimientos] = useState([]);
+  const [tendencia, setTendencia] = useState([]);
+  const [distGastos, setDistGastos] = useState([]);
+  const [distIngresos, setDistIngresos] = useState([]);
+  const [deudasPorTipo, setDeudasPorTipo] = useState([]);
+  const [sectores, setSectores] = useState([]);
+
+  const [periodoFiltro, setPeriodoFiltro] = useState('mes');
+  const [fechaInicio, setFechaInicio] = useState('');
+  const [fechaFin, setFechaFin] = useState('');
+  const [sectorSel, setSectorSel] = useState('');
+
+  useEffect(() => { cargarSectores(); }, []);
+  useEffect(() => { cargarDatos(); }, [periodoFiltro, fechaInicio, fechaFin, sectorSel]);
 
   useEffect(() => {
-    cargarDatos();
-  }, []);
+    const intervalo = setInterval(() => cargarDatos(), 30000);
+    return () => clearInterval(intervalo);
+  }, [periodoFiltro, fechaInicio, fechaFin, sectorSel]);
+
+  const cargarSectores = async () => {
+    try { const r = await obtenerSectores(); setSectores(r.datos || []); } catch {}
+  };
 
   const cargarDatos = async () => {
     try {
-      setLoading(true);
-      const [dashRes, movRes] = await Promise.all([obtenerDashboard(), obtenerMovimientosRecientes()]);
+      setLoading(true); setError('');
+      const params = {};
+      if (fechaInicio) params.fecha_inicio = fechaInicio;
+      if (fechaFin) params.fecha_fin = fechaFin;
+
+      const [dashRes, movRes, tenRes, dgRes, diRes, deuRes] = await Promise.all([
+        obtenerDashboard(),
+        obtenerMovimientosRecientes(),
+        obtenerTendenciaMensual(params),
+        obtenerDistribucionGastos(params),
+        obtenerDistribucionIngresos(params),
+        obtenerDeudasPorTipo(),
+      ]);
       setData(dashRes.datos);
       setMovimientos(movRes.datos || []);
+      setTendencia(tenRes.datos || []);
+      setDistGastos(dgRes.datos || []);
+      setDistIngresos(diRes.datos || []);
+      setDeudasPorTipo(deuRes.datos || []);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar dashboard');
+      setError(err.response?.data?.mensaje || 'Error al cargar');
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-      </div>
-    );
+  const aplicarFiltro = (tipo) => {
+    const hoy = new Date();
+    let inicio;
+    switch (tipo) {
+      case 'mes': inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1); setFechaInicio(inicio.toISOString().split('T')[0]); setFechaFin(hoy.toISOString().split('T')[0]); break;
+      case 'trimestre': inicio = new Date(); inicio.setMonth(inicio.getMonth() - 3); setFechaInicio(inicio.toISOString().split('T')[0]); setFechaFin(hoy.toISOString().split('T')[0]); break;
+      case 'anio': inicio = new Date(hoy.getFullYear(), 0, 1); setFechaInicio(inicio.toISOString().split('T')[0]); setFechaFin(hoy.toISOString().split('T')[0]); break;
+      case 'todo': setFechaInicio(''); setFechaFin(''); break;
+    }
+    setPeriodoFiltro(tipo);
+  };
+
+  if (loading && !data) {
+    return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>;
   }
 
   const resumen = data?.resumen;
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <div className="mb-6">
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      <div className="mb-2">
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
-        <p className="text-gray-600">Resumen económico de la comunidad</p>
+        <p className="text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.nombre_usu}</p>
       </div>
-
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
 
       {resumen && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-lg p-6 text-white">
-              <p className="text-green-100 text-sm font-medium mb-1">Total Ingresos</p>
-              <p className="text-3xl font-bold">${resumen.total_ingresos.toFixed(2)}</p>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className={`rounded-lg shadow-md p-5 border-t-4 col-span-2 ${resumen.saldo >= 0 ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-500' : 'bg-gradient-to-br from-red-50 to-red-100 border-red-500'}`}>
+              <p className={`text-sm font-medium ${resumen.saldo >= 0 ? 'text-green-700' : 'text-red-700'}`}>Saldo Actual</p>
+              <p className={`text-3xl font-bold mt-1 ${resumen.saldo >= 0 ? 'text-green-900' : 'text-red-900'}`}>{formatearMoneda(resumen.saldo)}</p>
             </div>
-            <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-lg p-6 text-white">
-              <p className="text-red-100 text-sm font-medium mb-1">Total Gastos</p>
-              <p className="text-3xl font-bold">${resumen.total_gastos.toFixed(2)}</p>
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-md p-5 border-t-4 border-blue-500">
+              <p className="text-sm font-medium text-blue-700">Total Ingresos</p>
+              <p className="text-3xl font-bold text-blue-900 mt-1">{formatearMoneda(resumen.total_ingresos)}</p>
             </div>
-            <div className={`bg-gradient-to-br rounded-lg shadow-lg p-6 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
-              <p className="text-opacity-90 text-sm font-medium mb-1">Saldo Actual</p>
-              <p className="text-3xl font-bold">${resumen.saldo.toFixed(2)}</p>
+            <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-5 border-t-4 border-red-500">
+              <p className="text-sm font-medium text-red-700">Total Gastos</p>
+              <p className="text-3xl font-bold text-red-900 mt-1">{formatearMoneda(resumen.total_gastos)}</p>
             </div>
           </div>
 
           {data?.comunero && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              <div className="bg-white rounded-lg shadow-md p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Mis Aportes</h3>
-                <p className="text-3xl font-bold text-green-600">{data.comunero.aportes_pagados}</p>
-                <p className="text-sm text-gray-500">aportes realizados</p>
-              </div>
-              <div className="bg-white rounded-lg shadow-md p-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">Mis Deudas Pendientes</h3>
-                <p className="text-3xl font-bold text-red-600">${data.comunero.monto_deudas_pendientes.toFixed(2)}</p>
-                <p className="text-sm text-gray-500">{data.comunero.deudas_pendientes} deudas</p>
+            <div className="bg-white rounded-lg shadow-md p-5">
+              <h3 className="font-semibold text-gray-800 mb-3">Mis Finanzas</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div><p className="text-sm text-gray-500">Aportes Pagados</p><p className="text-2xl font-bold text-green-600">{data.comunero.aportes_pagados}</p></div>
+                <div><p className="text-sm text-gray-500">Deudas Pendientes</p><p className="text-2xl font-bold text-red-600">{formatearMoneda(data.comunero.monto_deudas_pendientes)} <span className="text-sm font-normal">({data.comunero.deudas_pendientes})</span></p></div>
               </div>
             </div>
           )}
 
-          <div className="bg-white rounded-lg shadow-md">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800">Movimientos Recientes</h3>
+          <div className="bg-white rounded-lg shadow-md p-4">
+            <div className="flex flex-wrap gap-3 items-center">
+              <div className="flex gap-2">
+                {['mes', 'trimestre', 'anio', 'todo'].map((t) => (
+                  <button key={t} onClick={() => aplicarFiltro(t)} className={`px-3 py-1.5 rounded text-sm font-medium ${periodoFiltro === t ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                    {t === 'mes' ? 'Este Mes' : t === 'trimestre' ? 'Trimestre' : t === 'anio' ? 'Este Año' : 'Todo'}
+                  </button>
+                ))}
+              </div>
+              <input type="date" value={fechaInicio} onChange={(e) => { setFechaInicio(e.target.value); setPeriodoFiltro('personalizado'); }} className="border rounded px-2 py-1.5 text-sm" />
+              <input type="date" value={fechaFin} onChange={(e) => { setFechaFin(e.target.value); setPeriodoFiltro('personalizado'); }} className="border rounded px-2 py-1.5 text-sm" />
             </div>
+          </div>
+
+          {tendencia.length > 0 && (
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h2 className="text-lg font-bold text-gray-800 mb-4">Tendencia Mensual</h2>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={tendencia.map(t => ({ ...t, mes: formatearMes(t.mes) }))}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="mes" />
+                  <YAxis />
+                  <Tooltip formatter={(v) => formatearMoneda(v)} />
+                  <Legend />
+                  <Line type="monotone" dataKey="ingresos" stroke="#3B82F6" strokeWidth={2} name="Ingresos" />
+                  <Line type="monotone" dataKey="gastos" stroke="#EF4444" strokeWidth={2} name="Gastos" />
+                  <Line type="monotone" dataKey="saldo" stroke="#10B981" strokeWidth={2} name="Saldo" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {distIngresos.length > 0 && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-lg font-bold text-gray-800 mb-4">Ingresos por Categoría</h2>
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart>
+                    <Pie data={distIngresos} dataKey="total" nameKey="nombre" cx="50%" cy="50%" outerRadius={80}>
+                      {distIngresos.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(v) => formatearMoneda(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            {distGastos.length > 0 && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-lg font-bold text-gray-800 mb-4">Gastos por Categoría</h2>
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart>
+                    <Pie data={distGastos} dataKey="total" nameKey="nombre" cx="50%" cy="50%" outerRadius={80}>
+                      {distGastos.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(v) => formatearMoneda(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            {deudasPorTipo.length > 0 && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-lg font-bold text-gray-800 mb-4">Deudas por Tipo</h2>
+                <ResponsiveContainer width="100%" height={260}>
+                  <PieChart>
+                    <Pie data={deudasPorTipo} dataKey="total" nameKey="tipo" cx="50%" cy="50%" outerRadius={80}>
+                      {deudasPorTipo.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip formatter={(v) => formatearMoneda(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-lg shadow-md">
+            <div className="px-6 py-4 border-b border-gray-200"><h3 className="text-lg font-semibold text-gray-800">Movimientos Recientes</h3></div>
             {movimientos.length === 0 ? (
               <div className="p-6 text-center text-gray-500">No hay movimientos recientes</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                    </tr>
+                    <tr><th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th><th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th><th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th><th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th></tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
                     {movimientos.map((m) => (
                       <tr key={m.id_movimiento} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${m.tipo_movimiento?.naturaleza === 'I' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                             {m.tipo_movimiento?.nombre_tipo_movimiento || (m.tipo_movimiento?.naturaleza === 'I' ? 'Ingreso' : 'Egreso')}
@@ -105,7 +218,7 @@ export default function PaginaDashboard() {
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
                         <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${m.tipo_movimiento?.naturaleza === 'I' ? 'text-green-600' : 'text-red-600'}`}>
-                          {m.tipo_movimiento?.naturaleza === 'I' ? '+' : '-'}${Number(m.monto).toFixed(2)}
+                          {m.tipo_movimiento?.naturaleza === 'I' ? '+' : '-'}{formatearMoneda(m.monto)}
                         </td>
                       </tr>
                     ))}
