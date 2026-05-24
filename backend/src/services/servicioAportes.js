@@ -239,10 +239,10 @@ const servicioAportes = {
       data: {
         id_motivo_aporte: parseInt(id_motivo_aporte),
         id_comunero: parseInt(id_comunero),
-        monto: tipoContribucion === 'material' ? null : montoFinal,
-        tipo_contribucion: tipoContribucion || 'pago',
+        monto: montoFinal,
+        tipo_contribucion: 'pago',
         detalle_contribucion: detalleContribucion?.trim() || null,
-        metodo_pago: metodo_pago || (tipoContribucion === 'material' ? null : 'efectivo'),
+        metodo_pago: metodo_pago || 'efectivo',
         referencia: referencia?.trim() || null,
         origen: origen || 'online',
         registrado_por: usuarioId,
@@ -380,7 +380,7 @@ const servicioAportes = {
         id_movimiento: null,
         motivo_aporte: { id_tipo_aporte: parseInt(idTipoAporte) },
       },
-      include: { motivo_aporte: true },
+      include: { motivo_aporte: { include: { tipo_aporte: true } } },
     });
 
     if (pendientes.length === 0) {
@@ -388,18 +388,36 @@ const servicioAportes = {
     }
 
     const total = pendientes.reduce((sum, r) => sum + Number(r.monto || 0), 0);
-    const tipoAporte = pendientes[0].motivo_aporte.tipo_aporte;
+    const nombreTipoAporte = pendientes[0].motivo_aporte?.tipo_aporte?.nombre_tipo_aporte || 'Aporte';
 
     const periodo = await prisma.periodoGestion.findFirst({
       where: { estado: 'activo' },
     });
 
     return prisma.$transaction(async (tx) => {
+      // Buscar o crear el tipo de movimiento correcto (naturaleza 'I' = Ingreso)
+      let tipoMovimiento = await tx.tipoMovimiento.findFirst({
+        where: { nombre_tipo_movimiento: `Recaudación de ${nombreTipoAporte}` },
+      });
+      if (!tipoMovimiento) {
+        tipoMovimiento = await tx.tipoMovimiento.findFirst({
+          where: { nombre_tipo_movimiento: 'Aportes comunitarios' },
+        });
+      }
+      if (!tipoMovimiento) {
+        tipoMovimiento = await tx.tipoMovimiento.create({
+          data: {
+            nombre_tipo_movimiento: `Recaudación de ${nombreTipoAporte}`,
+            naturaleza: 'I',
+          },
+        });
+      }
+
       const movimiento = await tx.movimiento.create({
         data: {
-          id_tipo_movimiento: parseInt(idTipoAporte),
+          id_tipo_movimiento: tipoMovimiento.id_tipo_movimiento,
           monto: total,
-          detalle: observaciones || `Consolidación de ${pendientes.length} aportes de ${tipoAporte}`,
+          detalle: observaciones || `Consolidación de ${pendientes.length} aportes de ${nombreTipoAporte}`,
           fecha_movimiento: new Date(),
           origen: 'online',
           registrado_por: usuarioId,

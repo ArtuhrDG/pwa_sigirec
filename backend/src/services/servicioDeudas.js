@@ -187,6 +187,7 @@ const servicioDeudas = {
   async consolidarPagosDeudas(idTipoDeuda, usuarioId, observaciones) {
     const pendientes = await prisma.deuda.findMany({
       where: { estado: 'pagada', id_movimiento: null, id_tipo_deuda: parseInt(idTipoDeuda) },
+      include: { tipo_deuda: true },
     });
 
     if (pendientes.length === 0) {
@@ -194,15 +195,34 @@ const servicioDeudas = {
     }
 
     const total = pendientes.reduce((sum, d) => sum + Number(d.monto_total), 0);
-    const tipoDeuda = pendientes[0].tipo_deuda;
+    const nombreTipoDeuda = pendientes[0].tipo_deuda?.nombre_tipo_deuda || 'Deuda';
 
     const periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
 
     return prisma.$transaction(async (tx) => {
+      // Buscar o crear el tipo de movimiento correcto (naturaleza 'I' = Ingreso)
+      let tipoMovimiento = await tx.tipoMovimiento.findFirst({
+        where: { nombre_tipo_movimiento: `Cobro de ${nombreTipoDeuda}` },
+      });
+      if (!tipoMovimiento) {
+        tipoMovimiento = await tx.tipoMovimiento.findFirst({
+          where: { nombre_tipo_movimiento: 'Cobro de deudas' },
+        });
+      }
+      if (!tipoMovimiento) {
+        tipoMovimiento = await tx.tipoMovimiento.create({
+          data: {
+            nombre_tipo_movimiento: `Cobro de ${nombreTipoDeuda}`,
+            naturaleza: 'I',
+          },
+        });
+      }
+
       const movimiento = await tx.movimiento.create({
         data: {
+          id_tipo_movimiento: tipoMovimiento.id_tipo_movimiento,
           monto: total,
-          detalle: observaciones || `Consolidación de ${pendientes.length} pagos de deudas - ${tipoDeuda}`,
+          detalle: observaciones || `Consolidación de ${pendientes.length} pagos de deudas - ${nombreTipoDeuda}`,
           fecha_movimiento: new Date(),
           origen: 'online',
           registrado_por: usuarioId,
