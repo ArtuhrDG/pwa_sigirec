@@ -59,7 +59,7 @@ const controladorDeudas = {
         const idInasistencia = await obtenerIdInasistencia();
         if (idInasistencia) body.id_tipo_deuda = idInasistencia;
       }
-      const deuda = await servicioDeudas.crearDeuda(body, req.usuario?.id_usuario);
+      const deuda = await servicioDeudas.crearDeuda(body, req.usuario?.id_usuario, req.usuario?.cargo);
       res.status(201).json({ ok: true, mensaje: 'Deuda registrada exitosamente', datos: deuda });
     } catch (error) {
       const status = error.message.includes('obligatorios') ? 400 : 500;
@@ -75,7 +75,7 @@ const controladorDeudas = {
         const idInasistencia = await obtenerIdInasistencia();
         if (idInasistencia) body.id_tipo_deuda = idInasistencia;
       }
-      const resultado = await servicioDeudas.crearDeudaMasiva(body, req.usuario?.id_usuario);
+      const resultado = await servicioDeudas.crearDeudaMasiva(body, req.usuario?.id_usuario, req.usuario?.cargo);
       res.status(201).json({ ok: true, ...resultado });
     } catch (error) {
       res.status(400).json({ ok: false, mensaje: error.message });
@@ -104,7 +104,7 @@ const controladorDeudas = {
 
   async pagarDeuda(req, res) {
     try {
-      const deuda = await servicioDeudas.pagarDeuda(req.params.id, req.usuario?.id_usuario);
+      const deuda = await servicioDeudas.pagarDeuda(req.params.id, req.usuario?.id_usuario, req.usuario?.cargo);
       res.json({ ok: true, mensaje: 'Deuda pagada exitosamente', datos: deuda });
     } catch (error) {
       const status = error.message.includes('no encontrada') ? 404 : error.message.includes('ya está pagada') ? 400 : 500;
@@ -116,7 +116,7 @@ const controladorDeudas = {
     try {
       const { ids } = req.body;
       if (!ids || !ids.length) return res.status(400).json({ ok: false, mensaje: 'Debe proporcionar IDs de deudas' });
-      const resultado = await servicioDeudas.pagarDeudasMasivo(ids, req.usuario?.id_usuario);
+      const resultado = await servicioDeudas.pagarDeudasMasivo(ids, req.usuario?.id_usuario, req.usuario?.cargo);
       res.json({ ok: true, ...resultado });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: error.message });

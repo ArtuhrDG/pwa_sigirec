@@ -48,11 +48,19 @@ const servicioDeudas = {
     return deuda;
   },
 
-  async crearDeuda(datos, usuarioId) {
+  async crearDeuda(datos, usuarioId, cargoUsuario) {
     const { id_tipo_deuda, id_comunero, monto_total, motivo, fecha_deuda } = datos;
 
     if (!id_tipo_deuda || !id_comunero || !monto_total) {
       throw new Error('Tipo de deuda, comunero y monto son obligatorios');
+    }
+
+    // Validación de rol: secretario solo puede crear deudas de tipo "Inasistencia a reuniones"
+    if (cargoUsuario === 'secretario') {
+      const tipoDeuda = await prisma.tipoDeuda.findUnique({ where: { id_tipo_deuda: parseInt(id_tipo_deuda) } });
+      if (!tipoDeuda || tipoDeuda.nombre_tipo_deuda !== 'Inasistencia a reuniones') {
+        throw new Error('El secretario solo puede registrar deudas por inasistencia a reuniones');
+      }
     }
 
     const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
@@ -75,11 +83,19 @@ const servicioDeudas = {
     });
   },
 
-  async crearDeudaMasiva(datos, usuarioId) {
+  async crearDeudaMasiva(datos, usuarioId, cargoUsuario) {
     const { id_tipo_deuda, ids_comuneros, monto_total, motivo, fecha_deuda } = datos;
 
     if (!id_tipo_deuda || !ids_comuneros || !ids_comuneros.length || !monto_total) {
       throw new Error('Tipo de deuda, comuneros y monto son obligatorios');
+    }
+
+    // Validación de rol: secretario solo puede crear deudas de tipo "Inasistencia a reuniones"
+    if (cargoUsuario === 'secretario') {
+      const tipoDeuda = await prisma.tipoDeuda.findUnique({ where: { id_tipo_deuda: parseInt(id_tipo_deuda) } });
+      if (!tipoDeuda || tipoDeuda.nombre_tipo_deuda !== 'Inasistencia a reuniones') {
+        throw new Error('El secretario solo puede registrar deudas por inasistencia a reuniones');
+      }
     }
 
     const creadas = [];
@@ -128,10 +144,18 @@ const servicioDeudas = {
     return { mensaje: 'Deuda eliminada exitosamente' };
   },
 
-  async pagarDeuda(idDeuda, usuarioId) {
-    const deuda = await prisma.deuda.findUnique({ where: { id_deuda: parseInt(idDeuda) } });
+  async pagarDeuda(idDeuda, usuarioId, cargoUsuario) {
+    const deuda = await prisma.deuda.findUnique({
+      where: { id_deuda: parseInt(idDeuda) },
+      include: { tipo_deuda: true },
+    });
     if (!deuda) throw new Error('Deuda no encontrada');
     if (deuda.estado === 'pagada') throw new Error('Esta deuda ya está pagada');
+
+    // Secretario solo puede cobrar deudas de tipo "Inasistencia a reuniones"
+    if (cargoUsuario === 'secretario' && deuda.tipo_deuda?.nombre_tipo_deuda !== 'Inasistencia a reuniones') {
+      throw new Error('El secretario solo puede cobrar deudas por inasistencia a reuniones');
+    }
 
     return prisma.deuda.update({
       where: { id_deuda: parseInt(idDeuda) },
@@ -143,7 +167,19 @@ const servicioDeudas = {
     });
   },
 
-  async pagarDeudasMasivo(idsDeudas, usuarioId) {
+  async pagarDeudasMasivo(idsDeudas, usuarioId, cargoUsuario) {
+    // Secretario: verificar que todas las deudas sean de tipo "Inasistencia a reuniones"
+    if (cargoUsuario === 'secretario') {
+      const deudas = await prisma.deuda.findMany({
+        where: { id_deuda: { in: idsDeudas.map(Number) } },
+        include: { tipo_deuda: true },
+      });
+      const noPermitidas = deudas.filter((d) => d.tipo_deuda?.nombre_tipo_deuda !== 'Inasistencia a reuniones');
+      if (noPermitidas.length > 0) {
+        throw new Error('El secretario solo puede cobrar deudas por inasistencia a reuniones');
+      }
+    }
+
     const result = await prisma.deuda.updateMany({
       where: { id_deuda: { in: idsDeudas.map(Number) }, estado: 'pendiente' },
       data: { estado: 'pagada' },
