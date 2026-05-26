@@ -79,12 +79,33 @@ const controladorAportes = {
     }
   },
 
-  async registrarNoPago(req, res) {
+  async exceptuarRegistro(req, res) {
     try {
-      const registro = await servicioAportes.registrarNoPago(req.body, req.usuario?.id_usuario);
-      res.status(201).json({ ok: true, mensaje: 'Registrado exitosamente', datos: registro });
+      const registro = await servicioAportes.exceptuarPago(req.params.id, req.body?.detalle, req.usuario?.id_usuario);
+      res.json({ ok: true, mensaje: 'Registro exceptuado exitosamente', datos: registro });
     } catch (error) {
-      res.status(400).json({ ok: false, mensaje: error.message });
+      const status = error.message.includes('no encontrado') ? 404 : 400;
+      res.status(status).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async editarRegistro(req, res) {
+    try {
+      const registro = await servicioAportes.editarRegistro(req.params.id, req.body);
+      res.json({ ok: true, mensaje: 'Registro actualizado exitosamente', datos: registro });
+    } catch (error) {
+      const status = error.message.includes('no encontrado') ? 404 : 400;
+      res.status(status).json({ ok: false, mensaje: error.message });
+    }
+  },
+
+  async eliminarRegistro(req, res) {
+    try {
+      const resultado = await servicioAportes.eliminarRegistro(req.params.id);
+      res.json({ ok: true, mensaje: 'Registro eliminado exitosamente', datos: resultado });
+    } catch (error) {
+      const status = error.message.includes('no encontrado') ? 404 : 400;
+      res.status(status).json({ ok: false, mensaje: error.message });
     }
   },
 

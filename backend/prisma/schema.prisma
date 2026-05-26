@@ -7,28 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-model InfoComunidad {
-  id_info_comunidad   Int       @id @default(autoincrement())
-  nombre_comunidad    String    @db.VarChar(200)
-  direccion           String?   @db.VarChar(300)
-  telefono            String?   @db.VarChar(50)
-  correo_electronico  String?   @db.VarChar(150)
-  fecha_creacion      DateTime? @default(now()) @db.Timestamp(6)
-  fecha_actualizacion DateTime? @default(now()) @updatedAt @db.Timestamp(6)
-
-  @@map("t_info_comunidad")
-}
-
-model ParametroSistema {
-  id_parametro        Int       @id @default(autoincrement())
-  clave               String    @unique @db.VarChar(100)
-  valor               String    @db.VarChar(255)
-  descripcion         String?
-  fecha_actualizacion DateTime? @default(now()) @updatedAt @db.Timestamp(6)
-
-  @@map("t_parametros_sistema")
-}
-
 model Sector {
   id_sector     Int        @id @default(autoincrement())
   nombre_sector String     @db.VarChar(100)
@@ -39,22 +17,21 @@ model Sector {
 }
 
 model Comunero {
-  id_comunero         Int               @id @default(autoincrement())
-  cedula              String            @unique @db.VarChar(20)
-  nombres             String            @db.VarChar(100)
-  apellidos           String            @db.VarChar(100)
-  genero              String?           @db.Char(1)
-  telefono            String?           @db.VarChar(20)
-  correo_electronico  String?           @unique @db.VarChar(150)
-  cantidad_medidores  Int?              @default(1)
-  fecha_ingreso       DateTime?         @default(dbgenerated("CURRENT_DATE")) @db.Date
-  estado              String?           @default("activo") @db.VarChar(20)
+  id_comunero         Int              @id @default(autoincrement())
+  cedula              String           @unique @db.VarChar(20)
+  nombres             String           @db.VarChar(100)
+  apellidos           String           @db.VarChar(100)
+  genero              String?          @db.VarChar(10)
+  telefono            String?          @db.VarChar(20)
+  correo_electronico  String?          @unique @db.VarChar(150)
+  cantidad_medidores  Int?             @default(1)
+  fecha_ingreso       DateTime?        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  estado              String?          @default("activo") @db.VarChar(20)
   id_sector           Int
-  fecha_creacion      DateTime?         @default(now()) @db.Timestamp(6)
-  fecha_actualizacion DateTime?         @default(now()) @updatedAt @db.Timestamp(6)
-  sector              Sector            @relation(fields: [id_sector], references: [id_sector], onDelete: NoAction, onUpdate: NoAction)
-  deudas              Deuda[]
-  excepciones_aporte  ExcepcionAporte[]
+  fecha_creacion      DateTime?        @default(now()) @db.Timestamp(6)
+  fecha_actualizacion DateTime?        @default(now()) @updatedAt @db.Timestamp(6)
+  sector              Sector           @relation(fields: [id_sector], references: [id_sector], onDelete: NoAction, onUpdate: NoAction)
+  t_multas            t_multas[]
   registros_aporte    RegistroAporte[]
   usuario             Usuario?
 
@@ -82,11 +59,11 @@ model Usuario {
   ultimo_inicio_sesion   DateTime?           @db.Timestamp(6)
   fecha_creacion         DateTime?           @default(now()) @db.Timestamp(6)
   fecha_actualizacion    DateTime?           @default(now()) @updatedAt @db.Timestamp(6)
-  deudas                 Deuda[]
   directivas_finalizadas Directiva[]         @relation("directiva_finalizada_por")
   directivas             Directiva[]         @relation("directiva_usuario")
   motivos_aporte         MotivoAporte[]
   movimientos            Movimiento[]
+  t_multas               t_multas[]
   notificaciones         Notificacion[]
   periodos_cerrados      PeriodoGestion[]    @relation("periodo_cerrado_por")
   registros_aporte       RegistroAporte[]
@@ -116,27 +93,24 @@ model UsuarioRol {
 }
 
 model PeriodoGestion {
-  id_periodo_gestion  Int          @id @default(autoincrement())
-  anio                Int          @unique
-  fecha_inicio        DateTime     @db.Date
-  fecha_fin           DateTime     @db.Date
-  saldo_inicial       Decimal?     @default(0) @db.Decimal(12, 2)
-  saldo_final         Decimal?     @db.Decimal(12, 2)
-  estado              String?      @default("activo") @db.VarChar(20)
-  cerrado_por         Int?
-  fecha_cierre        DateTime?    @db.Timestamp(6)
-  fecha_creacion      DateTime?    @default(now()) @db.Timestamp(6)
-  fecha_actualizacion DateTime?    @default(now()) @updatedAt @db.Timestamp(6)
-  directivas          Directiva[]
-  movimientos         Movimiento[]
-  usuario_cierre      Usuario?     @relation("periodo_cerrado_por", fields: [cerrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
+  id_periodo_gestion Int          @id @default(autoincrement())
+  anio               Int          @unique
+  fecha_inicio       DateTime     @db.Date
+  fecha_fin          DateTime     @db.Date
+  saldo_inicial      Decimal?     @default(0) @db.Decimal(12, 2)
+  saldo_final        Decimal?     @db.Decimal(12, 2)
+  estado             String?      @default("activo") @db.VarChar(20)
+  cerrado_por        Int?
+  directivas         Directiva?
+  movimientos        Movimiento[]
+  usuario_cierre     Usuario?     @relation("periodo_cerrado_por", fields: [cerrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("t_periodos_gestion")
 }
 
 model Directiva {
   id_directiva        Int            @id @default(autoincrement())
-  id_periodo_gestion  Int
+  id_periodo_gestion  Int            @unique(map: "uq_presidente_periodo", where: raw("(((cargo)::text = 'presidente'::text) AND (activo = true))"))
   id_usuario          Int
   cargo               String         @db.VarChar(20)
   activo              Boolean?       @default(true)
@@ -154,29 +128,28 @@ model Directiva {
 model TipoMovimiento {
   id_tipo_movimiento     Int          @id @default(autoincrement())
   nombre_tipo_movimiento String       @unique @db.VarChar(100)
-  naturaleza             String       @db.Char(1)
+  naturaleza             String       @db.Char(10)
   movimientos            Movimiento[]
 
   @@map("t_tipos_movimiento")
 }
 
 model Movimiento {
-  id_movimiento        Int              @id @default(autoincrement())
+  id_movimiento        Int            @id @default(autoincrement())
   id_tipo_movimiento   Int
   id_periodo_gestion   Int
-  monto                Decimal          @db.Decimal(12, 2)
-  detalle              String?          @db.VarChar(400)
-  fecha_movimiento     DateTime?        @default(dbgenerated("CURRENT_DATE")) @db.Date
-  eliminado            Boolean?         @default(false)
-  origen               String?          @db.VarChar(20)
-  fecha_sincronizacion DateTime?        @db.Timestamp(6)
+  monto                Decimal        @db.Decimal(12, 2)
+  detalle              String?        @db.VarChar(200)
+  fecha_movimiento     DateTime?      @default(dbgenerated("CURRENT_DATE")) @db.Date
+  estado               String?        @default("activo") @db.VarChar(10)
+  origen               String?        @db.VarChar(10)
+  consolidado          Boolean?       @default(false)
+  fecha_sincronizacion DateTime?      @db.Timestamp(6)
   registrado_por       Int?
-  fecha_creacion       DateTime?        @default(now()) @db.Timestamp(6)
-  deudas               Deuda[]
-  periodo_gestion      PeriodoGestion   @relation(fields: [id_periodo_gestion], references: [id_periodo_gestion], onDelete: NoAction, onUpdate: NoAction)
-  tipo_movimiento      TipoMovimiento   @relation(fields: [id_tipo_movimiento], references: [id_tipo_movimiento], onDelete: NoAction, onUpdate: NoAction)
-  usuario              Usuario?         @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
-  registros_aporte     RegistroAporte[]
+  fecha_creacion       DateTime?      @default(dbgenerated("CURRENT_DATE")) @db.Date
+  periodo_gestion      PeriodoGestion @relation(fields: [id_periodo_gestion], references: [id_periodo_gestion], onDelete: NoAction, onUpdate: NoAction)
+  tipo_movimiento      TipoMovimiento @relation(fields: [id_tipo_movimiento], references: [id_tipo_movimiento], onDelete: NoAction, onUpdate: NoAction)
+  usuario              Usuario?       @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([id_periodo_gestion], map: "idx_movimientos_periodo")
   @@map("t_movimientos")
@@ -192,57 +165,40 @@ model TipoAporte {
 }
 
 model MotivoAporte {
-  id_motivo_aporte    Int               @id @default(autoincrement())
+  id_motivo_aporte    Int              @id @default(autoincrement())
   id_tipo_aporte      Int
-  titulo              String            @db.VarChar(200)
-  descripcion         String?           @db.VarChar(400)
-  monto_base          Decimal?          @db.Decimal(12, 2)
-  es_voluntario       Boolean?          @default(false)
-  estado              String?           @default("activo") @db.VarChar(20)
+  descripcion         String?          @db.VarChar(200)
+  monto_base          Decimal?         @db.Decimal(12, 2)
+  aplica_por_medidor  Boolean?         @default(false)
+  es_voluntario       Boolean?         @default(false)
+  estado              String?          @default("activo") @db.VarChar(20)
   creado_por          Int?
-  fecha_creacion      DateTime?         @default(now()) @db.Timestamp(6)
-  fecha_actualizacion DateTime?         @default(now()) @updatedAt @db.Timestamp(6)
-  aplica_por_medidor  Boolean           @default(false)
-  excepciones         ExcepcionAporte[]
-  usuario_creador     Usuario?          @relation(fields: [creado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
-  tipo_aporte         TipoAporte        @relation(fields: [id_tipo_aporte], references: [id_tipo_aporte], onDelete: NoAction, onUpdate: NoAction)
+  fecha_creacion      DateTime?        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fecha_actualizacion DateTime?        @default(dbgenerated("CURRENT_DATE")) @updatedAt @db.Date
+  usuario_creador     Usuario?         @relation(fields: [creado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
+  tipo_aporte         TipoAporte       @relation(fields: [id_tipo_aporte], references: [id_tipo_aporte], onDelete: NoAction, onUpdate: NoAction)
   registros_aporte    RegistroAporte[]
 
   @@map("t_motivos_aporte")
-}
-
-model ExcepcionAporte {
-  id_excepcion_aporte Int          @id @default(autoincrement())
-  id_motivo_aporte    Int
-  id_comunero         Int
-  motivo              String?      @db.VarChar(400)
-  fecha_creacion      DateTime?    @default(now()) @db.Timestamp(6)
-  comunero            Comunero     @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
-  motivo_aporte       MotivoAporte @relation(fields: [id_motivo_aporte], references: [id_motivo_aporte], onDelete: Cascade, onUpdate: NoAction)
-
-  @@unique([id_motivo_aporte, id_comunero])
-  @@map("t_excepciones_aporte")
 }
 
 model RegistroAporte {
   id_registro_aporte   Int          @id @default(autoincrement())
   id_motivo_aporte     Int
   id_comunero          Int
-  monto                Decimal?     @db.Decimal(12, 2)
   tipo_contribucion    String?      @db.VarChar(20)
-  detalle_contribucion String?      @db.VarChar(500)
+  monto                Decimal?     @db.Decimal(12, 2)
+  estado               String?      @default("pendiente") @db.VarChar(20)
   metodo_pago          String?      @db.VarChar(20)
-  referencia           String?      @db.VarChar(200)
-  fecha_pago           DateTime?    @default(dbgenerated("CURRENT_DATE")) @db.Date
-  notificado           Boolean?     @default(false)
-  id_movimiento        Int?
+  detalle              String?      @db.VarChar(200)
+  fecha_registro       DateTime?    @db.Date
   origen               String?      @db.VarChar(20)
   fecha_sincronizacion DateTime?    @db.Timestamp(6)
+  notificado           Boolean?     @default(false)
+  consolidado          Boolean?     @default(false)
   registrado_por       Int?
-  fecha_creacion       DateTime?    @default(now()) @db.Timestamp(6)
   comunero             Comunero     @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
   motivo_aporte        MotivoAporte @relation(fields: [id_motivo_aporte], references: [id_motivo_aporte], onDelete: NoAction, onUpdate: NoAction)
-  movimiento           Movimiento?  @relation(fields: [id_movimiento], references: [id_movimiento], onDelete: NoAction, onUpdate: NoAction)
   usuario              Usuario?     @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([id_motivo_aporte, id_comunero])
@@ -250,40 +206,11 @@ model RegistroAporte {
   @@map("t_registros_aporte")
 }
 
-model TipoDeuda {
-  id_tipo_deuda     Int     @id @default(autoincrement())
-  nombre_tipo_deuda String  @unique @db.VarChar(100)
-  descripcion       String? @db.VarChar(300)
-  deudas            Deuda[]
-
-  @@map("t_tipos_deuda")
-}
-
-model Deuda {
-  id_deuda       Int         @id @default(autoincrement())
-  id_tipo_deuda  Int
-  id_comunero    Int
-  monto_total    Decimal     @db.Decimal(12, 2)
-  estado         String?     @default("pendiente") @db.VarChar(20)
-  motivo         String?     @db.VarChar(300)
-  fecha_deuda    DateTime?   @default(dbgenerated("CURRENT_DATE")) @db.Date
-  id_movimiento  Int?
-  registrado_por Int?
-  fecha_creacion DateTime?   @default(now()) @db.Timestamp(6)
-  comunero       Comunero    @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
-  movimiento     Movimiento? @relation(fields: [id_movimiento], references: [id_movimiento], onDelete: NoAction, onUpdate: NoAction)
-  tipo_deuda     TipoDeuda   @relation(fields: [id_tipo_deuda], references: [id_tipo_deuda], onDelete: NoAction, onUpdate: NoAction)
-  usuario        Usuario?    @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
-
-  @@index([id_comunero], map: "idx_deudas_comunero")
-  @@map("t_deudas")
-}
-
 model Notificacion {
   id_notificacion Int       @id @default(autoincrement())
   id_usuario      Int?
-  titulo          String    @db.VarChar(200)
-  mensaje         String    @db.VarChar(1000)
+  titulo          String    @db.VarChar(100)
+  mensaje         String    @db.VarChar(200)
   leida           Boolean?  @default(false)
   fecha_envio     DateTime? @default(now()) @db.Timestamp(6)
   usuario         Usuario?  @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade, onUpdate: NoAction)
@@ -314,4 +241,28 @@ model SuscripcionPush {
   usuario             Usuario   @relation(fields: [id_usuario], references: [id_usuario], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("t_suscripciones_push")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model t_multas {
+  id_multa       Int           @id @default(autoincrement())
+  id_tipo_multa  Int
+  id_comunero    Int
+  monto          Decimal       @db.Decimal(12, 2)
+  estado         String?       @default("pendiente") @db.VarChar(20)
+  motivo         String?       @db.VarChar(200)
+  fecha_multa    DateTime?     @default(dbgenerated("CURRENT_DATE")) @db.Date
+  registrado_por Int?
+  t_comuneros    Comunero      @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
+  t_tipos_multa  t_tipos_multa @relation(fields: [id_tipo_multa], references: [id_tipo_multa], onDelete: NoAction, onUpdate: NoAction)
+  t_usuarios     Usuario?      @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id_comunero], map: "idx_multas_comunero")
+}
+
+model t_tipos_multa {
+  id_tipo_multa     Int        @id @default(autoincrement())
+  nombre_tipo_multa String     @unique @db.VarChar(100)
+  descripcion       String?    @db.VarChar(300)
+  t_multas          t_multas[]
 }

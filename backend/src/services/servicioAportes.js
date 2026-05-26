@@ -5,27 +5,28 @@ const servicioAportes = {
     return prisma.tipoAporte.findMany({ orderBy: { nombre_tipo_aporte: 'asc' } });
   },
 
-  async listarMotivos() {
+async listarMotivos() {
     const motivos = await prisma.motivoAporte.findMany({
       include: {
         tipo_aporte: true,
         usuario_creador: { select: { nombre_usuario: true } },
-        excepciones: { include: { comunero: { select: { nombres: true, apellidos: true } } } },
         registros_aporte: {
           select: {
             id_registro_aporte: true,
-            tipo_contribucion: true,
-            monto: true,
             id_comunero: true,
+            estado: true,
+            monto: true,
           },
         },
       },
       orderBy: { fecha_creacion: 'desc' },
     });
 
+    // Agrupar por estado para el resumen
     return motivos.map((m) => {
-      const pagados = m.registros_aporte.filter((r) => r.tipo_contribucion === 'pago');
-      const enDeuda = m.registros_aporte.filter((r) => r.tipo_contribucion === 'deuda');
+      const pagados = m.registros_aporte.filter((r) => r.estado === 'pagado');
+      const pendientes = m.registros_aporte.filter((r) => r.estado === 'pendiente');
+      const exceptuados = m.registros_aporte.filter((r) => r.estado === 'exceptuado');
       const totalMonto = pagados.reduce((sum, r) => sum + Number(r.monto || 0), 0);
 
       return {
@@ -33,7 +34,8 @@ const servicioAportes = {
         resumen: {
           total_registros: m.registros_aporte.length,
           pagados: pagados.length,
-          en_deuda: enDeuda.length,
+          pendientes: pendientes.length,
+          exceptuados: exceptuados.length,
           monto_recaudado: totalMonto,
         },
       };
@@ -46,10 +48,9 @@ const servicioAportes = {
       include: {
         tipo_aporte: true,
         usuario_creador: { select: { nombre_usuario: true } },
-        excepciones: { include: { comunero: true } },
         registros_aporte: {
-          include: { comunero: { include: { sector: true } } },
-          orderBy: { fecha_pago: 'desc' },
+          include: { comunero: true },
+          orderBy: { id_registro_aporte: 'desc' },
         },
       },
     });
@@ -58,18 +59,17 @@ const servicioAportes = {
   },
 
   async crearMotivo(datos, usuarioId) {
-    const { id_tipo_aporte, titulo, descripcion, monto_base, es_voluntario, aplica_por_medidor, exceptuados } = datos;
+    const { id_tipo_aporte, descripcion, monto_base, es_voluntario, aplica_por_medidor, exceptuados } = datos;
 
-    if (!id_tipo_aporte || !titulo) {
-      throw new Error('Tipo de aporte y título son obligatorios');
+    if (!id_tipo_aporte || !descripcion) {
+      throw new Error('Tipo de aporte y descripción son obligatorios');
     }
 
     return prisma.$transaction(async (tx) => {
       const motivo = await tx.motivoAporte.create({
         data: {
           id_tipo_aporte: parseInt(id_tipo_aporte),
-          titulo: titulo.trim(),
-          descripcion: descripcion?.trim() || null,
+          descripcion: descripcion?.trim(),
           monto_base: monto_base ? parseFloat(monto_base) : null,
           es_voluntario: es_voluntario || false,
           aplica_por_medidor: aplica_por_medidor || false,
@@ -77,40 +77,46 @@ const servicioAportes = {
         },
       });
 
-      if (exceptuados && exceptuados.length > 0) {
-        await tx.excepcionAporte.createMany({
-          data: exceptuados.map((idComunero) => ({
-            id_motivo_aporte: motivo.id_motivo_aporte,
-            id_comunero: parseInt(idComunero),
-          })),
-        });
+      // Crear registros para cada comunero activo
+      const comuneros = await tx.comunero.findMany({
+        where: { estado: 'activo' },
+      });
+
+      const idsExcluidos = new Set((exceptuados || []).map((id) => parseInt(id)));
+
+      const registrosData = comuneros.map((c) => ({
+        id_motivo_aporte: motivo.id_motivo_aporte,
+        id_comunero: c.id_comunero,
+        estado: idsExcluidos.has(c.id_comunero) ? 'exceptuado' : 'pendiente',
+      }));
+
+      if (registrosData.length > 0) {
+        await tx.registroAporte.createMany({ data: registrosData });
       }
 
       const totalComuneros = await tx.comunero.count({ where: { estado: 'activo' } });
-      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros: totalComuneros };
+      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros: totalComuneros, registros_creados: registrosData.length };
     });
   },
 
   async actualizarMotivo(id, datos) {
-    const { titulo, descripcion, monto_base, es_voluntario, aplica_por_medidor, estado, exceptuados } = datos;
+    const { descripcion, monto_base, es_voluntario, aplica_por_medidor, estado } = datos;
 
     const existente = await prisma.motivoAporte.findUnique({ where: { id_motivo_aporte: parseInt(id) } });
     if (!existente) throw new Error('Motivo de aporte no encontrado');
 
-    const tieneRegistros = await prisma.registroAporte.count({
-      where: { id_motivo_aporte: parseInt(id) },
+    // Solo bloquear si hay registros ya pagados
+    const tieneRegistrosPagados = await prisma.registroAporte.count({
+      where: { id_motivo_aporte: parseInt(id), estado: 'pagado' },
     });
-    if (tieneRegistros > 0) {
-      throw new Error('No se puede modificar un motivo que ya tiene registros de pago');
+    if (tieneRegistrosPagados > 0) {
+      throw new Error('No se puede modificar un motivo que ya tiene pagos registrados');
     }
 
     const data = {};
-    if (titulo !== undefined) data.titulo = titulo.trim();
-    if (descripcion !== undefined) data.descripcion = descripcion?.trim() || null;
+    if (descripcion !== undefined) data.descripcion = descripcion?.trim();
     if (monto_base !== undefined) data.monto_base = monto_base ? parseFloat(monto_base) : null;
-    if (es_voluntario !== undefined) {
-      data.es_voluntario = es_voluntario;
-    }
+    if (es_voluntario !== undefined) data.es_voluntario = es_voluntario;
     if (aplica_por_medidor !== undefined) data.aplica_por_medidor = aplica_por_medidor;
     if (estado !== undefined) data.estado = estado;
 
@@ -120,18 +126,6 @@ const servicioAportes = {
         data,
       });
 
-      if (exceptuados !== undefined) {
-        await tx.excepcionAporte.deleteMany({ where: { id_motivo_aporte: parseInt(id) } });
-        if (exceptuados.length > 0) {
-          await tx.excepcionAporte.createMany({
-            data: exceptuados.map((idComunero) => ({
-              id_motivo_aporte: parseInt(id),
-              id_comunero: parseInt(idComunero),
-            })),
-          });
-        }
-      }
-
       return motivo;
     });
   },
@@ -140,14 +134,16 @@ const servicioAportes = {
     const existente = await prisma.motivoAporte.findUnique({ where: { id_motivo_aporte: parseInt(id) } });
     if (!existente) throw new Error('Motivo de aporte no encontrado');
 
-    const tieneRegistros = await prisma.registroAporte.count({
-      where: { id_motivo_aporte: parseInt(id) },
+    // Solo bloquear si hay pagos registrados
+    const tienePagados = await prisma.registroAporte.count({
+      where: { id_motivo_aporte: parseInt(id), estado: 'pagado' },
     });
-    if (tieneRegistros > 0) {
-      throw new Error('No se puede eliminar un motivo que ya tiene registros de pago');
+    if (tienePagados > 0) {
+      throw new Error('No se puede eliminar un motivo que ya tiene pagos registrados');
     }
 
-    await prisma.excepcionAporte.deleteMany({ where: { id_motivo_aporte: parseInt(id) } });
+    // Eliminar registros pendientes/exceptuados y el motivo
+    await prisma.registroAporte.deleteMany({ where: { id_motivo_aporte: parseInt(id) } });
     await prisma.motivoAporte.delete({ where: { id_motivo_aporte: parseInt(id) } });
     return { mensaje: 'Motivo de aporte eliminado exitosamente' };
   },
@@ -157,8 +153,9 @@ const servicioAportes = {
       where: { estado: 'activo' },
       include: {
         tipo_aporte: true,
-        excepciones: { select: { id_comunero: true } },
-        registros_aporte: { select: { id_comunero: true, tipo_contribucion: true } },
+        registros_aporte: {
+          select: { id_comunero: true, estado: true, monto: true, tipo_contribucion: true },
+        },
       },
       orderBy: { fecha_creacion: 'desc' },
     });
@@ -170,47 +167,72 @@ const servicioAportes = {
     });
 
     return motivos.map((motivo) => {
-      const idsExcluidos = new Set(motivo.excepciones.map((e) => e.id_comunero));
-      const idsRegistrados = new Set(motivo.registros_aporte.map((r) => r.id_comunero));
-      const registradosMap = new Map(motivo.registros_aporte.map((r) => [r.id_comunero, r]));
+      const registrosMap = new Map(
+        motivo.registros_aporte.map((r) => [r.id_comunero, r])
+      );
 
       const pendientes = comuneros
-        .filter((c) => !idsExcluidos.has(c.id_comunero))
+        .filter((c) => {
+          const registro = registrosMap.get(c.id_comunero);
+          // Mostrar solo los que tienen estado 'pendiente' o no tienen registro aún
+          return !registro || registro.estado === 'pendiente';
+        })
         .map((c) => {
-          const registro = registradosMap.get(c.id_comunero);
+          const registro = registrosMap.get(c.id_comunero);
           return {
             id_comunero: c.id_comunero,
+            id_registro_aporte: registro?.id_registro_aporte,
             nombres: c.nombres,
             apellidos: c.apellidos,
             cedula: c.cedula,
             sector: c.sector?.nombre_sector,
             cantidad_medidores: c.cantidad_medidores || 1,
-            registrado: !!registro,
+            estado: registro?.estado || 'pendiente',
+            monto: registro?.monto ? Number(registro.monto) : null,
             tipo_contribucion: registro?.tipo_contribucion || null,
           };
         });
 
+      // Separar pendientes de los ya procesados
+      const registrados = comuneros.filter((c) => {
+        const registro = registrosMap.get(c.id_comunero);
+        return registro && registro.estado !== 'pendiente';
+      }).map((c) => ({
+        id_comunero: c.id_comunero,
+        nombres: c.nombres,
+        apellidos: c.apellidos,
+        cedula: c.cedula,
+        estado: registrosMap.get(c.id_comunero)?.estado || 'pagado',
+        tipo_contribucion: registrosMap.get(c.id_comunero)?.tipo_contribucion || 'dinero',
+      }));
+
       return {
         id_motivo_aporte: motivo.id_motivo_aporte,
-        titulo: motivo.titulo,
+        descripcion: motivo.descripcion,
         tipo_aporte: motivo.tipo_aporte?.nombre_tipo_aporte,
         monto_base: motivo.monto_base ? Number(motivo.monto_base) : null,
         es_voluntario: motivo.es_voluntario,
         aplica_por_medidor: motivo.aplica_por_medidor,
-        pendientes: pendientes.filter((p) => !p.registrado),
-        registrados: pendientes.filter((p) => p.registrado),
+        pendientes,
+        registrados,
       };
     });
   },
 
   async registrarPago(datos, usuarioId) {
-    const { id_motivo_aporte, id_comunero, monto, metodo_pago, referencia, origen, tipo_contribucion: tipoContribucion, detalle_contribucion: detalleContribucion } = datos;
+    const { id_motivo_aporte, id_comunero, monto, metodo_pago, tipo_contribucion, detalle_material } = datos;
 
     if (!id_motivo_aporte || !id_comunero) {
       throw new Error('Motivo de aporte y comunero son requeridos');
     }
 
-    const existente = await prisma.registroAporte.findUnique({
+    const motivo = await prisma.motivoAporte.findUnique({
+      where: { id_motivo_aporte: parseInt(id_motivo_aporte) },
+    });
+    if (!motivo) throw new Error('Motivo de aporte no encontrado');
+
+    // Buscar el registro pendiente
+    const registro = await prisma.registroAporte.findUnique({
       where: {
         id_motivo_aporte_id_comunero: {
           id_motivo_aporte: parseInt(id_motivo_aporte),
@@ -219,14 +241,13 @@ const servicioAportes = {
       },
     });
 
-    if (existente) {
-      throw new Error('Este comunero ya tiene un registro para este motivo de aporte');
+    if (!registro) {
+      throw new Error('No hay registro pendiente para este comunero');
     }
 
-    const motivo = await prisma.motivoAporte.findUnique({
-      where: { id_motivo_aporte: parseInt(id_motivo_aporte) },
-    });
-    if (!motivo) throw new Error('Motivo de aporte no encontrado');
+    if (registro.estado !== 'pendiente') {
+      throw new Error('Este registro ya ha sido procesado (pagado o exceptuado)');
+    }
 
     let montoFinal = monto ? parseFloat(monto) : null;
     if (montoFinal === null && motivo.monto_base) {
@@ -235,17 +256,16 @@ const servicioAportes = {
       montoFinal = Number(motivo.monto_base) * factor;
     }
 
-    return prisma.registroAporte.create({
+    return prisma.registroAporte.update({
+      where: { id_registro_aporte: registro.id_registro_aporte },
       data: {
-        id_motivo_aporte: parseInt(id_motivo_aporte),
-        id_comunero: parseInt(id_comunero),
+        estado: 'pagado',
         monto: montoFinal,
-        tipo_contribucion: 'pago',
-        detalle_contribucion: detalleContribucion?.trim() || null,
+        tipo_contribucion: tipo_contribucion || 'dinero',
         metodo_pago: metodo_pago || 'efectivo',
-        referencia: referencia?.trim() || null,
-        origen: origen || 'online',
+        detalle: detalle_material?.trim() || null,
         registrado_por: usuarioId,
+        fecha_registro: new Date(),
       },
       include: {
         comunero: { include: { sector: true } },
@@ -254,6 +274,8 @@ const servicioAportes = {
     });
   },
 
+  //no se registra un aporte como deudas, sino que el estado del aporte se mantiene en pendiente mientras no se page.
+  /*
   async registrarNoPago(datos, usuarioId) {
     const { id_motivo_aporte, id_comunero, motivo, origen } = datos;
 
@@ -317,29 +339,53 @@ const servicioAportes = {
           },
         });
       }
-
+      
       await tx.deuda.create({
         data: {
           id_tipo_deuda: tipoDeuda.id_tipo_deuda,
           id_comunero: parseInt(id_comunero),
           monto_total: montoCalculado,
-          motivo: motivo || `Aporte no pagado: ${motivoAporte.titulo}`,
+          motivo: motivo || `Aporte no pagado: ${motivoAporte.descripcion}`,
           registrado_por: usuarioId,
         },
       });
-
+      
       return registro;
+    });
+  },
+  */
+
+  async exceptuarPago(idRegistro, detalle, usuarioId) {
+    const registro = await prisma.registroAporte.findUnique({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+    });
+
+    if (!registro) {
+      throw new Error('Registro de aporte no encontrado');
+    }
+
+    if (registro.estado !== 'pendiente') {
+      throw new Error('Este registro ya ha sido procesado');
+    }
+
+    return prisma.registroAporte.update({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+      data: {
+        estado: 'exceptuado',
+        detalle: detalle || 'Exceptuado por el vocal',
+        registrado_por: usuarioId,
+        fecha_registro: new Date(),
+      },
     });
   },
 
   async listarPendientesConsolidar() {
+    // Solo registros pagados económicos (no materiales)
     const registros = await prisma.registroAporte.findMany({
       where: {
-        tipo_contribucion: 'pago',
-        OR: [
-          { notificado: false },
-          { notificado: true, id_movimiento: null },
-        ],
+        estado: 'pagado',
+        tipo_contribucion: 'dinero', // Solo económicos
+        notificado: false,
       },
       include: {
         motivo_aporte: { include: { tipo_aporte: true } },
@@ -365,8 +411,8 @@ const servicioAportes = {
         id_registro_aporte: r.id_registro_aporte,
         comunero: `${r.comunero.nombres} ${r.comunero.apellidos}`,
         monto: Number(r.monto || 0),
-        fecha: r.fecha_pago,
-        motivo: r.motivo_aporte.titulo,
+        estado: r.estado,
+        motivo: r.motivo_aporte.descripcion,
       });
     }
 
@@ -376,7 +422,8 @@ const servicioAportes = {
   async consolidarAportes(idTipoAporte, usuarioId, observaciones) {
     const pendientes = await prisma.registroAporte.findMany({
       where: {
-        tipo_contribucion: 'pago',
+        estado: 'pagado',
+        tipo_contribucion: 'dinero', // Solo económicos
         id_movimiento: null,
         motivo_aporte: { id_tipo_aporte: parseInt(idTipoAporte) },
       },
@@ -466,9 +513,40 @@ const servicioAportes = {
       registros: m.registros_aporte.map((r) => ({
         comunero: `${r.comunero.nombres} ${r.comunero.apellidos}`,
         monto: Number(r.monto || 0),
-        motivo: r.motivo_aporte.titulo,
+        estado: r.estado,
+        motivo: r.motivo_aporte.descripcion,
       })),
     }));
+  },
+
+  // Editar/eliminar registro antes de pagar
+  async editarRegistro(idRegistro, datos) {
+    const registro = await prisma.registroAporte.findUnique({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+    });
+    if (!registro) throw new Error('Registro no encontrado');
+    if (registro.estado !== 'pendiente') throw new Error('No se puede editar un registro ya pagado o exceptuado');
+
+    return prisma.registroAporte.update({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+      data: {
+        monto: datos.monto !== undefined ? parseFloat(datos.monto) : undefined,
+        estado: datos.estado || undefined,
+        detalle: datos.detalle?.trim() || undefined,
+      },
+    });
+  },
+
+  async eliminarRegistro(idRegistro) {
+    const registro = await prisma.registroAporte.findUnique({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+    });
+    if (!registro) throw new Error('Registro no encontrado');
+    if (registro.estado !== 'pendiente') throw new Error('No se puede eliminar un registro que ya tiene pagos');
+
+    return prisma.registroAporte.delete({
+      where: { id_registro_aporte: parseInt(idRegistro) },
+    });
   },
 };
 
