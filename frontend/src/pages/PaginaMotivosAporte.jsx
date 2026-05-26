@@ -5,7 +5,7 @@ import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoBusqueda } 
 
 const formVacio = {
   id_tipo_aporte: '',
-  titulo: '',
+  //titulo: '',
   descripcion: '',
   monto_base: '',
   es_voluntario: false,
@@ -69,12 +69,14 @@ export default function PaginaMotivosAporte() {
     setEditando(motivo);
     setForm({
       id_tipo_aporte: String(motivo.id_tipo_aporte),
-      titulo: motivo.titulo,
-      descripcion: motivo.descripcion || '',
+      descripcion: motivo.descripcion,
       monto_base: motivo.monto_base ? String(motivo.monto_base) : '',
       es_voluntario: motivo.es_voluntario,
       aplica_por_medidor: motivo.aplica_por_medidor || false,
-      exceptuados: (motivo.excepciones || []).map((e) => e.id_comunero),
+      // Los exceptuados vienen de los registros con estado 'exceptuado'
+      exceptuados: (motivo.registros_aporte || [])
+        .filter((r) => r.estado === 'exceptuado')
+        .map((r) => r.id_comunero),
     });
     setError('');
     setMostrarExcluir(false);
@@ -85,8 +87,8 @@ export default function PaginaMotivosAporte() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.id_tipo_aporte || !form.titulo.trim()) {
-      setError('Tipo de aporte y título son obligatorios');
+    if (!form.id_tipo_aporte || !form.descripcion.trim()) {
+      setError('Tipo de aporte y descripción son obligatorios');
       return;
     }
     try {
@@ -153,7 +155,7 @@ export default function PaginaMotivosAporte() {
   });
 
   const motivosFiltrados = motivos.filter((m) => {
-    if (busqueda && !m.titulo.toLowerCase().includes(busqueda.toLowerCase()) && !m.tipo_aporte?.nombre_tipo_aporte?.toLowerCase().includes(busqueda.toLowerCase())) return false;
+    if (busqueda && !m.descripcion.toLowerCase().includes(busqueda.toLowerCase()) && !m.tipo_aporte?.nombre_tipo_aporte?.toLowerCase().includes(busqueda.toLowerCase())) return false;
     if (filtroTipo && String(m.id_tipo_aporte) !== filtroTipo) return false;
     return true;
   });
@@ -200,7 +202,7 @@ export default function PaginaMotivosAporte() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-            <input type="text" placeholder="Buscar por título o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+            <input type="text" placeholder="Buscar por descripción o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
           </div>
           <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
             <option value="">Todos los tipos</option>
@@ -225,42 +227,44 @@ export default function PaginaMotivosAporte() {
               <div className="flex justify-between items-start">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <h3 className="text-xl font-bold text-gray-800">{m.titulo}</h3>
+                    <h3 className="text-xl font-bold text-gray-800">{m.descripcion}</h3>
                     <span className={`px-3 py-1 rounded-full text-sm font-medium ${m.estado === 'activo' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{m.estado}</span>
                     <span className="px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">{m.tipo_aporte?.nombre_tipo_aporte}</span>
                     {m.es_voluntario && <span className="px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800">Voluntario</span>}
                     {m.aplica_por_medidor && <span className="px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">Por medidor</span>}
                   </div>
-                  {m.descripcion && <p className="text-gray-600 mb-2">{m.descripcion}</p>}
+                  
+                  {m.tipo_aporte && <p className="text-gray-600 mb-2">{m.tipo_aporte.nombre_tipo_aporte}</p>}
+                  
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-gray-600 mb-3">
                     <p><span className="font-medium">Monto base:</span> {m.monto_base ? `$${Number(m.monto_base).toFixed(2)}` : '—'}</p>
                     {m.es_voluntario && <p><span className="font-medium">Acepta:</span> Materiales</p>}
                   </div>
+
                   {m.resumen && (
                     <div className="flex gap-4 text-sm flex-wrap">
                       <span className="text-green-600">Pagados: {m.resumen.pagados || 0}</span>
-                      <span className="text-red-600">En deuda: {m.resumen.en_deuda || 0}</span>
+                      <span className="text-red-600">Pendientes: {m.resumen.pendientes || 0}</span>
+                      <span className="text-orange-600">Exceptuados: {m.resumen.exceptuados || 0}</span>
                       <span className="text-blue-600">Total recaudado: ${Number(m.resumen.monto_recaudado || 0).toFixed(2)}</span>
                     </div>
                   )}
-                  {m.excepciones?.length > 0 && (
-                    <details className="mt-2">
-                      <summary className="text-xs text-gray-500 cursor-pointer hover:text-gray-700">Excluidos ({m.excepciones.length})</summary>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {m.excepciones.map((exc) => (
-                          <span key={exc.id_excepcion_aporte || exc.id_comunero} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded">{exc.comunero?.nombres} {exc.comunero?.apellidos}</span>
-                        ))}
-                      </div>
-                    </details>
+                  {m.resumen.exceptuados > 0 && (
+                    <span className="text-orange-600 text-xs">({m.resumen.exceptuados} exceptuados)</span>
                   )}
                 </div>
                 <div className="flex gap-2 ml-4">
-                  <button onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
-                    <IconoEditar size={20} />
-                  </button>
-                  <button onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
-                    <IconoEliminar size={20} />
-                  </button>
+                  {/* Solo mostrar botones si no hay pagos registrados */}
+                  {(!m.resumen || m.resumen.pagados === 0) && (
+                    <>
+                      <button onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                        <IconoEditar size={20} />
+                      </button>
+                      <button onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                        <IconoEliminar size={20} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -296,14 +300,16 @@ export default function PaginaMotivosAporte() {
                   </div>
                 </div>
 
+                {/* 
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">Título *</label>
                   <input type="text" required value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ej: Cuota anual 2026" />
                 </div>
+                */}
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
-                  <textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Descripción del motivo (opcional)" />
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Descripción *</label>
+                  <textarea value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Ej: Cuota anual 2026" />
                 </div>
 
                 <div className="md:col-span-2 flex flex-wrap gap-6">
@@ -326,7 +332,7 @@ export default function PaginaMotivosAporte() {
 
                 {form.es_voluntario && (
                   <div className="md:col-span-2 text-xs text-blue-600 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    Los aportes voluntarios aceptan contribuciones en dinero o materiales. No generan deuda automática.
+                    Los aportes voluntarios aceptan contribuciones económicas o materiales..
                   </div>
                 )}
               </div>

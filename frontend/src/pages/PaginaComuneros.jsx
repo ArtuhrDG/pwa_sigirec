@@ -65,7 +65,7 @@ const formVacio = {
   cedula: '',
   nombres: '',
   apellidos: '',
-  genero: 'M',
+  genero: 'masculino',
   telefono: '',
   correo_electronico: '',
   id_sector: '',
@@ -135,7 +135,7 @@ export default function PaginaComuneros() {
       cedula: comunero.cedula,
       nombres: comunero.nombres,
       apellidos: comunero.apellidos,
-      genero: comunero.genero || 'M',
+      genero: comunero.genero || 'masculino',
       telefono: comunero.telefono || '',
       correo_electronico: comunero.correo_electronico || '',
       id_sector: comunero.id_sector,
@@ -409,8 +409,8 @@ export default function PaginaComuneros() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Género *</label>
                   <select required value={form.genero} onChange={(e) => setForm({ ...form, genero: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="M">Masculino</option>
-                    <option value="F">Femenino</option>
+                    <option value="masculino">masculino</option>
+                    <option value="femenino">femenino</option>
                   </select>
                 </div>
 

@@ -1,25 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../context/authStore';
-import { listarPendientes, registrarPagoAporte, registrarNoPagoAporte } from '../services/servicioAportes';
-import syncQueueService from '../services/syncQueueService';
-import useNetworkStatus from '../hooks/useNetworkStatus';
+import { listarPendientes, registrarPagoAporte, exceptuarRegistro } from '../services/servicioAportes';
 import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
 
 export default function PaginaCobroAportes() {
   const usuario = useAuthStore((s) => s.usuario);
-  const { isOnline, pendientes } = useNetworkStatus();
   const [motivos, setMotivos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [modoOffline, setModoOffline] = useState(false);
   const [motivoExpandido, setMotivoExpandido] = useState(null);
   const [modalPago, setModalPago] = useState(null);
   const [metodoPago, setMetodoPago] = useState('efectivo');
-  const [referencia, setReferencia] = useState('');
-  const [motivoNoPago, setMotivoNoPago] = useState('');
   const [busquedaComunero, setBusquedaComunero] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [detalleExceptuar, setDetalleExceptuar] = useState('');
   const [tipoContribucion, setTipoContribucion] = useState('economico');
   const [detalleMaterial, setDetalleMaterial] = useState('');
 
@@ -36,16 +31,10 @@ export default function PaginaCobroAportes() {
     try {
       setLoading(true);
       setError('');
-      setModoOffline(false);
       const res = await listarPendientes(idSector);
       setMotivos(res.datos || []);
     } catch (err) {
-      if (!navigator.onLine) {
-        setModoOffline(true);
-        setError('');
-      } else {
-        setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
-      }
+      setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
     } finally {
       setLoading(false);
     }
@@ -53,51 +42,36 @@ export default function PaginaCobroAportes() {
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
-  const guardarOffline = async (accion, datos) => {
-    await syncQueueService.encolar({
-      accion: 'POST',
-      modulo: 'aportes',
-      url: accion === 'pagar' ? '/aportes/pagar' : '/aportes/no-pagar',
-      datos,
-    });
-    setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
-    cerrarModal();
-    setTimeout(() => setSuccess(''), 4000);
-  };
-
   const cerrarModal = () => {
     setModalPago(null);
     setMetodoPago('efectivo');
-    setReferencia('');
-    setMotivoNoPago('');
+    setDetalleExceptuar('');
     setTipoContribucion('economico');
     setDetalleMaterial('');
   };
 
   const handlePagar = async () => {
     if (!modalPago) return;
+
+    // Si es material, no se registra monto
+    const esMaterial = modalPago.es_voluntario && tipoContribucion === 'material';
+
     const datos = {
       id_motivo_aporte: modalPago.id_motivo_aporte,
       id_comunero: modalPago.id_comunero,
-      metodo_pago: metodoPago,
-      referencia: referencia || undefined,
+      monto: esMaterial ? null : modalPago.monto_calculado,
+      metodo_pago: esMaterial ? null : metodoPago,
+      tipo_contribucion: esMaterial ? 'material' : 'dinero',
+      detalle_material: esMaterial ? detalleMaterial : null,
     };
-    if (tipoContribucion === 'material') {
-      datos.tipo_contribucion = 'material';
-      datos.detalle_contribucion = detalleMaterial || undefined;
-      datos.metodo_pago = undefined;
-    }
-
-    if (!navigator.onLine) {
-      await guardarOffline('pagar', datos);
-      return;
-    }
 
     try {
       setLoading(true);
       await registrarPagoAporte(datos);
-      setSuccess(tipoContribucion === 'material' ? 'Aporte no económico registrado exitosamente' : 'Pago registrado exitosamente');
+      setSuccess(esMaterial ? 'Aporte no económico registrado' : 'Pago registrado exitosamente');
       cerrarModal();
+      setTipoContribucion('economico');
+      setDetalleMaterial('');
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -107,28 +81,22 @@ export default function PaginaCobroAportes() {
     }
   };
 
-  const handleNoPagar = async () => {
+  const handleExceptuar = async () => {
     if (!modalPago) return;
     const datos = {
-      id_motivo_aporte: modalPago.id_motivo_aporte,
-      id_comunero: modalPago.id_comunero,
-      motivo: motivoNoPago || undefined,
+      id_registro_aporte: modalPago.id_registro_aporte,
+      detalle: detalleExceptuar || undefined,
     };
-
-    if (!navigator.onLine) {
-      await guardarOffline('no-pagar', datos);
-      return;
-    }
 
     try {
       setLoading(true);
-      await registrarNoPagoAporte(datos);
-      setSuccess('Registrado exitosamente');
+      await exceptuarRegistro(modalPago.id_registro_aporte, detalleExceptuar);
+      setSuccess('Comunero exceptuado exitosamente');
       cerrarModal();
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al registrar');
+      setError(err.response?.data?.mensaje || 'Error al exceptuar');
     } finally {
       setLoading(false);
     }
@@ -155,22 +123,7 @@ export default function PaginaCobroAportes() {
         </button>
       </div>
 
-      {modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
-          <div className="text-amber-700 font-medium">Modo sin conexión</div>
-          <div className="flex-1 text-sm text-amber-700">
-            Los registros se guardarán localmente y se sincronizarán automáticamente al recuperar la conexión.
-            {pendientes > 0 && ` (${pendientes} operaciones pendientes de sincronizar)`}
-          </div>
-          <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
-        </div>
-      )}
-
-      {!isOnline && !modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
-          Sin conexión a internet. Al registrar acciones se guardarán localmente.
-        </div>
-      )}
+      
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
@@ -235,7 +188,7 @@ export default function PaginaCobroAportes() {
                   className="w-full px-6 py-4 flex justify-between items-center hover:bg-gray-50 transition-colors"
                 >
                   <div className="text-left">
-                    <h3 className="text-lg font-bold text-gray-800">{motivo.titulo}</h3>
+                    <h3 className="text-lg font-bold text-gray-800">{motivo.descripcion}</h3>
                     <div className="flex items-center gap-2 flex-wrap mt-1">
                       <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">{motivo.tipo_aporte}</span>
                       {motivo.es_voluntario && <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Voluntario</span>}
@@ -248,7 +201,7 @@ export default function PaginaCobroAportes() {
                       <p className="text-sm font-medium">
                         <span className="text-red-600">{pendientesFiltrados.length} pendientes</span>
                         {' | '}
-                        <span className="text-green-600">{registradosFiltrados.length} registrados</span>
+                        <span className="text-green-600">{registradosFiltrados.length} pagados/exceptuados</span>
                       </p>
                     </div>
                     <IconoChevron className={`transition-transform duration-200 ${motivoExpandido === idx ? 'rotate-180' : ''}`} size={24} />
@@ -258,7 +211,7 @@ export default function PaginaCobroAportes() {
                 {motivoExpandido === idx && (
                   <div className="border-t px-6 py-4">
                     <div className="mb-4">
-                      <label className="text-sm font-semibold text-gray-700">Pendientes ({pendientesFiltrados.length})</label>
+                      <label className="text-sm font-semibold text-gray-700">Pendientes de cobro ({pendientesFiltrados.length})</label>
                       {pendientesFiltrados.length === 0 ? (
                         <p className="text-green-600 text-sm mt-1">No hay comuneros pendientes</p>
                       ) : (
@@ -270,34 +223,32 @@ export default function PaginaCobroAportes() {
                                 <div>
                                   <p className="font-medium text-gray-800">{p.nombres} {p.apellidos}</p>
                                   <p className="text-xs text-gray-500">{p.cedula} - {p.sector}{motivo.aplica_por_medidor ? ` (${p.cantidad_medidores} medidor${p.cantidad_medidores !== 1 ? 'es' : ''})` : ''}</p>
-                                  {montoTotal !== null && <p className="text-xs text-blue-600 font-medium">${montoTotal.toFixed(2)}</p>}
+                                  {montoTotal !== null && <p className="text-xs text-blue-600 font-medium">Monto: ${montoTotal.toFixed(2)}</p>}
                                 </div>
                                 <div className="flex gap-2">
                                   <button
-                                    onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, monto_calculado: montoTotal, accion: 'pagar' }); setTipoContribucion('economico'); setDetalleMaterial(''); setMetodoPago('efectivo'); setReferencia(''); }}
+                                    onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'cobrar' }); setMetodoPago('efectivo'); }}
                                     className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
                                   >
-                                    Pagar
+                                    Cobrar
                                   </button>
-                                  {!motivo.es_voluntario && (
-                                    <button
-                                      onClick={() => { setModalPago({ ...p, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, monto_calculado: montoTotal, accion: 'no-pagar' }); setMotivoNoPago(''); }}
-                                      className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
-                                    >
-                                      No Pagó
-                                    </button>
-                                  )}
+                                  <button
+                                    onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'exceptuar' }); setDetalleExceptuar(''); }}
+                                    className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
+                                  >
+                                    Exceptuar
+                                  </button>
                                 </div>
                               </div>
                             );
-                          })}
-                        </div>
-                      )}
+                      })}
+                      </div>
+                    )}
                     </div>
 
                     {registradosFiltrados.length > 0 && (
                       <div>
-                        <label className="text-sm font-semibold text-gray-700">Registrados ({registradosFiltrados.length})</label>
+                        <label className="text-sm font-semibold text-gray-700">Procesados ({registradosFiltrados.length})</label>
                         <div className="space-y-2 mt-2">
                           {registradosFiltrados.map((p) => (
                             <div key={p.id_comunero} className="flex justify-between items-center bg-green-50 rounded-lg p-3">
@@ -306,14 +257,12 @@ export default function PaginaCobroAportes() {
                                 <p className="text-xs text-gray-500">{p.cedula} - {p.sector}</p>
                               </div>
                               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                p.tipo_contribucion === 'pago' ? 'bg-green-200 text-green-800' :
-                                p.tipo_contribucion === 'deuda' ? 'bg-red-200 text-red-800' :
-                                p.tipo_contribucion === 'material' ? 'bg-blue-200 text-blue-800' :
+                                p.estado === 'pagado' ? 'bg-green-200 text-green-800' :
+                                p.estado === 'exceptuado' ? 'bg-red-200 text-red-800' :
                                 'bg-gray-200 text-gray-800'
                               }`}>
-                                {p.tipo_contribucion === 'pago' ? 'Pagado' :
-                                 p.tipo_contribucion === 'deuda' ? 'En deuda' :
-                                 p.tipo_contribucion === 'material' ? 'Material' : 'Exceptuado'}
+                                {p.estado === 'pagado' ? 'Pagado' :
+                                 p.estado === 'exceptuado' ? 'Exceptuado' : 'Pendiente'}
                               </span>
                             </div>
                           ))}
@@ -328,7 +277,7 @@ export default function PaginaCobroAportes() {
         </div>
       )}
 
-      {modalPago && modalPago.accion === 'pagar' && (
+      {modalPago && modalPago.accion === 'cobrar' && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
@@ -340,21 +289,21 @@ export default function PaginaCobroAportes() {
             </p>
             {modalPago.monto_calculado !== null ? (
               <p className="text-lg font-bold text-blue-600 mb-4">
-                Monto: ${modalPago.monto_calculado.toFixed(2)}
-                {modalPago.aplica_por_medidor && ` (${Number(modalPago.monto_base).toFixed(2)} × ${modalPago.cantidad_medidores || 1} medidor${(modalPago.cantidad_medidores || 1) !== 1 ? 'es' : ''})`}
+                Monto a cobrar: ${Number(modalPago.monto_calculado).toFixed(2)}
               </p>
-            ) : (
-              modalPago.es_voluntario && <p className="text-sm text-purple-600 mb-4">Aporte voluntario — puede ser económico o no económico (materiales).</p>
-            )}
+            ) : null}
 
+            {/* Para aportes voluntarios: elegir tipo de contribución */}
             {modalPago.es_voluntario && (
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de contribución</label>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setTipoContribucion('economico')} className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tipoContribucion === 'economico' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                  <button type="button" onClick={() => setTipoContribucion('economico')}
+                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tipoContribucion === 'economico' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
                     Económico
                   </button>
-                  <button type="button" onClick={() => setTipoContribucion('material')} className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tipoContribucion === 'material' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
+                  <button type="button" onClick={() => setTipoContribucion('material')}
+                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${tipoContribucion === 'material' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
                     No económico
                   </button>
                 </div>
@@ -365,60 +314,50 @@ export default function PaginaCobroAportes() {
               {tipoContribucion === 'material' ? (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Detalle del aporte *</label>
-                  <textarea value={detalleMaterial} onChange={(e) => setDetalleMaterial(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={3} placeholder="Ej: Entregó 5 bloques de cemento" required />
+                  <textarea value={detalleMaterial} onChange={(e) => setDetalleMaterial(e.target.value)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={3}
+                    placeholder="Ej: Entregó 5 bloques de cemento" required />
                 </div>
               ) : (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Método de Pago</label>
-                    <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                      <option value="efectivo">Efectivo</option>
-                      <option value="transferencia">Transferencia</option>
-                      <option value="deposito">Depósito</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Referencia (opcional)</label>
-                    <input type="text" value={referencia} onChange={(e) => setReferencia(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Número de referencia" />
-                  </div>
-                </>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Método de Pago</label>
+                  <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="deposito">Depósito</option>
+                  </select>
+                </div>
               )}
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
               <button onClick={handlePagar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
-                {loading ? 'Registrando...' : tipoContribucion === 'material' ? 'Registrar Aporte' : 'Confirmar Pago'}
+                {loading ? 'Procesando...' : 'Confirmar Cobro'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {modalPago && modalPago.accion === 'no-pagar' && (
+      {modalPago && modalPago.accion === 'exceptuar' && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-800">Registrar No Pago</h2>
+              <h2 className="text-xl font-bold text-gray-800">Exceptuar Comunero</h2>
               <button onClick={cerrarModal} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <p className="text-gray-600 mb-1">
               Comunero: <span className="font-semibold">{modalPago.nombres} {modalPago.apellidos}</span>
             </p>
-            {modalPago.monto_calculado !== null && (
-              <p className="text-lg font-bold text-orange-600 mb-2">
-                Monto: ${modalPago.monto_calculado.toFixed(2)}
-                {modalPago.aplica_por_medidor && ` (${Number(modalPago.monto_base).toFixed(2)} × ${modalPago.cantidad_medidores || 1} medidor${(modalPago.cantidad_medidores || 1) !== 1 ? 'es' : ''})`}
-              </p>
-            )}
-            <p className="text-sm text-orange-600 mb-4">Se generará una deuda por el monto del aporte.</p>
+            <p className="text-sm text-orange-600 mb-4">Se marcará como exceptuado y no se le cobrará este aporte.</p>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Motivo (opcional)</label>
-              <textarea value={motivoNoPago} onChange={(e) => setMotivoNoPago(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Ej: No tiene dinero en este momento" />
+              <label className="block text-sm font-medium text-gray-700 mb-2">Motivo de excepción (opcional)</label>
+              <textarea value={detalleExceptuar} onChange={(e) => setDetalleExceptuar(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Ej: Tiene problemas económicos" />
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleNoPagar} disabled={loading} className="flex-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg disabled:bg-gray-400">
-                {loading ? 'Registrando...' : 'Confirmar No Pago'}
+              <button onClick={handleExceptuar} disabled={loading} className="flex-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg disabled:bg-gray-400">
+                {loading ? 'Procesando...' : 'Confirmar Excepción'}
               </button>
             </div>
           </div>
