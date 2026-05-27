@@ -4,6 +4,32 @@ import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
 import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar } from '../utils/iconos';
 
+function ConfirmarEliminarModal({ movimiento, onConfirm, onCancel, loading }) {
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-bold text-gray-800">Anular Movimiento</h2>
+          <button onClick={onCancel} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+        </div>
+        <p className="text-gray-600">
+          &iquest;Est&aacute; seguro de anular este movimiento de{' '}
+          <span className="font-semibold">${Number(movimiento.monto).toFixed(2)}</span>?
+        </p>
+        <p className="text-sm text-gray-500 mt-1">
+          {movimiento.tipo_movimiento?.nombre_tipo_movimiento} &mdash; {movimiento.detalle || 'Sin detalle'}
+        </p>
+        <div className="flex gap-3 mt-6">
+          <button onClick={onCancel} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+          <button onClick={onConfirm} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:bg-gray-400">
+            {loading ? 'Anulando...' : 'Anular'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const formVacio = {
   id_tipo_movimiento: '',
   monto: '',
@@ -22,6 +48,7 @@ export default function PaginaMovimientos() {
   const [modoOffline, setModoOffline] = useState(false);
 
   const [filtroTipo, setFiltroTipo] = useState('');
+  const [filtroIdTipo, setFiltroIdTipo] = useState('');
   const [filtroFechaDesde, setFiltroFechaDesde] = useState('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState('');
   const [busqueda, setBusqueda] = useState('');
@@ -29,34 +56,41 @@ export default function PaginaMovimientos() {
   const [modal, setModal] = useState(null);
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState({ ...formVacio });
-  const [naturalezaMov, setNaturalezaMov] = useState('I');
+  const [naturalezaMov, setNaturalezaMov] = useState('ingreso');
+  const [eliminarTarget, setEliminarTarget] = useState(null);
+
+  const paramsFiltro = {};
+  if (filtroTipo) paramsFiltro.tipo = filtroTipo;
+  if (filtroIdTipo) paramsFiltro.id_tipo_movimiento = filtroIdTipo;
+  if (filtroFechaDesde) paramsFiltro.fecha_desde = filtroFechaDesde;
+  if (filtroFechaHasta) paramsFiltro.fecha_hasta = filtroFechaHasta;
+  if (busqueda) paramsFiltro.busqueda = busqueda;
 
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setModoOffline(false);
-      const params = {};
-      if (filtroTipo) params.tipo = filtroTipo;
-      if (filtroFechaDesde) params.fecha_desde = filtroFechaDesde;
-      if (filtroFechaHasta) params.fecha_hasta = filtroFechaHasta;
-      if (busqueda) params.busqueda = busqueda;
-
-      const [movRes, resumenRes, tiposRes] = await Promise.all([
-        listarMovimientos(params), obtenerResumen(), listarTiposMovimiento(),
+      const [movRes, resumenRes, tiposRes] = await Promise.allSettled([
+        listarMovimientos(paramsFiltro),
+        obtenerResumen(paramsFiltro),
+        listarTiposMovimiento(),
       ]);
-      setMovimientos(movRes.datos || []);
-      setResumen(resumenRes.datos);
-      setTipos(tiposRes.datos || []);
-    } catch (err) {
-      if (!navigator.onLine) {
-        setModoOffline(true);
-      } else {
-        setError(err.response?.data?.mensaje || 'Error al cargar datos');
+      if (movRes.status === 'fulfilled') setMovimientos(movRes.value.datos || []);
+      if (resumenRes.status === 'fulfilled') setResumen(resumenRes.value.datos);
+      if (tiposRes.status === 'fulfilled') setTipos(tiposRes.value.datos || []);
+      const fallos = [movRes, resumenRes, tiposRes].filter(r => r.status === 'rejected');
+      if (fallos.length > 0) {
+        const err = fallos[0].reason;
+        if (!navigator.onLine) {
+          setModoOffline(true);
+        } else {
+          setError(err.response?.data?.mensaje || 'Error al cargar datos');
+        }
       }
     } finally {
       setLoading(false);
     }
-  }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, busqueda]);
+  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda]);
 
   useEffect(() => {
     const timeout = setTimeout(() => cargarDatos(), 500);
@@ -65,23 +99,34 @@ export default function PaginaMovimientos() {
 
   useEffect(() => { cargarDatos(); }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, cargarDatos]);
 
-  const abrirModalCrear = (naturaleza) => {
-    setNaturalezaMov(naturaleza);
-    setEditando(null);
-    setForm({ ...formVacio });
-    setError('');
-    setModal('crear');
-  };
-
   useEffect(() => {
     const intervalo = setInterval(() => cargarDatos(), 30000);
     return () => clearInterval(intervalo);
   }, [cargarDatos]);
 
-  const tiposFiltrados = tipos.filter((t) => t.naturaleza === naturalezaMov);
+  const abrirModalCrear = async (naturaleza) => {
+    setNaturalezaMov(naturaleza);
+    setEditando(null);
+    setForm({ ...formVacio });
+    setError('');
+    setModal('crear');
+    if (tipos.length === 0) {
+      try {
+        const res = await listarTiposMovimiento();
+        if (res?.datos) setTipos(res.datos);
+      } catch (e) { /* silent */ }
+    }
+  };
+
+  const nat = (v) => v?.trim().toLowerCase();
+  const esIngreso = (m) => nat(m.tipo_movimiento?.naturaleza) === 'ingreso';
+  const tiposFiltrados = tipos.filter((t) => nat(t.naturaleza) === naturalezaMov);
+  const tiposParaFiltro = !filtroTipo
+    ? tipos
+    : tipos.filter((t) => nat(t.naturaleza) === (filtroTipo === 'ingreso' ? 'ingreso' : 'egreso'));
 
   const abrirModalEditar = (mov) => {
-    setNaturalezaMov(mov.tipo_movimiento?.naturaleza === 'I' ? 'I' : 'E');
+    setNaturalezaMov(nat(mov.tipo_movimiento?.naturaleza) === 'ingreso' ? 'ingreso' : 'egreso');
     setEditando(mov);
     setForm({
       id_tipo_movimiento: mov.id_tipo_movimiento || '',
@@ -126,49 +171,49 @@ export default function PaginaMovimientos() {
     }
   };
 
-  const handleEliminar = async (id) => {
-    if (!confirm('¿Está seguro de eliminar este movimiento?')) return;
+  const handleEliminar = async () => {
+    if (!eliminarTarget) return;
     if (!navigator.onLine) {
-      await syncQueueService.encolar({ accion: 'DELETE', modulo: 'movimientos', url: `/movimientos/${id}`, datos: {} });
-      setMovimientos((prev) => prev.filter((m) => m.id_movimiento !== id));
+      await syncQueueService.encolar({ accion: 'DELETE', modulo: 'movimientos', url: `/movimientos/${eliminarTarget.id_movimiento}`, datos: {} });
+      setMovimientos((prev) => prev.filter((m) => m.id_movimiento !== eliminarTarget.id_movimiento));
       setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
+      setEliminarTarget(null);
       setTimeout(() => setSuccess(''), 4000);
       return;
     }
     try {
-      await eliminarMovimiento(id);
-      setSuccess('Movimiento eliminado exitosamente');
+      await eliminarMovimiento(eliminarTarget.id_movimiento);
+      setSuccess('Movimiento anulado exitosamente');
+      setEliminarTarget(null);
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al eliminar');
+      setError(err.response?.data?.mensaje || 'Error al anular');
     }
   };
-
-  const tipoMovLabel = (n) => n.naturaleza === 'I' ? 'Ingreso' : 'Egreso';
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6 flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Gastos</h1>
-          <p className="text-gray-600">Registra y administra los movimientos económicos de la comunidad</p>
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
+          <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => abrirModalCrear('I')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+          <button onClick={() => abrirModalCrear('ingreso')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
             <IconoAgregar size={20} /> Nuevo Ingreso
           </button>
-          <button onClick={() => abrirModalCrear('E')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
-            <IconoAgregar size={20} /> Nuevo Gasto
+          <button onClick={() => abrirModalCrear('egreso')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+            <IconoAgregar size={20} /> Nuevo Egreso
           </button>
         </div>
       </div>
 
       {modoOffline && (
         <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
-          <div className="text-amber-700 font-medium">Modo sin conexión</div>
+          <div className="text-amber-700 font-medium">Modo sin conexi&oacute;n</div>
           <div className="flex-1 text-sm text-amber-700">
-            Los movimientos se guardarán localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
+            Los movimientos se guardar&aacute;n localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
           </div>
           <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
         </div>
@@ -176,7 +221,7 @@ export default function PaginaMovimientos() {
 
       {!isOnline && !modoOffline && (
         <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
-          Sin conexión a internet. Los movimientos se guardarán localmente.
+          Sin conexi&oacute;n a internet. Los movimientos se guardar&aacute;n localmente.
         </div>
       )}
 
@@ -184,14 +229,14 @@ export default function PaginaMovimientos() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       {resumen && (
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
             <p className="text-green-100 text-sm font-medium mb-1">Total Ingresos</p>
             <p className="text-2xl font-bold">${resumen.total_ingresos.toFixed(2)}</p>
           </div>
           <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-4 text-white">
-            <p className="text-red-100 text-sm font-medium mb-1">Total Gastos</p>
-            <p className="text-2xl font-bold">${resumen.total_gastos.toFixed(2)}</p>
+            <p className="text-red-100 text-sm font-medium mb-1">Total Egresos</p>
+            <p className="text-2xl font-bold">${resumen.total_egresos.toFixed(2)}</p>
           </div>
           <div className={`bg-gradient-to-br rounded-lg shadow-md p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
             <p className="text-opacity-90 text-sm font-medium mb-1">Saldo</p>
@@ -201,12 +246,16 @@ export default function PaginaMovimientos() {
       )}
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <input type="text" placeholder="Buscar por detalle..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+          <select value={filtroTipo} onChange={(e) => { setFiltroTipo(e.target.value); setFiltroIdTipo(''); }} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
             <option value="">Todos los tipos</option>
             <option value="ingreso">Ingresos</option>
             <option value="egreso">Egresos</option>
+          </select>
+          <select value={filtroIdTipo} onChange={(e) => setFiltroIdTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="">Todos los motivos</option>
+            {tiposParaFiltro.map((t) => <option key={t.id_tipo_movimiento} value={t.id_tipo_movimiento}>{t.nombre_tipo_movimiento}</option>)}
           </select>
           <input type="date" value={filtroFechaDesde} onChange={(e) => setFiltroFechaDesde(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Fecha desde" />
           <input type="date" value={filtroFechaHasta} onChange={(e) => setFiltroFechaHasta(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Fecha hasta" />
@@ -230,44 +279,64 @@ export default function PaginaMovimientos() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {movimientos.map((m) => (
-                <tr key={m.id_movimiento} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${m.tipo_movimiento?.naturaleza === 'I' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                      {m.tipo_movimiento?.nombre_tipo_movimiento || tipoMovLabel(m.tipo_movimiento)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
-                  <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${m.tipo_movimiento?.naturaleza === 'I' ? 'text-green-600' : 'text-red-600'}`}>
-                    {m.tipo_movimiento?.naturaleza === 'I' ? '+' : '-'}${Number(m.monto).toFixed(2)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
-                    <button onClick={() => abrirModalEditar(m)} className="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar">
-                      <IconoEditar size={18} />
-                    </button>
-                    <button onClick={() => handleEliminar(m.id_movimiento)} className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors" title="Eliminar">
-                      <IconoEliminar size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {movimientos.map((m) => {
+                const esConsolidado = m.consolidado;
+                return (
+                  <tr key={m.id_movimiento} className={`hover:bg-gray-50 ${m.estado !== 'activo' ? 'opacity-50' : ''}`}>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-1">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {m.tipo_movimiento?.nombre_tipo_movimiento}
+                        </span>
+                        {esConsolidado && <span className="px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-700">consolidado</span>}
+                        {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-200 text-gray-600">anulado</span>}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
+                    <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso(m) ? 'text-green-600' : 'text-red-600'}`}>
+                      {m.estado === 'anulado' ? <span className="line-through">${Number(m.monto).toFixed(2)}</span> : `${esIngreso(m) ? '+' : '-'}$${Number(m.monto).toFixed(2)}`}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
+                      {m.estado === 'activo' && (
+                        <>
+                          <button onClick={() => abrirModalEditar(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Editar'}>
+                            <IconoEditar size={18} />
+                          </button>
+                          <button onClick={() => setEliminarTarget(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-red-600 hover:bg-red-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Anular'}>
+                            <IconoEliminar size={18} />
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+      )}
+
+      {eliminarTarget && (
+        <ConfirmarEliminarModal
+          movimiento={eliminarTarget}
+          onConfirm={handleEliminar}
+          onCancel={() => setEliminarTarget(null)}
+          loading={loading}
+        />
       )}
 
       {modal === 'crear' && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
             <div className="border-b px-6 py-4 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {naturalezaMov === 'I' ? 'Ingreso' : 'Gasto'}</h2>
+              <h2 className="text-xl font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {naturalezaMov === 'ingreso' ? 'ingreso' : 'egreso'}</h2>
               <button onClick={() => { setModal(null); setEditando(null); }} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de {naturalezaMov === 'I' ? 'Ingreso' : 'Gasto'} *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de {naturalezaMov === 'ingreso' ? 'Ingreso' : 'Egreso'} *</label>
                   <select required value={form.id_tipo_movimiento} onChange={(e) => setForm({ ...form, id_tipo_movimiento: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                     <option value="">Seleccione un tipo</option>
                     {tiposFiltrados.map((t) => <option key={t.id_tipo_movimiento} value={t.id_tipo_movimiento}>{t.nombre_tipo_movimiento}</option>)}

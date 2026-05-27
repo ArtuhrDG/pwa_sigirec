@@ -21,7 +21,7 @@ const controladorMovimientos = {
 
   async obtenerResumen(req, res) {
     try {
-      const resumen = await servicioMovimientos.obtenerResumen();
+      const resumen = await servicioMovimientos.obtenerResumen(req.query);
       res.json({ ok: true, datos: resumen });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: 'Error al obtener resumen' });

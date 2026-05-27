@@ -1,30 +1,35 @@
 import prisma from '../utils/prisma.js';
 
+function buildWhereBase(filtros = {}) {
+  const { tipo, fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
+  const where = { estado: 'activo' };
+
+  if (tipo) {
+    where.tipo_movimiento = { naturaleza: tipo === 'ingreso' ? 'ingreso' : 'egreso' };
+  }
+  if (id_tipo_movimiento) {
+    where.id_tipo_movimiento = parseInt(id_tipo_movimiento);
+  }
+  if (fecha_desde || fecha_hasta) {
+    where.fecha_movimiento = {};
+    if (fecha_desde) where.fecha_movimiento.gte = new Date(fecha_desde);
+    if (fecha_hasta) where.fecha_movimiento.lte = new Date(fecha_hasta);
+  }
+  if (busqueda && busqueda.trim()) {
+    where.detalle = { contains: busqueda.trim(), mode: 'insensitive' };
+  }
+  return where;
+}
+
 const servicioMovimientos = {
   async listarTipos(naturaleza) {
     const where = {};
-    if (naturaleza) where.naturaleza = naturaleza.toUpperCase();
+    if (naturaleza) where.naturaleza = naturaleza.toLowerCase();
     return prisma.tipoMovimiento.findMany({ where, orderBy: { nombre_tipo_movimiento: 'asc' } });
   },
 
   async listarMovimientos(filtros = {}) {
-    const { tipo, fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
-    const where = { eliminado: false };
-
-    if (tipo) {
-      where.tipo_movimiento = { naturaleza: tipo === 'ingreso' ? 'I' : 'E' };
-    }
-    if (id_tipo_movimiento) {
-      where.id_tipo_movimiento = parseInt(id_tipo_movimiento);
-    }
-    if (fecha_desde || fecha_hasta) {
-      where.fecha_movimiento = {};
-      if (fecha_desde) where.fecha_movimiento.gte = new Date(fecha_desde);
-      if (fecha_hasta) where.fecha_movimiento.lte = new Date(fecha_hasta);
-    }
-    if (busqueda && busqueda.trim()) {
-      where.detalle = { contains: busqueda.trim(), mode: 'insensitive' };
-    }
+    const where = buildWhereBase(filtros);
 
     return prisma.movimiento.findMany({
       where,
@@ -37,22 +42,40 @@ const servicioMovimientos = {
     });
   },
 
-  async obtenerResumen() {
-    const where = { eliminado: false };
-    const [ingresos, gastos] = await Promise.all([
-      prisma.movimiento.aggregate({ where: { ...where, tipo_movimiento: { naturaleza: 'I' } }, _sum: { monto: true }, _count: true }),
-      prisma.movimiento.aggregate({ where: { ...where, tipo_movimiento: { naturaleza: 'E' } }, _sum: { monto: true }, _count: true }),
+  async obtenerResumen(filtros = {}) {
+    const { fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
+    const whereBase = { estado: 'activo' };
+
+    if (fecha_desde || fecha_hasta) {
+      whereBase.fecha_movimiento = {};
+      if (fecha_desde) whereBase.fecha_movimiento.gte = new Date(fecha_desde);
+      if (fecha_hasta) whereBase.fecha_movimiento.lte = new Date(fecha_hasta);
+    }
+    if (busqueda && busqueda.trim()) {
+      whereBase.detalle = { contains: busqueda.trim(), mode: 'insensitive' };
+    }
+    if (id_tipo_movimiento) {
+      whereBase.id_tipo_movimiento = parseInt(id_tipo_movimiento);
+    }
+
+    const [ingresos, egresos] = await Promise.all([
+      prisma.movimiento.aggregate({
+        where: { ...whereBase, tipo_movimiento: { naturaleza: 'ingreso' } },
+        _sum: { monto: true },
+      }),
+      prisma.movimiento.aggregate({
+        where: { ...whereBase, tipo_movimiento: { naturaleza: 'egreso' } },
+        _sum: { monto: true },
+      }),
     ]);
 
     const totalIngresos = Number(ingresos._sum.monto || 0);
-    const totalGastos = Number(gastos._sum.monto || 0);
+    const totalEgresos = Number(egresos._sum.monto || 0);
 
     return {
       total_ingresos: totalIngresos,
-      total_gastos: totalGastos,
-      saldo: totalIngresos - totalGastos,
-      cantidad_ingresos: ingresos._count,
-      cantidad_gastos: gastos._count,
+      total_egresos: totalEgresos,
+      saldo: totalIngresos - totalEgresos,
     };
   },
 
@@ -65,7 +88,7 @@ const servicioMovimientos = {
         usuario: { select: { nombre_usuario: true } },
       },
     });
-    if (!mov || mov.eliminado) throw new Error('Movimiento no encontrado');
+    if (!mov || mov.estado !== 'activo') throw new Error('Movimiento no encontrado');
     return mov;
   },
 
@@ -107,13 +130,8 @@ const servicioMovimientos = {
 
   async actualizarMovimiento(id, datos) {
     const existente = await prisma.movimiento.findUnique({ where: { id_movimiento: parseInt(id) } });
-    if (!existente || existente.eliminado) throw new Error('Movimiento no encontrado');
-
-    const tieneRegistros = await prisma.registroAporte.count({ where: { id_movimiento: parseInt(id) } });
-    const tieneDeudas = await prisma.deuda.count({ where: { id_movimiento: parseInt(id) } });
-    if (tieneRegistros > 0 || tieneDeudas > 0) {
-      throw new Error('No se puede editar un movimiento que tiene registros asociados');
-    }
+    if (!existente || existente.estado !== 'activo') throw new Error('Movimiento no encontrado');
+    if (existente.consolidado) throw new Error('No se puede editar un movimiento consolidado');
 
     const { id_tipo_movimiento, monto, detalle, fecha_movimiento } = datos;
     const data = {};
@@ -131,17 +149,12 @@ const servicioMovimientos = {
 
   async eliminarMovimiento(id) {
     const existente = await prisma.movimiento.findUnique({ where: { id_movimiento: parseInt(id) } });
-    if (!existente || existente.eliminado) throw new Error('Movimiento no encontrado');
-
-    const tieneRegistros = await prisma.registroAporte.count({ where: { id_movimiento: parseInt(id) } });
-    const tieneDeudas = await prisma.deuda.count({ where: { id_movimiento: parseInt(id) } });
-    if (tieneRegistros > 0 || tieneDeudas > 0) {
-      throw new Error('No se puede eliminar un movimiento que tiene registros asociados');
-    }
+    if (!existente || existente.estado !== 'activo') throw new Error('Movimiento no encontrado');
+    if (existente.consolidado) throw new Error('No se puede eliminar un movimiento consolidado');
 
     return prisma.movimiento.update({
       where: { id_movimiento: parseInt(id) },
-      data: { eliminado: true },
+      data: { estado: 'anulado' },
     });
   },
 };
