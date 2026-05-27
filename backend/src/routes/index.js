@@ -50,6 +50,13 @@ import rutasDeudas from './rutasDeudas.js';
 router.use('/deudas', rutasDeudas);
 
 // =============================================================================
+// Módulo de Multas (Sprint 9)
+// =============================================================================
+import rutasMultas from './rutasMultas.js';
+
+router.use('/multas', rutasMultas);
+
+// =============================================================================
 // Módulo de Movimientos (Sprint 6)
 // =============================================================================
 import rutasMovimientos from './rutasMovimientos.js';

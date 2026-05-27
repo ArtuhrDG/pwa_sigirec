@@ -37,6 +37,15 @@ const GRUPOS = [
     ],
   },
   {
+    id: 'gestion-multas',
+    label: 'Gestión de Multas',
+    roles: ['directivo', 'administrador'],
+    modulos: [
+      { id: 'multas', label: 'Multas', path: '/multas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal', 'secretario'] },
+      { id: 'consolidar-multas', label: 'Consolidar Multas', path: '/consolidar-multas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
+    ],
+  },
+  {
     id: 'ingresos-gastos',
     label: 'Ingresos y Gastos',
     roles: ['directivo', 'administrador'],
