@@ -442,21 +442,12 @@ async listarMotivos() {
     });
 
     return prisma.$transaction(async (tx) => {
-      // Buscar o crear el tipo de movimiento correcto (naturaleza 'I' = Ingreso)
       let tipoMovimiento = await tx.tipoMovimiento.findFirst({
-        where: { nombre_tipo_movimiento: `Recaudación de ${nombreTipoAporte}` },
+        where: { nombre_tipo_movimiento: 'Aportes económicos' },
       });
       if (!tipoMovimiento) {
-        tipoMovimiento = await tx.tipoMovimiento.findFirst({
-          where: { nombre_tipo_movimiento: 'Aportes comunitarios' },
-        });
-      }
-      if (!tipoMovimiento) {
         tipoMovimiento = await tx.tipoMovimiento.create({
-          data: {
-            nombre_tipo_movimiento: `Recaudación de ${nombreTipoAporte}`,
-            naturaleza: 'I',
-          },
+          data: { nombre_tipo_movimiento: 'Aportes económicos', naturaleza: 'ingreso' },
         });
       }
 
@@ -467,6 +458,7 @@ async listarMotivos() {
           detalle: observaciones || `Consolidación de ${pendientes.length} aportes de ${nombreTipoAporte}`,
           fecha_movimiento: new Date(),
           origen: 'online',
+          consolidado: true,
           registrado_por: usuarioId,
           ...(periodo && { id_periodo_gestion: periodo.id_periodo_gestion }),
         },
@@ -474,7 +466,7 @@ async listarMotivos() {
 
       await tx.registroAporte.updateMany({
         where: { id_registro_aporte: { in: pendientes.map((r) => r.id_registro_aporte) } },
-        data: { id_movimiento: movimiento.id_movimiento, notificado: true },
+        data: { consolidado: true, notificado: true },
       });
 
       return {

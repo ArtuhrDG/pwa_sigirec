@@ -19,6 +19,7 @@ import PaginaConsolidarDeudas from './pages/PaginaConsolidarDeudas'
 import PaginaMultas from './pages/PaginaMultas'
 import PaginaConsolidarMultas from './pages/PaginaConsolidarMultas'
 import PaginaMovimientos from './pages/PaginaMovimientos'
+import PaginaConsolidacion from './pages/PaginaConsolidacion'
 import PaginaDashboard from './pages/PaginaDashboard'
 import PaginaDirectiva from './pages/PaginaDirectiva'
 import PaginaMisCuentas from './pages/PaginaMisCuentas'
@@ -69,6 +70,7 @@ function App() {
         <Route path="multas" element={<ErrorBoundary><PaginaMultas /></ErrorBoundary>} />
         <Route path="consolidar-multas" element={<PaginaConsolidarMultas />} />
         <Route path="movimientos" element={<PaginaMovimientos />} />
+        <Route path="consolidacion" element={<ErrorBoundary><PaginaConsolidacion /></ErrorBoundary>} />
         <Route path="directiva" element={<PaginaDirectiva />} />
         <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
         <Route path="notificaciones" element={<PaginaNotificaciones />} />

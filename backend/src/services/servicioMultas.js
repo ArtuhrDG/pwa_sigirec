@@ -232,16 +232,11 @@ const servicioMultas = {
 
     return prisma.$transaction(async (tx) => {
       let tipoMovimiento = await tx.tipoMovimiento.findFirst({
-        where: { nombre_tipo_movimiento: { contains: nombreTipo, mode: 'insensitive' } },
+        where: { nombre_tipo_movimiento: 'Multas Comunitarias' },
       });
       if (!tipoMovimiento) {
-        tipoMovimiento = await tx.tipoMovimiento.findFirst({
-          where: { nombre_tipo_movimiento: { contains: 'Multas', mode: 'insensitive' } },
-        });
-      }
-      if (!tipoMovimiento) {
         tipoMovimiento = await tx.tipoMovimiento.create({
-          data: { nombre_tipo_movimiento: `Recaudación de ${nombreTipo}`, naturaleza: 'I' },
+          data: { nombre_tipo_movimiento: 'Multas Comunitarias', naturaleza: 'ingreso' },
         });
       }
 
@@ -252,9 +247,15 @@ const servicioMultas = {
           detalle: observaciones || `Consolidación de ${pendientes.length} multas pagadas - ${nombreTipo}`,
           fecha_movimiento: new Date(),
           origen: 'online',
+          consolidado: true,
           registrado_por: usuarioId,
           ...(periodo && { id_periodo_gestion: periodo.id_periodo_gestion }),
         },
+      });
+
+      await tx.t_multas.updateMany({
+        where: { id_multa: { in: pendientes.map((m) => m.id_multa) } },
+        data: { estado: 'consolidado' },
       });
 
       return {

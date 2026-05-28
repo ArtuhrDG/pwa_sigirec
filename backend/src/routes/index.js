@@ -64,6 +64,13 @@ import rutasMovimientos from './rutasMovimientos.js';
 router.use('/movimientos', rutasMovimientos);
 
 // =============================================================================
+// Módulo de Consolidación (unificado aportes + multas)
+// =============================================================================
+import rutasConsolidacion from './rutasConsolidacion.js';
+
+router.use('/consolidacion', rutasConsolidacion);
+
+// =============================================================================
 // Módulo de Directiva y Dashboard (Sprint 7)
 // =============================================================================
 import rutasDirectiva from './rutasDirectiva.js';

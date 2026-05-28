@@ -51,6 +51,7 @@ const GRUPOS = [
     roles: ['directivo', 'administrador'],
     modulos: [
       { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
+      { id: 'consolidacion', label: 'Consolidar Ingresos', path: '/consolidacion', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {
