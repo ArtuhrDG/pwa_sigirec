@@ -19,14 +19,22 @@ const servicioMisCuentas = {
       }),
     ]);
 
+    const esDinero = (r) => (r.tipo_contribucion || '').toLowerCase() === 'dinero';
     const aportesPagados = aportes.filter((a) => a.estado === 'pagado');
     const aportesPendientes = aportes.filter((a) => a.estado === 'pendiente');
     const aportesExceptuados = aportes.filter((a) => a.estado === 'exceptuado');
+    const aportesPagadosDinero = aportesPagados.filter(esDinero);
+    const aportesPagadosMaterial = aportesPagados.filter((a) => !esDinero(a));
 
     return {
       aportes: {
         cantidad: aportes.length,
-        pagados: { cantidad: aportesPagados.length, total: aportesPagados.reduce((s, a) => s + Number(a.monto || 0), 0) },
+        pagados: {
+          cantidad: aportesPagados.length,
+          dinero: aportesPagadosDinero.length,
+          total_dinero: aportesPagadosDinero.reduce((s, a) => s + Number(a.monto || 0), 0),
+          material: aportesPagadosMaterial.length,
+        },
         pendientes: { cantidad: aportesPendientes.length, total: aportesPendientes.reduce((s, a) => s + Number(a.monto || 0), 0) },
         exceptuados: { cantidad: aportesExceptuados.length, total: aportesExceptuados.reduce((s, a) => s + Number(a.monto || 0), 0) },
       },

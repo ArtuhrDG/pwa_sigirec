@@ -110,7 +110,10 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
                       const esDinero = (c.tipo_contribucion || '').toLowerCase() === 'dinero';
                       return (
                         <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 text-gray-800">{c.nombre}</td>
+                          <td className="px-3 py-2 text-gray-800">
+                            {c.nombre}
+                            {!esDinero && <div className="text-xs text-gray-400 mt-0.5">{c.detalle || 'Material'}</div>}
+                          </td>
                           <td className="px-3 py-2 text-gray-500">{c.sector}</td>
                           <td className="px-3 py-2 text-center"><BadgeTipo valor={c.tipo_contribucion} /></td>
                           <td className={`px-3 py-2 text-right font-medium ${esDinero ? 'text-gray-900' : 'text-gray-400'}`}>

@@ -132,6 +132,8 @@ const servicioConsolidacion = {
         sector: sectorNombre,
         monto: Number(r.monto || 0),
         tipo_contribucion: r.tipo_contribucion || 'dinero',
+        detalle: r.detalle,
+        metodo_pago: r.metodo_pago,
         estado: r.estado,
       });
     }

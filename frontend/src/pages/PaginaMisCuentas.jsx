@@ -19,7 +19,8 @@ const generarComprobantePDF = (item, tipo, usuarioNombre) => {
   const anchoLogo = 38;
   const altoLogo = 11;
 
-  // Encabezado — logos dibujados
+  const esDinero = tipo === 'multa' || (item.tipo_contribucion || '').toLowerCase() === 'dinero';
+
   drawLogo(doc, margen, 12, anchoLogo, altoLogo, 'SIGIREC', [30, 64, 175]);
   drawLogo(doc, pgW - margen - anchoLogo, 12, anchoLogo, altoLogo, 'COMUNIDAD', [5, 150, 105]);
 
@@ -32,21 +33,19 @@ const generarComprobantePDF = (item, tipo, usuarioNombre) => {
   doc.text('Parroquia San Luis, Riobamba', pgW / 2, 27, { align: 'center' });
   doc.text('Vía Riobamba - Macas', pgW / 2, 33, { align: 'center' });
 
-  // Línea separadora
   doc.setDrawColor(200);
   doc.line(margen, 40, pgW - margen, 40);
 
-  // Título
+  const titulo = esDinero ? 'COMPROBANTE DE PAGO' : 'COMPROBANTE DE APORTE';
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  doc.text('COMPROBANTE DE PAGO', pgW / 2, 52, { align: 'center' });
+  doc.text(titulo, pgW / 2, 52, { align: 'center' });
 
-  // Tipo
+  const subtitulo = tipo === 'multa' ? 'Multa Comunitaria' : esDinero ? 'Aporte Económico' : 'Aporte Material / Voluntario';
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
-  doc.text(tipo === 'aporte' ? 'Aporte Económico' : 'Multa Comunitaria', pgW / 2, 60, { align: 'center' });
+  doc.text(subtitulo, pgW / 2, 60, { align: 'center' });
 
-  // Cuadro de detalles
   const yStart = 70;
   const col1 = margen + 5;
   const col2 = margen + 65;
@@ -67,30 +66,37 @@ const generarComprobantePDF = (item, tipo, usuarioNombre) => {
   };
 
   fila('Motivo:', item.motivo || item.tipo_multa || '-');
-  fila('Monto:', `$${Number(item.monto || 0).toFixed(2)}`);
-  if (tipo === 'aporte') {
-    fila('Tipo:', item.tipo_aporte || '-');
+  if (esDinero) {
+    fila('Monto:', `$${Number(item.monto || 0).toFixed(2)}`);
+  } else {
+    fila('Tipo:', 'Material / Voluntario');
+    if (item.detalle) fila('Entregó:', item.detalle);
+    fila('Método de pago:', item.metodo_pago || '-');
+  }
+  if (tipo === 'aporte' && esDinero) {
+    fila('Tipo:', 'Económico');
     fila('Método de pago:', item.metodo_pago || '-');
   }
   fila('Fecha de registro:', item.fecha_registro ? new Date(item.fecha_registro).toLocaleDateString() : (item.fecha_multa ? new Date(item.fecha_multa).toLocaleDateString() : '-'));
   fila('Registrado por:', item.registrado_por || 'Sistema');
 
-  // Línea
   y += 3;
   doc.setDrawColor(200);
   doc.line(margen, y, pgW - margen, y);
 
-  // Mensaje de confirmación
   y += 8;
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(22, 163, 74);
-  doc.text('✓ Pago confirmado', pgW / 2, y, { align: 'center' });
+  const mensaje = esDinero ? '✓ Pago confirmado' : '✓ Aporte registrado';
+  doc.text(mensaje, pgW / 2, y, { align: 'center' });
   doc.setFontSize(8);
   doc.setTextColor(100);
-  doc.text('Este comprobante certifica que el pago ha sido registrado exitosamente en el sistema SIGIREC.', pgW / 2, y + 6, { align: 'center' });
+  const detalleMsg = esDinero
+    ? 'Este comprobante certifica que el pago ha sido registrado exitosamente en el sistema SIGIREC.'
+    : 'Este comprobante certifica que el aporte ha sido registrado exitosamente en el sistema SIGIREC.';
+  doc.text(detalleMsg, pgW / 2, y + 6, { align: 'center' });
 
-  // Pie de página
   doc.setTextColor(150);
   doc.setFontSize(8);
   doc.setFont('helvetica', 'italic');
@@ -147,7 +153,9 @@ export default function PaginaMisCuentas() {
     const m = resumen.multas;
     return {
       aportes_pagados: a?.pagados?.cantidad || 0,
-      aportes_total: a?.pagados?.total || 0,
+      aportes_total_dinero: a?.pagados?.total_dinero || 0,
+      aportes_dinero_cant: a?.pagados?.dinero || 0,
+      aportes_material_cant: a?.pagados?.material || 0,
       aportes_pendientes: a?.pendientes?.cantidad || 0,
       multas_pendientes: m?.pendientes || 0,
       multas_completadas: m?.completadas || 0,
@@ -171,8 +179,11 @@ export default function PaginaMisCuentas() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
             <p className="text-green-100 text-sm font-medium mb-1">Aportes Pagados</p>
-            <p className="text-xl font-bold">{formatearMoneda(stats.aportes_total)}</p>
-            <p className="text-xs text-green-100">{stats.aportes_pagados} aportes</p>
+            <p className="text-xl font-bold">{formatearMoneda(stats.aportes_total_dinero)}</p>
+            <p className="text-xs text-green-100">
+              {stats.aportes_pagados} aportes
+              {stats.aportes_material_cant > 0 && <span> ({stats.aportes_dinero_cant} eco. + {stats.aportes_material_cant} mat.)</span>}
+            </p>
           </div>
           <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-md p-4 text-white">
             <p className="text-orange-100 text-sm font-medium mb-1">Aportes Pendientes</p>
@@ -209,7 +220,13 @@ export default function PaginaMisCuentas() {
                 <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="bg-green-50 rounded-lg p-4 border border-green-200">
                     <h4 className="font-semibold text-green-800 mb-2">Aportes</h4>
-                    <p className="text-sm text-green-700">Pagados: <strong>{stats.aportes_pagados}</strong> — ${Number(stats.aportes_total || 0).toFixed(2)}</p>
+                    <p className="text-sm text-green-700">
+                      Pagados: <strong>{stats.aportes_pagados}</strong>
+                      {stats.aportes_material_cant > 0
+                        ? ` — $${Number(stats.aportes_total_dinero).toFixed(2)} (${stats.aportes_dinero_cant} eco. + ${stats.aportes_material_cant} mat.)`
+                        : ` — $${Number(stats.aportes_total_dinero).toFixed(2)}`
+                      }
+                    </p>
                     <p className="text-sm text-green-700">Pendientes: <strong>{stats.aportes_pendientes}</strong></p>
                   </div>
                   <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
@@ -245,7 +262,7 @@ export default function PaginaMisCuentas() {
                       <tr>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Motivo</th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
-                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto / Detalle</th>
                         <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
                         <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Comprobante</th>
                       </tr>
@@ -254,8 +271,13 @@ export default function PaginaMisCuentas() {
                       {aportes.map((ap) => (
                         <tr key={ap.id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 text-sm">{ap.motivo}</td>
-                          <td className="px-6 py-4 text-sm">{ap.tipo_aporte}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600 text-right">{formatearMoneda(ap.monto)}</td>
+                          <td className="px-6 py-4 text-sm">
+                            {(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? 'Económico' : 'Material'}
+                            {!((ap.tipo_contribucion || '').toLowerCase() === 'dinero') && ap.detalle && <div className="text-xs text-gray-400">{ap.detalle}</div>}
+                          </td>
+                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? 'text-green-600' : 'text-gray-500'}`}>
+                            {(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? formatearMoneda(ap.monto) : (ap.detalle || formatearMoneda(ap.monto))}
+                          </td>
                           <td className="px-6 py-4 text-center">
                             <span className={`text-xs px-2 py-1 rounded-full font-medium ${
                               ap.estado === 'pagado' ? 'bg-green-100 text-green-800' :
