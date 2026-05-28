@@ -7,6 +7,7 @@ export const crearMotivo = (datos) => api.post('/aportes/motivos', datos).then(r
 export const actualizarMotivo = (id, datos) => api.put(`/aportes/motivos/${id}`, datos).then(r => r.data);
 export const eliminarMotivo = (id) => api.delete(`/aportes/motivos/${id}`).then(r => r.data);
 
+export const listarPorComunero = (idSector) => api.get('/aportes/por-comunero', { params: { id_sector: idSector } }).then(r => r.data);
 export const listarPendientes = (idSector) => api.get('/aportes/pendientes', { params: { id_sector: idSector } }).then(r => r.data);
 export const registrarPagoAporte = (datos) => api.post('/aportes/pagar', datos).then(r => r.data);
 export const exceptuarRegistro = (idRegistro, detalle) => api.post(`/aportes/exceptuar/${idRegistro}`, { detalle }).then(r => r.data);

@@ -58,6 +58,17 @@ const controladorAportes = {
     }
   },
 
+  async listarPorComunero(req, res) {
+    try {
+      const idSector = req.query.id_sector || req.usuario?.id_sector;
+      if (!idSector) return res.status(400).json({ ok: false, mensaje: 'Sector requerido' });
+      const datos = await servicioAportes.listarPorComunero(idSector);
+      res.json({ ok: true, datos });
+    } catch (error) {
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener datos por comunero' });
+    }
+  },
+
   async listarPendientes(req, res) {
     try {
       const idSector = req.query.id_sector || req.usuario?.id_sector;

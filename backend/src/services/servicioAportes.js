@@ -379,6 +379,90 @@ async listarMotivos() {
     });
   },
 
+  async listarPorComunero(idSector) {
+    const [comuneros, motivos] = await Promise.all([
+      prisma.comunero.findMany({
+        where: { estado: 'activo', id_sector: parseInt(idSector) },
+        include: { sector: true },
+        orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
+      }),
+      prisma.motivoAporte.findMany({
+        where: { estado: 'activo' },
+        include: {
+          tipo_aporte: true,
+          registros_aporte: {
+            include: {
+              comunero: { select: { nombres: true, apellidos: true, cedula: true, cantidad_medidores: true } },
+            },
+          },
+        },
+        orderBy: { fecha_creacion: 'desc' },
+      }),
+    ]);
+
+    return comuneros.map((comunero) => {
+      const registros = [];
+      for (const motivo of motivos) {
+        const registro = motivo.registros_aporte.find((r) => r.id_comunero === comunero.id_comunero);
+        if (registro) {
+          registros.push({
+            id_registro_aporte: registro.id_registro_aporte,
+            id_motivo_aporte: motivo.id_motivo_aporte,
+            motivo_descripcion: motivo.descripcion,
+            tipo_aporte: motivo.tipo_aporte?.nombre_tipo_aporte,
+            monto_base: motivo.monto_base ? Number(motivo.monto_base) : null,
+            aplica_por_medidor: motivo.aplica_por_medidor,
+            es_voluntario: motivo.es_voluntario,
+            estado: registro.estado,
+            monto: registro.monto ? Number(registro.monto) : null,
+            tipo_contribucion: registro.tipo_contribucion,
+            metodo_pago: registro.metodo_pago,
+            detalle: registro.detalle,
+            fecha_registro: registro.fecha_registro,
+          });
+        } else {
+          registros.push({
+            id_registro_aporte: null,
+            id_motivo_aporte: motivo.id_motivo_aporte,
+            motivo_descripcion: motivo.descripcion,
+            tipo_aporte: motivo.tipo_aporte?.nombre_tipo_aporte,
+            monto_base: motivo.monto_base ? Number(motivo.monto_base) : null,
+            aplica_por_medidor: motivo.aplica_por_medidor,
+            es_voluntario: motivo.es_voluntario,
+            estado: 'pendiente',
+            monto: null,
+            tipo_contribucion: null,
+            metodo_pago: null,
+            detalle: null,
+            fecha_registro: null,
+          });
+        }
+      }
+
+      const pagados = registros.filter((r) => r.estado === 'pagado');
+      const pendientes = registros.filter((r) => r.estado === 'pendiente');
+      const exceptuados = registros.filter((r) => r.estado === 'exceptuado');
+
+      return {
+        comunero: {
+          id_comunero: comunero.id_comunero,
+          nombres: comunero.nombres,
+          apellidos: comunero.apellidos,
+          cedula: comunero.cedula,
+          cantidad_medidores: comunero.cantidad_medidores || 1,
+          sector: comunero.sector?.nombre_sector,
+        },
+        resumen: {
+          pendientes: pendientes.length,
+          pagados: pagados.length,
+          exceptuados: exceptuados.length,
+          total_pagado: pagados.reduce((s, r) => s + Number(r.monto || 0), 0),
+        },
+        registros,
+      };
+    });
+  },
+
   // Editar/eliminar registro antes de pagar
   async editarRegistro(idRegistro, datos) {
     const registro = await prisma.registroAporte.findUnique({

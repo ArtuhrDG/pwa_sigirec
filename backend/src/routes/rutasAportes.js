@@ -19,6 +19,7 @@ router.put('/motivos/:id', verificarRol('administrador', 'directivo'), verificar
 router.delete('/motivos/:id', verificarRol('administrador', 'directivo'), verificarCargo('presidente'), controladorAportes.eliminarMotivo);
 
 // Cobro de aportes (Vocal)
+router.get('/por-comunero', verificarRol('administrador', 'directivo'), verificarCargo('presidente', 'vocal'), controladorAportes.listarPorComunero);
 router.get('/pendientes', verificarRol('administrador', 'directivo'), verificarCargo('presidente', 'vocal'), controladorAportes.listarPendientes);
 router.post('/pagar', verificarRol('administrador', 'directivo'), verificarCargo('vocal'), controladorAportes.registrarPago);
 router.post('/exceptuar/:id', verificarRol('administrador', 'directivo'), verificarCargo('vocal'), controladorAportes.exceptuarRegistro);

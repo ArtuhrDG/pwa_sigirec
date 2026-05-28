@@ -24,6 +24,7 @@ const GRUPOS = [
     modulos: [
       { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
       { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
+      { id: 'cobro-aportes-comunero', label: 'Aportes por Comunero', path: '/cobro-aportes/comunero', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
     ],
   },
   {
