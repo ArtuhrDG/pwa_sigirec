@@ -3,10 +3,11 @@ import servicioConsolidacion from '../services/servicioConsolidacion.js';
 const controladorConsolidacion = {
   async listarPendientes(req, res) {
     try {
-      const datos = await servicioConsolidacion.listarPendientes();
+      const estado = req.query.estado || 'pendientes';
+      const datos = await servicioConsolidacion.listarPendientes(estado);
       res.json({ ok: true, datos });
     } catch (err) {
-      console.error('Error listar pendientes consolidación:', err);
+      console.error('Error listar consolidación:', err);
       res.status(500).json({ ok: false, mensaje: err.message });
     }
   },
@@ -28,15 +29,6 @@ const controladorConsolidacion = {
       res.json({ ok: true, ...resultado });
     } catch (err) {
       res.status(400).json({ ok: false, mensaje: err.message });
-    }
-  },
-
-  async listarHistorial(req, res) {
-    try {
-      const datos = await servicioConsolidacion.listarHistorial();
-      res.json({ ok: true, datos });
-    } catch (err) {
-      res.status(500).json({ ok: false, mensaje: err.message });
     }
   },
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { listarPendientesConsolidacion, consolidarMultas, consolidarAportes, listarHistorialConsolidacion } from '../services/servicioConsolidacion';
+import { listarPendientesConsolidacion, consolidarMultas, consolidarAportes } from '../services/servicioConsolidacion';
 import { IconoCerrar } from '../utils/iconos';
 
 function ChevronDown() {
@@ -18,12 +18,21 @@ function ChevronUp() {
   );
 }
 
-function GrupoCard({ grupo, onConsolidar }) {
+function BadgeTipo({ valor }) {
+  const esDinero = (valor || '').toLowerCase() === 'dinero';
+  return (
+    <span className={`ml-1 px-1.5 py-0.5 rounded text-xs ${esDinero ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+      {esDinero ? '$' : 'material'}
+    </span>
+  );
+}
+
+function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
   const [expandido, setExpandido] = useState(false);
   const esMulta = grupo.tipo === 'multa';
 
   return (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200">
+    <div className={`bg-white rounded-lg shadow-md overflow-hidden border ${mostrarConsolidar ? 'border-gray-200' : 'border-green-200'}`}>
       <div className="p-5">
         <div className="flex items-start justify-between gap-4">
           <button onClick={() => setExpandido(!expandido)} className="flex-1 text-left">
@@ -41,9 +50,13 @@ function GrupoCard({ grupo, onConsolidar }) {
             </div>
           </button>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <button onClick={() => onConsolidar(grupo)} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
-              Consolidar
-            </button>
+            {mostrarConsolidar ? (
+              <button onClick={() => onConsolidar(grupo)} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+                Consolidar
+              </button>
+            ) : (
+              <span className="px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-lg">Consolidado</span>
+            )}
             <button onClick={() => setExpandido(!expandido)} className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
               {expandido ? <ChevronUp /> : <ChevronDown />}
             </button>
@@ -88,17 +101,24 @@ function GrupoCard({ grupo, onConsolidar }) {
                     <tr>
                       <th className="px-3 py-2 text-left">Comunero</th>
                       <th className="px-3 py-2 text-left">Sector</th>
+                      <th className="px-3 py-2 text-center">Tipo</th>
                       <th className="px-3 py-2 text-right">Monto</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {grupo.comuneros.map((c, i) => (
-                      <tr key={i} className="hover:bg-gray-50">
-                        <td className="px-3 py-2 text-gray-800">{c.nombre}</td>
-                        <td className="px-3 py-2 text-gray-500">{c.sector}</td>
-                        <td className="px-3 py-2 text-right font-medium text-gray-900">${c.monto.toFixed(2)}</td>
-                      </tr>
-                    ))}
+                    {grupo.comuneros.map((c, i) => {
+                      const esDinero = (c.tipo_contribucion || '').toLowerCase() === 'dinero';
+                      return (
+                        <tr key={i} className="hover:bg-gray-50">
+                          <td className="px-3 py-2 text-gray-800">{c.nombre}</td>
+                          <td className="px-3 py-2 text-gray-500">{c.sector}</td>
+                          <td className="px-3 py-2 text-center"><BadgeTipo valor={c.tipo_contribucion} /></td>
+                          <td className={`px-3 py-2 text-right font-medium ${esDinero ? 'text-gray-900' : 'text-gray-400'}`}>
+                            {esDinero ? `$${c.monto.toFixed(2)}` : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -113,46 +133,29 @@ function GrupoCard({ grupo, onConsolidar }) {
 export default function PaginaConsolidacion() {
   const [multas, setMultas] = useState([]);
   const [aportes, setAportes] = useState([]);
-  const [historial, setHistorial] = useState([]);
-  const [vista, setVista] = useState('pendientes');
+  const [filtroEstado, setFiltroEstado] = useState('pendientes');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [modalConfirm, setModalConfirm] = useState(null);
 
-  const cargarPendientes = useCallback(async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
-      const res = await listarPendientesConsolidacion();
+      const res = await listarPendientesConsolidacion(filtroEstado);
       if (res?.datos) {
         setMultas(res.datos.multas || []);
         setAportes(res.datos.aportes || []);
       }
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
+      setError(err.response?.data?.mensaje || 'Error al cargar datos');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filtroEstado]);
 
-  const cargarHistorial = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const res = await listarHistorialConsolidacion();
-      setHistorial(res?.datos || []);
-    } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar historial');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (vista === 'pendientes') cargarPendientes();
-    else cargarHistorial();
-  }, [vista, cargarPendientes, cargarHistorial]);
+  useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
   const handleConsolidar = async () => {
     if (!modalConfirm) return;
@@ -164,7 +167,7 @@ export default function PaginaConsolidacion() {
         : await consolidarAportes(modalConfirm.id_grupo, modalConfirm.anio);
       setSuccess(res.mensaje || 'Consolidación exitosa');
       setModalConfirm(null);
-      cargarPendientes();
+      cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       setError(err.response?.data?.mensaje || 'Error al consolidar');
@@ -172,6 +175,8 @@ export default function PaginaConsolidacion() {
       setLoading(false);
     }
   };
+
+  const mostrarConsolidar = filtroEstado === 'pendientes';
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -184,78 +189,54 @@ export default function PaginaConsolidacion() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       <div className="flex gap-2 mb-6">
-        <button onClick={() => setVista('pendientes')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vista === 'pendientes' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-          Pendientes de Consolidar
+        <button onClick={() => setFiltroEstado('pendientes')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'pendientes' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+          Pendientes
         </button>
-        <button onClick={() => setVista('historial')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${vista === 'historial' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-          Historial
+        <button onClick={() => setFiltroEstado('consolidados')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'consolidados' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+          Consolidados
         </button>
       </div>
 
-      {vista === 'pendientes' && (
-        loading && multas.length === 0 && aportes.length === 0 ? (
-          <div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
-        ) : (
-          <div className="space-y-8">
-            {multas.length > 0 && (
-              <section>
-                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-orange-500 inline-block" />
-                  Multas pendientes ({multas.length})
-                </h2>
-                <div className="space-y-3">
-                  {multas.map((g, i) => (
-                    <GrupoCard key={`m-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {aportes.length > 0 && (
-              <section>
-                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-blue-500 inline-block" />
-                  Aportes pendientes ({aportes.length})
-                </h2>
-                <div className="space-y-3">
-                  {aportes.map((g, i) => (
-                    <GrupoCard key={`a-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {multas.length === 0 && aportes.length === 0 && !loading && (
-              <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                <p className="text-gray-600">No hay pagos pendientes de consolidar</p>
+      {loading && multas.length === 0 && aportes.length === 0 ? (
+        <div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
+      ) : (
+        <div className="space-y-8">
+          {multas.length > 0 && (
+            <section>
+              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-orange-500 inline-block" />
+                Multas ({multas.length})
+              </h2>
+              <div className="space-y-3">
+                {multas.map((g, i) => (
+                  <GrupoCard key={`m-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} />
+                ))}
               </div>
-            )}
-          </div>
-        )
-      )}
+            </section>
+          )}
 
-      {vista === 'historial' && (
-        loading && historial.length === 0 ? (
-          <div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
-        ) : historial.length === 0 ? (
-          <div className="bg-white rounded-lg shadow-md p-12 text-center"><p className="text-gray-600">No hay consolidaciones registradas</p></div>
-        ) : (
-          <div className="space-y-3">
-            {historial.map((h, i) => (
-              <div key={i} className="bg-white rounded-lg shadow-md p-5 border border-gray-200">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="text-xs text-gray-500">{new Date(h.fecha).toLocaleDateString()}</p>
-                    <h3 className="text-lg font-bold text-gray-800">${h.monto_total.toFixed(2)}</h3>
-                    <p className="text-sm text-gray-600">{h.detalle}</p>
-                    <p className="text-xs text-gray-400 mt-1">{h.tipo}</p>
-                  </div>
-                  <span className="text-xs text-gray-500">{h.consolidado_por}</span>
-                </div>
+          {aportes.length > 0 && (
+            <section>
+              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-blue-500 inline-block" />
+                Aportes ({aportes.length})
+              </h2>
+              <div className="space-y-3">
+                {aportes.map((g, i) => (
+                  <GrupoCard key={`a-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} />
+                ))}
               </div>
-            ))}
-          </div>
-        )
+            </section>
+          )}
+
+          {multas.length === 0 && aportes.length === 0 && !loading && (
+            <div className="bg-white rounded-lg shadow-md p-12 text-center">
+              <p className="text-gray-600">
+                {filtroEstado === 'pendientes' ? 'No hay pagos pendientes de consolidar' : 'No hay consolidaciones registradas'}
+              </p>
+            </div>
+          )}
+        </div>
       )}
 
       {modalConfirm && (

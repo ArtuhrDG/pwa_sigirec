@@ -2,20 +2,32 @@ import prisma from '../utils/prisma.js';
 
 const servicioConsolidacion = {
 
-  async listarPendientes() {
+  async listarPendientes(estado = 'pendientes') {
+    const esPendiente = estado !== 'consolidados';
     const [multas, aportes] = await Promise.all([
-      this._listarPendientesMultas(),
-      this._listarPendientesAportes(),
+      this._listarMultas(esPendiente),
+      this._listarAportes(esPendiente),
     ]);
     return { multas, aportes };
   },
 
-  async _listarPendientesMultas() {
+  _esDinero(r) {
+    return (r.tipo_contribucion || '').toLowerCase() === 'dinero';
+  },
+
+  _monto(r) {
+    return this._esDinero(r) ? Number(r.monto || 0) : 0;
+  },
+
+  async _listarMultas(esPendiente) {
+    const where = esPendiente ? { estado: 'pagado' } : { estado: 'consolidado' };
     const registros = await prisma.t_multas.findMany({
-      where: { estado: 'pagado' },
+      where,
       include: {
         t_tipos_multa: true,
-        t_comuneros: { select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } } },
+        t_comuneros: {
+          select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } },
+        },
       },
     });
 
@@ -48,6 +60,7 @@ const servicioConsolidacion = {
         nombre: `${r.t_comuneros?.nombres || ''} ${r.t_comuneros?.apellidos || ''}`.trim(),
         sector: sectorNombre,
         monto: Number(r.monto),
+        tipo_contribucion: 'dinero',
         estado: r.estado,
       });
     }
@@ -59,30 +72,33 @@ const servicioConsolidacion = {
     }));
   },
 
-  async _listarPendientesAportes() {
+  async _listarAportes(esPendiente) {
+    const whereBase = esPendiente
+      ? { estado: 'pagado', consolidado: false }
+      : { consolidado: true };
+
     const registros = await prisma.registroAporte.findMany({
-      where: {
-        estado: 'pagado',
-        tipo_contribucion: 'dinero',
-        consolidado: false,
-      },
+      where: whereBase,
       include: {
         motivo_aporte: { select: { id_motivo_aporte: true, descripcion: true } },
-        comunero: { select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } } },
+        comunero: {
+          select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } },
+        },
       },
     });
 
-    const exceptuados = await prisma.registroAporte.findMany({
-      where: {
-        estado: 'exceptuado',
-        tipo_contribucion: 'dinero',
-        consolidado: false,
-      },
-      include: {
-        motivo_aporte: { select: { id_motivo_aporte: true, descripcion: true } },
-        comunero: { select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } } },
-      },
-    });
+    let exceptuados = [];
+    if (esPendiente) {
+      exceptuados = await prisma.registroAporte.findMany({
+        where: { estado: 'exceptuado', consolidado: false },
+        include: {
+          motivo_aporte: { select: { id_motivo_aporte: true, descripcion: true } },
+          comunero: {
+            select: { nombres: true, apellidos: true, id_comunero: true, sector: { select: { nombre_sector: true } } },
+          },
+        },
+      });
+    }
 
     const clave = (r) => `${r.id_motivo_aporte}_${r.fecha_registro?.getFullYear() || new Date().getFullYear()}`;
     const grupos = {};
@@ -104,16 +120,18 @@ const servicioConsolidacion = {
       }
       const g = grupos[k];
       g.cantidad++;
-      g.total += Number(r.monto);
+      const montoValor = this._monto(r);
+      g.total += montoValor;
       const sectorNombre = r.comunero?.sector?.nombre_sector || 'Sin sector';
       if (!g.sectores[sectorNombre]) g.sectores[sectorNombre] = { nombre: sectorNombre, cantidad: 0, total: 0 };
       g.sectores[sectorNombre].cantidad++;
-      g.sectores[sectorNombre].total += Number(r.monto);
+      g.sectores[sectorNombre].total += montoValor;
       g.comuneros.push({
         id_comunero: r.id_comunero,
         nombre: `${r.comunero?.nombres || ''} ${r.comunero?.apellidos || ''}`.trim(),
         sector: sectorNombre,
-        monto: Number(r.monto),
+        monto: Number(r.monto || 0),
+        tipo_contribucion: r.tipo_contribucion || 'dinero',
         estado: r.estado,
       });
     }
@@ -198,7 +216,6 @@ const servicioConsolidacion = {
     const pendientes = await prisma.registroAporte.findMany({
       where: {
         estado: 'pagado',
-        tipo_contribucion: 'dinero',
         consolidado: false,
         id_motivo_aporte: parseInt(idMotivoAporte),
         fecha_registro: {
@@ -211,7 +228,10 @@ const servicioConsolidacion = {
 
     if (pendientes.length === 0) throw new Error('No hay aportes pendientes de consolidar para este motivo y año');
 
-    const total = pendientes.reduce((sum, r) => sum + Number(r.monto || 0), 0);
+    const total = pendientes.reduce((sum, r) => {
+      const esDinero = (r.tipo_contribucion || '').toLowerCase() === 'dinero';
+      return sum + (esDinero ? Number(r.monto || 0) : 0);
+    }, 0);
     const descripcion = pendientes[0].motivo_aporte?.descripcion || 'Aporte';
     const detalle = `Aporte ${descripcion} ${anio}`;
 
@@ -252,27 +272,6 @@ const servicioConsolidacion = {
         movimiento_id: movimiento.id_movimiento,
       };
     });
-  },
-
-  async listarHistorial() {
-    const movimientos = await prisma.movimiento.findMany({
-      where: { consolidado: true, estado: 'activo' },
-      include: {
-        tipo_movimiento: { select: { nombre_tipo_movimiento: true } },
-        usuario: { select: { nombre_usuario: true } },
-      },
-      orderBy: { fecha_movimiento: 'desc' },
-      take: 100,
-    });
-
-    return movimientos.map((m) => ({
-      id_movimiento: m.id_movimiento,
-      detalle: m.detalle,
-      monto_total: Number(m.monto),
-      tipo: m.tipo_movimiento?.nombre_tipo_movimiento,
-      fecha: m.fecha_movimiento,
-      consolidado_por: m.usuario?.nombre_usuario || 'Sistema',
-    }));
   },
 };
 

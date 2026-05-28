@@ -11,6 +11,5 @@ router.use(auth);
 router.get('/pendientes', verificarRol('administrador', 'directivo'), verificarCargo('tesorero', 'presidente'), controladorConsolidacion.listarPendientes);
 router.post('/multas/:idTipoMulta/:anio', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorConsolidacion.consolidarMultas);
 router.post('/aportes/:idMotivoAporte/:anio', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorConsolidacion.consolidarAportes);
-router.get('/historial', verificarRol('administrador', 'directivo'), verificarCargo('tesorero', 'presidente'), controladorConsolidacion.listarHistorial);
 
 export default router;
