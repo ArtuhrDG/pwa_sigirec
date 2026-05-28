@@ -2,59 +2,97 @@ import prisma from '../utils/prisma.js';
 
 const servicioMisCuentas = {
   async obtenerResumen(idComunero) {
-    const [aportes, deudasPendientes, deudasPagadas] = await Promise.all([
+    const [aportes, multasPendientes, multasCompletadas] = await Promise.all([
       prisma.registroAporte.findMany({
-        where: { id_comunero: parseInt(idComunero), tipo_contribucion: 'pago' },
-        include: { motivo_aporte: { include: { tipo_aporte: true } } },
-        orderBy: { fecha_pago: 'desc' },
+        where: { id_comunero: parseInt(idComunero) },
+        include: {
+          motivo_aporte: { include: { tipo_aporte: true } },
+          usuario: { select: { nombre_usuario: true } },
+        },
+        orderBy: { fecha_registro: { sort: 'desc', nulls: 'last' } },
       }),
-      prisma.deuda.aggregate({
+      prisma.t_multas.count({
         where: { id_comunero: parseInt(idComunero), estado: 'pendiente' },
-        _sum: { monto_total: true },
-        _count: true,
       }),
-      prisma.deuda.aggregate({
-        where: { id_comunero: parseInt(idComunero), estado: 'pagada' },
-        _sum: { monto_total: true },
-        _count: true,
+      prisma.t_multas.count({
+        where: { id_comunero: parseInt(idComunero), estado: { in: ['pagado', 'consolidado'] } },
       }),
     ]);
+
+    const aportesPagados = aportes.filter((a) => a.estado === 'pagado');
+    const aportesPendientes = aportes.filter((a) => a.estado === 'pendiente');
+    const aportesExceptuados = aportes.filter((a) => a.estado === 'exceptuado');
 
     return {
       aportes: {
         cantidad: aportes.length,
-        total: aportes.reduce((s, a) => s + Number(a.monto || 0), 0),
-        detalles: aportes.map((a) => ({
-          id: a.id_registro_aporte,
-          fecha: a.fecha_pago,
-          motivo: a.motivo_aporte?.titulo,
-          tipo: a.motivo_aporte?.tipo_aporte?.nombre_tipo_aporte,
-          monto: Number(a.monto || 0),
-          metodo_pago: a.metodo_pago,
-        })),
+        pagados: { cantidad: aportesPagados.length, total: aportesPagados.reduce((s, a) => s + Number(a.monto || 0), 0) },
+        pendientes: { cantidad: aportesPendientes.length, total: aportesPendientes.reduce((s, a) => s + Number(a.monto || 0), 0) },
+        exceptuados: { cantidad: aportesExceptuados.length, total: aportesExceptuados.reduce((s, a) => s + Number(a.monto || 0), 0) },
       },
-      deudas: {
-        pendientes: {
-          cantidad: deudasPendientes._count || 0,
-          total: Number(deudasPendientes._sum.monto_total || 0),
-        },
-        pagadas: {
-          cantidad: deudasPagadas._count || 0,
-          total: Number(deudasPagadas._sum.monto_total || 0),
-        },
+      multas: {
+        pendientes: multasPendientes,
+        completadas: multasCompletadas,
       },
     };
   },
 
-  async listarDeudas(idComunero, estado) {
+  async listarAportes(idComunero, estado) {
     const where = { id_comunero: parseInt(idComunero) };
-    if (estado && estado !== 'todos') where.estado = estado;
+    if (estado && estado !== 'todos') {
+      if (estado === 'pendientes') where.estado = 'pendiente';
+      else if (estado === 'completados') where.estado = { in: ['pagado', 'exceptuado'] };
+    }
 
-    return prisma.deuda.findMany({
+    const registros = await prisma.registroAporte.findMany({
       where,
-      include: { tipo_deuda: true },
-      orderBy: { fecha_creacion: 'desc' },
+      include: {
+        motivo_aporte: { include: { tipo_aporte: true } },
+        usuario: { select: { nombre_usuario: true } },
+      },
+      orderBy: { fecha_registro: { sort: 'desc', nulls: 'last' } },
     });
+
+    return registros.map((r) => ({
+      id: r.id_registro_aporte,
+      id_motivo_aporte: r.id_motivo_aporte,
+      motivo: r.motivo_aporte?.descripcion || 'Sin motivo',
+      tipo_aporte: r.motivo_aporte?.tipo_aporte?.nombre_tipo_aporte || '-',
+      monto: Number(r.monto || 0),
+      estado: r.estado,
+      tipo_contribucion: r.tipo_contribucion,
+      metodo_pago: r.metodo_pago,
+      detalle: r.detalle,
+      fecha_registro: r.fecha_registro,
+      registrado_por: r.usuario?.nombre_usuario || null,
+    }));
+  },
+
+  async listarMultas(idComunero, estado) {
+    const where = { id_comunero: parseInt(idComunero) };
+    if (estado && estado !== 'todos') {
+      if (estado === 'pendientes') where.estado = 'pendiente';
+      else if (estado === 'completados') where.estado = { in: ['pagado', 'consolidado', 'exceptuado'] };
+    }
+
+    const multas = await prisma.t_multas.findMany({
+      where,
+      include: {
+        t_tipos_multa: true,
+        t_usuarios: { select: { nombre_usuario: true } },
+      },
+      orderBy: { fecha_multa: 'desc' },
+    });
+
+    return multas.map((m) => ({
+      id: m.id_multa,
+      tipo_multa: m.t_tipos_multa?.nombre_tipo_multa || '-',
+      motivo: m.motivo,
+      monto: Number(m.monto),
+      estado: m.estado,
+      fecha_multa: m.fecha_multa,
+      registrado_por: m.t_usuarios?.nombre_usuario || null,
+    }));
   },
 };
 

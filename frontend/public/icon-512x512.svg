@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fondo circular -->
+  <circle cx="256" cy="256" r="256" fill="#5E35B1"/>
+  
+  <!-- Personas estilizadas -->
+  <circle cx="153.6" cy="179.2" r="40.96" fill="#E91E63"/>
+  <path d="M 153.6 220.16 Q 128 281.6 153.6 332.8 L 153.6 220.16" fill="#E91E63" stroke="#E91E63" stroke-width="2"/>
+  
+  <circle cx="256" cy="153.6" r="51.2" fill="#2196F3"/>
+  <path d="M 256 204.8 Q 230.4 281.6 256 358.4 L 256 204.8" fill="#2196F3" stroke="#2196F3" stroke-width="2"/>
+  
+  <circle cx="358.4" cy="179.2" r="40.96" fill="#26A69A"/>
+  <path d="M 358.4 220.16 Q 384 281.6 358.4 332.8 L 358.4 220.16" fill="#26A69A" stroke="#26A69A" stroke-width="2"/>
+  
+  <!-- Moneda con $ -->
+  <circle cx="256" cy="332.8" r="76.8" fill="#FFC107"/>
+  <text x="256" y="358.4" font-family="Arial, sans-serif" font-size="76.8" font-weight="bold" fill="#5E35B1" text-anchor="middle">$</text>
+  
+  <!-- Texto SIGIEC (solo en íconos grandes) -->
+  <text x="256" y="460.8" font-family="Arial, sans-serif" font-size="40.96" font-weight="bold" fill="white" text-anchor="middle">SIGIEC</text>
+</svg>

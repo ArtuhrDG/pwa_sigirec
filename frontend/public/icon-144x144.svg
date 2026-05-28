@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="144" height="144" viewBox="0 0 144 144" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fondo circular -->
+  <circle cx="72" cy="72" r="72" fill="#5E35B1"/>
+  
+  <!-- Personas estilizadas -->
+  <circle cx="43.199999999999996" cy="50.4" r="11.52" fill="#E91E63"/>
+  <path d="M 43.199999999999996 61.92 Q 36 79.2 43.199999999999996 93.60000000000001 L 43.199999999999996 61.92" fill="#E91E63" stroke="#E91E63" stroke-width="2"/>
+  
+  <circle cx="72" cy="43.199999999999996" r="14.4" fill="#2196F3"/>
+  <path d="M 72 57.6 Q 64.8 79.2 72 100.8 L 72 57.6" fill="#2196F3" stroke="#2196F3" stroke-width="2"/>
+  
+  <circle cx="100.8" cy="50.4" r="11.52" fill="#26A69A"/>
+  <path d="M 100.8 61.92 Q 108 79.2 100.8 93.60000000000001 L 100.8 61.92" fill="#26A69A" stroke="#26A69A" stroke-width="2"/>
+  
+  <!-- Moneda con $ -->
+  <circle cx="72" cy="93.60000000000001" r="21.599999999999998" fill="#FFC107"/>
+  <text x="72" y="100.8" font-family="Arial, sans-serif" font-size="21.599999999999998" font-weight="bold" fill="#5E35B1" text-anchor="middle">$</text>
+  
+  <!-- Texto SIGIEC (solo en íconos grandes) -->
+  
+</svg>

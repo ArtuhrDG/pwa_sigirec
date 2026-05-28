@@ -7,6 +7,7 @@ const router = Router();
 router.use(auth);
 
 router.get('/resumen', controladorMisCuentas.obtenerResumen);
-router.get('/deudas', controladorMisCuentas.listarDeudas);
+router.get('/aportes', controladorMisCuentas.listarAportes);
+router.get('/multas', controladorMisCuentas.listarMultas);
 
 export default router;

@@ -1,42 +1,67 @@
 import prisma from '../utils/prisma.js';
 
-const servicioDashboard = {
-  async obtenerDashboard(idComunero) {
-    const whereMov = { eliminado: false };
+const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
+  const where = {};
+  if (fecha_inicio || fecha_fin) {
+    where.fecha_movimiento = {};
+    if (fecha_inicio) where.fecha_movimiento.gte = new Date(fecha_inicio);
+    if (fecha_fin) where.fecha_movimiento.lte = new Date(fecha_fin + 'T23:59:59');
+  }
+  if (naturaleza && naturaleza !== 'todas') {
+    where.tipo_movimiento = { naturaleza: { contains: naturaleza.trim().toLowerCase(), mode: 'insensitive' } };
+  }
+  return where;
+};
 
-    const [totalIngresos, totalGastos, aportesPagados, deudasPendientes] = await Promise.all([
-      prisma.movimiento.aggregate({ where: { ...whereMov, tipo_movimiento: { naturaleza: 'I' } }, _sum: { monto: true } }),
-      prisma.movimiento.aggregate({ where: { ...whereMov, tipo_movimiento: { naturaleza: 'E' } }, _sum: { monto: true } }),
-      idComunero
-        ? prisma.registroAporte.count({ where: { id_comunero: parseInt(idComunero), tipo_contribucion: 'pago' } })
-        : Promise.resolve(0),
-      idComunero
-        ? prisma.deuda.aggregate({ where: { id_comunero: parseInt(idComunero), estado: 'pendiente' }, _sum: { monto_total: true }, _count: true })
-        : Promise.resolve({ _sum: { monto_total: 0 }, _count: 0 }),
+const servicioDashboard = {
+  async obtenerDashboard(filtros = {}) {
+    const where = buildWhereBase(filtros);
+
+    const [totalIngresos, totalGastos] = await Promise.all([
+      prisma.movimiento.aggregate({
+        where: { ...where, tipo_movimiento: { naturaleza: { contains: 'ingreso', mode: 'insensitive' } } },
+        _sum: { monto: true },
+      }),
+      prisma.movimiento.aggregate({
+        where: { ...where, tipo_movimiento: { naturaleza: { contains: 'egreso', mode: 'insensitive' } } },
+        _sum: { monto: true },
+      }),
     ]);
 
     const ingresos = Number(totalIngresos._sum.monto || 0);
     const gastos = Number(totalGastos._sum.monto || 0);
 
-    return {
+    const resultado = {
       resumen: {
         total_ingresos: ingresos,
         total_gastos: gastos,
         saldo: ingresos - gastos,
       },
-      comunero: idComunero
-        ? {
-            aportes_pagados: aportesPagados,
-            deudas_pendientes: deudasPendientes._count || 0,
-            monto_deudas_pendientes: Number(deudasPendientes._sum.monto_total || 0),
-          }
-        : null,
     };
+
+    if (filtros.id_comunero) {
+      const [aportesPagados, multasPagadas] = await Promise.all([
+        prisma.registroAporte.count({
+          where: { id_comunero: parseInt(filtros.id_comunero), estado: 'pagado' },
+        }),
+        prisma.t_multas.count({
+          where: { id_comunero: parseInt(filtros.id_comunero), estado: { in: ['pagado', 'consolidado'] } },
+        }),
+      ]);
+
+      resultado.comunero = {
+        aportes_pagados: aportesPagados,
+        multas_pagadas: multasPagadas,
+      };
+    }
+
+    return resultado;
   },
 
-  async obtenerMovimientosRecientes(limite = 10) {
+  async obtenerMovimientosRecientes(filtros = {}, limite = 10) {
+    const where = buildWhereBase(filtros);
     return prisma.movimiento.findMany({
-      where: { eliminado: false },
+      where,
       include: { tipo_movimiento: true },
       orderBy: { fecha_movimiento: 'desc' },
       take: limite,
@@ -44,9 +69,7 @@ const servicioDashboard = {
   },
 
   async obtenerTendenciaMensual(filtros = {}) {
-    const where = { eliminado: false };
-    if (filtros.fecha_inicio) where.fecha_movimiento = { ...where.fecha_movimiento, gte: new Date(filtros.fecha_inicio) };
-    if (filtros.fecha_fin) where.fecha_movimiento = { ...where.fecha_movimiento, lte: new Date(filtros.fecha_fin + 'T23:59:59') };
+    const where = buildWhereBase(filtros);
 
     const movimientos = await prisma.movimiento.findMany({
       where,
@@ -59,15 +82,16 @@ const servicioDashboard = {
       const mes = m.fecha_movimiento.toISOString().slice(0, 7);
       if (!meses[mes]) meses[mes] = { mes, ingresos: 0, gastos: 0, saldo: 0 };
       const monto = Number(m.monto);
-      if (m.tipo_movimiento?.naturaleza === 'I') meses[mes].ingresos += monto;
-      else meses[mes].gastos += monto;
+      const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
+      if (nat === 'ingreso') meses[mes].ingresos += monto;
+      else if (nat === 'egreso') meses[mes].gastos += monto;
     }
 
     return Object.values(meses).map((m) => ({ ...m, saldo: m.ingresos - m.gastos }));
   },
 
   async obtenerDistribucion(filtros = {}, naturaleza) {
-    const where = { eliminado: false, tipo_movimiento: { naturaleza } };
+    const where = { tipo_movimiento: { naturaleza: { contains: naturaleza, mode: 'insensitive' } } };
     if (filtros.fecha_inicio) where.fecha_movimiento = { ...where.fecha_movimiento, gte: new Date(filtros.fecha_inicio) };
     if (filtros.fecha_fin) where.fecha_movimiento = { ...where.fecha_movimiento, lte: new Date(filtros.fecha_fin + 'T23:59:59') };
 
@@ -87,26 +111,8 @@ const servicioDashboard = {
     return Object.values(cats).sort((a, b) => b.total - a.total);
   },
 
-  async obtenerDeudasPorTipo() {
-    const deudas = await prisma.deuda.findMany({
-      where: { estado: 'pendiente' },
-      include: { tipo_deuda: true, comunero: true },
-    });
-
-    const tipos = {};
-    for (const d of deudas) {
-      const nombre = d.tipo_deuda?.detalle || 'Sin tipo';
-      if (!tipos[nombre]) tipos[nombre] = { tipo: nombre, total: 0, cantidad: 0, comuneros: new Set() };
-      tipos[nombre].total += Number(d.monto_total);
-      tipos[nombre].cantidad++;
-      tipos[nombre].comuneros.add(d.id_comunero);
-    }
-
-    return Object.values(tipos).map((t) => ({ ...t, comuneros: t.comuneros.size }));
-  },
-
   async obtenerSectores() {
-    return prisma.sector.findMany({ orderBy: { nombre_sec: 'asc' } });
+    return prisma.sector.findMany({ orderBy: { nombre_sector: 'asc' } });
   },
 };
 

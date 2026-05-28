@@ -12,14 +12,25 @@ const controladorMisCuentas = {
     }
   },
 
-  async listarDeudas(req, res) {
+  async listarAportes(req, res) {
     try {
       const idComunero = req.usuario?.id_comunero;
       if (!idComunero) return res.status(400).json({ ok: false, mensaje: 'No tienes un perfil de comunero asociado' });
-      const deudas = await servicioMisCuentas.listarDeudas(idComunero, req.query.estado);
-      res.json({ ok: true, datos: deudas });
+      const aportes = await servicioMisCuentas.listarAportes(idComunero, req.query.estado);
+      res.json({ ok: true, datos: aportes });
     } catch (error) {
-      res.status(500).json({ ok: false, mensaje: 'Error al obtener deudas' });
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener aportes' });
+    }
+  },
+
+  async listarMultas(req, res) {
+    try {
+      const idComunero = req.usuario?.id_comunero;
+      if (!idComunero) return res.status(400).json({ ok: false, mensaje: 'No tienes un perfil de comunero asociado' });
+      const multas = await servicioMisCuentas.listarMultas(idComunero, req.query.estado);
+      res.json({ ok: true, datos: multas });
+    } catch (error) {
+      res.status(500).json({ ok: false, mensaje: 'Error al obtener multas' });
     }
   },
 };

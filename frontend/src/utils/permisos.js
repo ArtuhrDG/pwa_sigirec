@@ -5,7 +5,7 @@ const GRUPOS = [
     roles: ['comunero', 'directivo', 'administrador'],
     modulos: [
       { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: 'home', roles: ['comunero', 'directivo', 'administrador'] },
-      { id: 'mis-cuentas', label: 'Mis Finanzas', path: '/mis-cuentas', icon: 'home', roles: ['comunero', 'directivo'] },
+      { id: 'mis-cuentas', label: 'Mis Contribuciones', path: '/mis-cuentas', icon: 'home', roles: ['comunero', 'directivo'] },
     ],
   },
   {
