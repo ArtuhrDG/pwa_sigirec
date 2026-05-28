@@ -1,6 +1,11 @@
 import servicioNotificaciones from '../services/servicioNotificaciones.js';
+import env from '../config/env.js';
 
 const controladorNotificaciones = {
+  async obtenerVapidKey(req, res) {
+    res.json({ ok: true, publicKey: env.VAPID_PUBLIC_KEY });
+  },
+
   async listar(req, res) {
     try {
       const notis = await servicioNotificaciones.listar(req.usuario?.id_usuario);

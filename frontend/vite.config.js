@@ -15,9 +15,13 @@ export default defineConfig({
       srcDir: 'public',
       filename: 'sw.js',
       registerType: 'autoUpdate',
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
-        name: 'SIGIREC - Sistema de Gestión Integral de Recursos Económicos Comunitarios',
+        name: 'Sistema de Gestión Integral de Recursos Económicos Comunitarios',
         short_name: 'SIGIREC',
         description: 'Sistema de Gestión Integral de Recursos Económicos Comunitarios',
         theme_color: '#0f172a',

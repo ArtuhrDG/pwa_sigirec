@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { listarNotificaciones, contarNoLeidas, marcarLeida, marcarTodasLeidas } from '../services/servicioNotificaciones';
+import usePushSubscription from '../hooks/usePushSubscription';
 
 export default function PaginaNotificaciones() {
   const [notificaciones, setNotificaciones] = useState([]);
   const [noLeidas, setNoLeidas] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { estado, verificarYSubscribir, desubscribir } = usePushSubscription();
 
   useEffect(() => {
     cargarDatos();
@@ -36,16 +38,38 @@ export default function PaginaNotificaciones() {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-6 flex justify-between items-start">
+      <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Notificaciones</h1>
           <p className="text-gray-600">{noLeidas > 0 ? `Tienes ${noLeidas} notificaciones sin leer` : 'No hay notificaciones nuevas'}</p>
         </div>
-        {noLeidas > 0 && (
-          <button onClick={handleMarcarTodas} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
-            Marcar todas como leídas
-          </button>
-        )}
+        <div className="flex gap-2">
+          {noLeidas > 0 && (
+            <button onClick={handleMarcarTodas} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
+              Marcar todas como leídas
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-medium text-gray-800">Notificaciones push</p>
+            <p className="text-xs text-gray-500">
+              {estado === 'activo' ? 'Recibirás notificaciones en tu dispositivo' :
+               estado === 'no-soportado' ? 'Tu navegador no soporta notificaciones push' :
+               estado === 'denegado' ? 'Notificaciones bloqueadas. Cambia esto en la configuración de tu navegador.' :
+               estado === 'solicitando' ? 'Solicitando permiso...' :
+               'Recibe alertas sobre aportes, multas y novedades'}
+            </p>
+          </div>
+          {estado === 'activo' ? (
+            <button onClick={desubscribir} className="px-3 py-1.5 text-sm bg-red-100 text-red-700 hover:bg-red-200 rounded-lg">Desactivar</button>
+          ) : estado === 'inactivo' ? (
+            <button onClick={verificarYSubscribir} className="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-lg">Activar</button>
+          ) : null}
+        </div>
       </div>
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}

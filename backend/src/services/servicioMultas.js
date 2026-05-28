@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import notificaciones from './servicioNotificaciones.js';
 
 const servicioMultas = {
   async listarTiposMulta() {
@@ -63,7 +64,7 @@ const servicioMultas = {
     const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
     if (!comunero) throw new Error('Comunero no encontrado');
 
-    return prisma.t_multas.create({
+    const multaCreada = await prisma.t_multas.create({
       data: {
         id_tipo_multa: parseInt(id_tipo_multa),
         id_comunero: parseInt(id_comunero),
@@ -77,6 +78,15 @@ const servicioMultas = {
         t_comuneros: { include: { sector: true } },
       },
     });
+
+    notificaciones.notificarAComunero(
+      multaCreada.id_comunero,
+      'Nueva multa registrada',
+      `Se ha registrado una multa por ${multaCreada.t_tipos_multa?.nombre_tipo_multa || 'multa'} por $${Number(multaCreada.monto).toFixed(2)}.`,
+      '/mis-cuentas'
+    ).catch(() => {});
+
+    return multaCreada;
   },
 
   async crearMultaMasivo(datos, usuarioId, cargoUsuario) {
@@ -152,7 +162,7 @@ const servicioMultas = {
       throw new Error('El secretario solo puede cobrar multas por inasistencia a reuniones');
     }
 
-    return prisma.t_multas.update({
+    const multaPagada = await prisma.t_multas.update({
       where: { id_multa: parseInt(idMulta) },
       data: { estado: 'pagado' },
       include: {
@@ -160,6 +170,15 @@ const servicioMultas = {
         t_comuneros: { include: { sector: true } },
       },
     });
+
+    notificaciones.notificarAComunero(
+      multaPagada.id_comunero,
+      'Pago de multa registrado',
+      `Tu multa de $${Number(multaPagada.monto).toFixed(2)} por ${multaPagada.t_tipos_multa?.nombre_tipo_multa || 'multa'} ha sido pagada.`,
+      '/mis-cuentas'
+    ).catch(() => {});
+
+    return multaPagada;
   },
 
   async pagarMultasMasivo(idsMultas, usuarioId, cargoUsuario) {
@@ -175,10 +194,28 @@ const servicioMultas = {
       }
     }
 
+    const multasPagadas = await prisma.t_multas.findMany({
+      where: { id_multa: { in: idsMultas.map(Number) }, estado: 'pendiente' },
+      include: { t_tipos_multa: true },
+    });
     const result = await prisma.t_multas.updateMany({
       where: { id_multa: { in: idsMultas.map(Number) }, estado: 'pendiente' },
       data: { estado: 'pagado' },
     });
+
+    const notificados = new Set();
+    for (const m of multasPagadas) {
+      if (!notificados.has(m.id_comunero)) {
+        notificados.add(m.id_comunero);
+        notificaciones.notificarAComunero(
+          m.id_comunero,
+          'Pago de multa registrado',
+          `Tu multa de $${Number(m.monto).toFixed(2)} por ${m.t_tipos_multa?.nombre_tipo_multa || 'multa'} ha sido pagada.`,
+          '/mis-cuentas'
+        ).catch(() => {});
+      }
+    }
+
     return { mensaje: `${result.count} multas pagadas exitosamente`, cantidad: result.count };
   },
 

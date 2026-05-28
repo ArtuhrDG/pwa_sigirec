@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import notificaciones from './servicioNotificaciones.js';
 
 const servicioAportes = {
   async listarTiposAporte() {
@@ -95,7 +96,39 @@ async listarMotivos() {
       }
 
       const totalComuneros = await tx.comunero.count({ where: { estado: 'activo' } });
-      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros: totalComuneros, registros_creados: registrosData.length };
+      return { motivo, comunerosAfectados: comuneros.filter(c => !idsExcluidos.has(c.id_comunero)) };
+    }).then(async ({ motivo, comunerosAfectados }) => {
+      const montoTexto = monto_base ? ` $${parseFloat(monto_base).toFixed(2)}` : '';
+      const descText = descripcion?.trim() || 'Nuevo aporte';
+
+      // Notificar a vocales
+      const vocales = await prisma.directiva.findMany({
+        where: { activo: true, cargo: 'vocal' },
+      });
+      for (const vocal of vocales) {
+        notificaciones.crearYNotificar({
+          id_usuario: vocal.id_usuario,
+          titulo: 'Nuevo motivo de aporte',
+          mensaje: `${descText}${montoTexto} — Recauda los pagos de tu sector.`,
+          url: '/cobro-aportes',
+        }).catch(() => {});
+      }
+
+      // Notificar a comuneros afectados
+      const usuariosAfectados = await prisma.usuario.findMany({
+        where: { id_comunero: { in: comunerosAfectados.map(c => c.id_comunero) } },
+      });
+      for (const u of usuariosAfectados) {
+        notificaciones.crearYNotificar({
+          id_usuario: u.id_usuario,
+          titulo: 'Nuevo aporte pendiente',
+          mensaje: `${descText}${montoTexto}`,
+          url: '/mis-cuentas',
+        }).catch(() => {});
+      }
+
+      const totalComunerosDb = await prisma.comunero.count({ where: { estado: 'activo' } });
+      return { ...motivo, total_excluidos: exceptuados?.length || 0, total_comuneros: totalComunerosDb, registros_creados: comunerosAfectados.length + (exceptuados?.length || 0) };
     });
   },
 
@@ -256,7 +289,7 @@ async listarMotivos() {
       montoFinal = Number(motivo.monto_base) * factor;
     }
 
-    return prisma.registroAporte.update({
+    const actualizado = await prisma.registroAporte.update({
       where: { id_registro_aporte: registro.id_registro_aporte },
       data: {
         estado: 'pagado',
@@ -268,10 +301,19 @@ async listarMotivos() {
         fecha_registro: new Date(),
       },
       include: {
-        comunero: { include: { sector: true } },
+        comunero: true,
         motivo_aporte: { include: { tipo_aporte: true } },
       },
     });
+
+    notificaciones.notificarAComunero(
+      actualizado.id_comunero,
+      'Pago de aporte registrado',
+      `Tu aporte de $${Number(montoFinal || 0).toFixed(2)} por ${actualizado.motivo_aporte?.descripcion || 'aporte'} ha sido registrado.`,
+      '/mis-cuentas'
+    ).catch(() => {});
+
+    return actualizado;
   },
 
   //no se registra un aporte como deudas, sino que el estado del aporte se mantiene en pendiente mientras no se page.
