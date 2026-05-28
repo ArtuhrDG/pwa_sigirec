@@ -109,33 +109,6 @@ const controladorAportes = {
     }
   },
 
-  async listarPendientesConsolidar(req, res) {
-    try {
-      const grupos = await servicioAportes.listarPendientesConsolidar();
-      res.json({ ok: true, datos: grupos });
-    } catch (error) {
-      res.status(500).json({ ok: false, mensaje: 'Error al obtener pendientes de consolidación' });
-    }
-  },
-
-  async consolidarAportes(req, res) {
-    try {
-      const resultado = await servicioAportes.consolidarAportes(req.params.idTipoAporte, req.usuario?.id_usuario, req.body?.observaciones);
-      res.json({ ok: true, ...resultado });
-    } catch (error) {
-      const status = error.message.includes('No hay pagos') ? 400 : 500;
-      res.status(status).json({ ok: false, mensaje: error.message });
-    }
-  },
-
-  async listarHistorialConsolidaciones(req, res) {
-    try {
-      const historial = await servicioAportes.listarHistorialConsolidaciones();
-      res.json({ ok: true, datos: historial });
-    } catch (error) {
-      res.status(500).json({ ok: false, mensaje: 'Error al obtener historial' });
-    }
-  },
 };
 
 export default controladorAportes;

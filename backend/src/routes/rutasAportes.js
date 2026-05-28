@@ -26,9 +26,4 @@ router.post('/exceptuar/:id', verificarRol('administrador', 'directivo'), verifi
 router.put('/registros/:id', verificarRol('administrador', 'directivo'), verificarCargo('presidente', 'vocal'), controladorAportes.editarRegistro);
 router.delete('/registros/:id', verificarRol('administrador', 'directivo'), verificarCargo('presidente', 'vocal'), controladorAportes.eliminarRegistro);
 
-// Consolidación de aportes (Tesorero)
-router.get('/consolidar/pendientes', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorAportes.listarPendientesConsolidar);
-router.post('/consolidar/:idTipoAporte', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorAportes.consolidarAportes);
-router.get('/consolidar/historial', verificarRol('administrador', 'directivo'), verificarCargo('tesorero', 'presidente'), controladorAportes.listarHistorialConsolidaciones);
-
 export default router;

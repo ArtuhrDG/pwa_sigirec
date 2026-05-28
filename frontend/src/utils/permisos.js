@@ -24,16 +24,6 @@ const GRUPOS = [
     modulos: [
       { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
       { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
-      { id: 'consolidar-aportes', label: 'Consolidación de Aportes', path: '/consolidar-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
-    ],
-  },
-  {
-    id: 'gestion-deudas',
-    label: 'Gestión de Deudas',
-    roles: ['directivo', 'administrador'],
-    modulos: [
-      { id: 'deudas', label: 'Deudas', path: '/deudas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal', 'secretario'] },
-      { id: 'consolidar-deudas', label: 'Consolidar Deudas', path: '/consolidar-deudas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {
@@ -42,7 +32,6 @@ const GRUPOS = [
     roles: ['directivo', 'administrador'],
     modulos: [
       { id: 'multas', label: 'Multas', path: '/multas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal', 'secretario'] },
-      { id: 'consolidar-multas', label: 'Consolidar Multas', path: '/consolidar-multas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
     ],
   },
   {

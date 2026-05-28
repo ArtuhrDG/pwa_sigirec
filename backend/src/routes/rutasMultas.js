@@ -22,8 +22,4 @@ router.delete('/:id', verificarRol('administrador', 'directivo'), verificarCargo
 router.patch('/:id/pagar', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario', 'tesorero'), controladorMultas.pagarMulta);
 router.post('/pagar-masivo', verificarRol('administrador', 'directivo'), verificarCargo('vocal', 'secretario', 'tesorero'), controladorMultas.pagarMultasMasivo);
 
-router.get('/consolidar/pendientes', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorMultas.listarPendientesConsolidar);
-router.post('/consolidar/:idTipoMulta', verificarRol('administrador', 'directivo'), verificarCargo('tesorero'), controladorMultas.consolidarPagos);
-router.get('/consolidar/historial', verificarRol('administrador', 'directivo'), verificarCargo('tesorero', 'presidente'), controladorMultas.listarHistorialConsolidaciones);
-
 export default router;
