@@ -10,10 +10,11 @@ const controladorDirectiva = {
     }
   },
 
-  async listarCandidatos(req, res) {
+  async listarCandidatosReemplazo(req, res) {
     try {
-      const usuarios = await servicioDirectiva.listarUsuariosConRoles();
-      res.json({ ok: true, datos: usuarios });
+      const sectorId = req.query.id_sector || null;
+      const candidatos = await servicioDirectiva.listarCandidatosReemplazo(sectorId);
+      res.json({ ok: true, datos: candidatos });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: 'Error al obtener candidatos' });
     }
@@ -23,6 +24,7 @@ const controladorDirectiva = {
     try {
       const { id_directiva, id_usuario, motivo } = req.body;
       if (!id_directiva || !id_usuario) return res.status(400).json({ ok: false, mensaje: 'Datos incompletos' });
+      if (!motivo) return res.status(400).json({ ok: false, mensaje: 'Debe seleccionar un motivo de salida' });
       const resultado = await servicioDirectiva.reemplazarMiembro(id_directiva, id_usuario, motivo, req.usuario?.id_usuario);
       res.json({ ok: true, ...resultado });
     } catch (error) {
@@ -41,11 +43,11 @@ const controladorDirectiva = {
     }
   },
 
-  async cambioCompleto(req, res) {
+  async cerrarPeriodoAdministrativo(req, res) {
     try {
       const { cargos, fecha_inicio, fecha_fin } = req.body;
       if (!cargos || !cargos.length) return res.status(400).json({ ok: false, mensaje: 'Debe proporcionar los nuevos cargos' });
-      const resultado = await servicioDirectiva.cambioCompletoDirectiva(cargos, req.usuario?.id_usuario, fecha_inicio, fecha_fin);
+      const resultado = await servicioDirectiva.cerrarPeriodoAdministrativo(cargos, req.usuario?.id_usuario, fecha_inicio, fecha_fin);
       res.json({ ok: true, ...resultado });
     } catch (error) {
       res.status(400).json({ ok: false, mensaje: error.message });

@@ -64,12 +64,19 @@ import rutasConsolidacion from './rutasConsolidacion.js';
 router.use('/consolidacion', rutasConsolidacion);
 
 // =============================================================================
-// Módulo de Directiva y Dashboard (Sprint 7)
+// Módulo de Administración del Sistema
 // =============================================================================
 import rutasDirectiva from './rutasDirectiva.js';
-import rutasDashboard from './rutasDashboard.js';
+import rutasCatalogosAdmin from './rutasCatalogosAdmin.js';
 
 router.use('/directiva', rutasDirectiva);
+router.use('/admin-catalogos', rutasCatalogosAdmin);
+
+// =============================================================================
+// Módulo de Dashboard
+// =============================================================================
+import rutasDashboard from './rutasDashboard.js';
+
 router.use('/dashboard', rutasDashboard);
 
 // =============================================================================

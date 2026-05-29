@@ -11,45 +11,46 @@ const GRUPOS = [
   {
     id: 'gestion-comuneros',
     label: 'Gestión de Comuneros',
-    roles: ['directivo', 'administrador'],
+    roles: ['directivo'],
     cargos: ['presidente'],
     modulos: [
-      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
+      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo'], cargos: ['presidente'] },
     ],
   },
   {
     id: 'gestion-aportes',
     label: 'Gestión de Aportes',
-    roles: ['directivo', 'administrador'],
+    roles: ['directivo'],
     modulos: [
-      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['presidente'] },
-      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
-      { id: 'cobro-aportes-comunero', label: 'Aportes por Comunero', path: '/cobro-aportes/comunero', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal'] },
+      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo'], cargos: ['presidente'] },
+      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo'], cargos: ['vocal'] },
+      { id: 'cobro-aportes-comunero', label: 'Aportes por Comunero', path: '/cobro-aportes/comunero', icon: 'home', roles: ['directivo'], cargos: ['vocal'] },
     ],
   },
   {
     id: 'gestion-multas',
     label: 'Gestión de Multas',
-    roles: ['directivo', 'administrador'],
+    roles: ['directivo'],
     modulos: [
-      { id: 'multas', label: 'Multas', path: '/multas', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['vocal', 'secretario'] },
+      { id: 'multas', label: 'Multas', path: '/multas', icon: 'home', roles: ['directivo'], cargos: ['vocal', 'secretario'] },
     ],
   },
   {
     id: 'ingresos-gastos',
     label: 'Ingresos y Gastos',
-    roles: ['directivo', 'administrador'],
+    roles: ['directivo'],
     modulos: [
-      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
-      { id: 'consolidacion', label: 'Consolidar Ingresos', path: '/consolidacion', icon: 'home', roles: ['directivo', 'administrador'], cargos: ['tesorero'] },
+      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo'], cargos: ['tesorero'] },
+      { id: 'consolidacion', label: 'Consolidar Ingresos', path: '/consolidacion', icon: 'home', roles: ['directivo'], cargos: ['tesorero'] },
     ],
   },
   {
-    id: 'directiva',
-    label: 'Gestión de Directiva',
-    roles: ['administrador', 'directivo'],
+    id: 'administracion',
+    label: 'Administración del Sistema',
+    roles: ['administrador'],
     modulos: [
-      { id: 'directiva', label: 'Directiva', path: '/directiva', icon: 'home', roles: ['administrador', 'directivo'] },
+      { id: 'admin-directiva', label: 'Gestión Directivas', path: '/admin/directiva', icon: 'home', roles: ['administrador'] },
+      { id: 'admin-datos', label: 'Datos Comunitarios', path: '/admin/datos-comunitarios', icon: 'home', roles: ['administrador'] },
     ],
   },
 ];
@@ -73,7 +74,11 @@ function tieneCargoAcceso(rolesUsuario, cargoUsuario, cargosRequeridos) {
 }
 
 export function obtenerGruposAccesibles(rolesUsuario, cargoUsuario) {
-  if (esAdministrador(rolesUsuario)) return GRUPOS;
+  if (esAdministrador(rolesUsuario)) {
+    // Admin solo ve Administración del Sistema + tablero
+    const adminGrupos = GRUPOS.filter((g) => g.id === 'tablero' || g.id === 'administracion');
+    return adminGrupos;
+  }
 
   return GRUPOS
     .filter((grupo) => {

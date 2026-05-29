@@ -14,9 +14,10 @@ import PaginaMultas from './pages/PaginaMultas'
 import PaginaMovimientos from './pages/PaginaMovimientos'
 import PaginaConsolidacion from './pages/PaginaConsolidacion'
 import PaginaDashboard from './pages/PaginaDashboard'
-import PaginaDirectiva from './pages/PaginaDirectiva'
 import PaginaMisCuentas from './pages/PaginaMisCuentas'
 import PaginaNotificaciones from './pages/PaginaNotificaciones'
+import PaginaDirectiva from './pages/PaginaDirectiva'
+import PaginaDatosComunitarios from './pages/PaginaDatosComunitarios'
 
 import { useEffect, useState } from 'react'
 import syncQueueService from './services/syncQueueService'
@@ -87,9 +88,10 @@ function App() {
         <Route path="multas" element={<ErrorBoundary><PaginaMultas /></ErrorBoundary>} />
         <Route path="movimientos" element={<PaginaMovimientos />} />
         <Route path="consolidacion" element={<ErrorBoundary><PaginaConsolidacion /></ErrorBoundary>} />
-        <Route path="directiva" element={<PaginaDirectiva />} />
         <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
         <Route path="notificaciones" element={<PaginaNotificaciones />} />
+        <Route path="admin/directiva" element={<PaginaDirectiva />} />
+        <Route path="admin/datos-comunitarios" element={<PaginaDatosComunitarios />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
