@@ -95,3 +95,11 @@ export const IconoPerfil = ({ className = '', size = 24 }) => (
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
   </svg>
 );
+
+export const IconoPDF = ({ className = '', size = 20 }) => (
+  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" width={size} height={size}>
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v6a1 1 0 001 1h4" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 14h6M9 18h4" />
+  </svg>
+);

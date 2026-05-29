@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
+import { obtenerDatosReporteEconomico } from '../services/servicioReporteEconomico';
+import generarReporteEconomicoPDF from '../utils/generarReporteEconomicoPDF';
 import syncQueueService from '../services/syncQueueService';
 import useNetworkStatus from '../hooks/useNetworkStatus';
-import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar } from '../utils/iconos';
+import useAuthStore from '../context/authStore';
+import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoPDF } from '../utils/iconos';
 
 function ConfirmarEliminarModal({ movimiento, onConfirm, onCancel, loading }) {
   return (
@@ -39,6 +42,7 @@ const formVacio = {
 
 export default function PaginaMovimientos() {
   const { isOnline, pendientes } = useNetworkStatus();
+  const usuario = useAuthStore((s) => s.usuario);
   const [movimientos, setMovimientos] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [resumen, setResumen] = useState(null);
@@ -46,6 +50,7 @@ export default function PaginaMovimientos() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [modoOffline, setModoOffline] = useState(false);
+  const [generandoReporte, setGenerandoReporte] = useState(false);
 
   const [filtroTipo, setFiltroTipo] = useState('');
   const [filtroIdTipo, setFiltroIdTipo] = useState('');
@@ -192,6 +197,23 @@ export default function PaginaMovimientos() {
     }
   };
 
+  const handleDescargarReporte = async () => {
+    try {
+      setGenerandoReporte(true);
+      setError('');
+      const res = await obtenerDatosReporteEconomico({ anio: new Date().getFullYear() });
+      if (res.ok && res.datos) {
+        generarReporteEconomicoPDF(res.datos, usuario?.nombre_usuario || 'Sistema');
+      } else {
+        setError(res.mensaje || 'Error al obtener datos del reporte');
+      }
+    } catch (err) {
+      setError(err.response?.data?.mensaje || 'Error al generar reporte económico');
+    } finally {
+      setGenerandoReporte(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6 flex justify-between items-start">
@@ -199,12 +221,20 @@ export default function PaginaMovimientos() {
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
           <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-start">
           <button onClick={() => abrirModalCrear('ingreso')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
             <IconoAgregar size={20} /> Nuevo Ingreso
           </button>
           <button onClick={() => abrirModalCrear('egreso')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
             <IconoAgregar size={20} /> Nuevo Egreso
+          </button>
+          <button onClick={handleDescargarReporte} disabled={generandoReporte} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400">
+            {generandoReporte ? (
+              <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+            ) : (
+              <IconoPDF size={20} />
+            )}
+            {generandoReporte ? 'Generando...' : 'Informe Económico'}
           </button>
         </div>
       </div>

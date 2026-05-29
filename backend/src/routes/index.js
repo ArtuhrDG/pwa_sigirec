@@ -81,4 +81,11 @@ import rutasNotificaciones from './rutasNotificaciones.js';
 router.use('/mis-cuentas', rutasMisCuentas);
 router.use('/notificaciones', rutasNotificaciones);
 
+// =============================================================================
+// Módulo de Reporte Económico
+// =============================================================================
+import rutasReporteEconomico from './rutasReporteEconomico.js';
+
+router.use('/reporte-economico', rutasReporteEconomico);
+
 export default router;
