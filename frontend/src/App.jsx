@@ -8,6 +8,7 @@ import useAuthStore from './context/authStore'
 import RutaProtegida from './components/RutaProtegida'
 import DashboardLayout from './components/DashboardLayout'
 import ErrorBoundary from './components/ErrorBoundary'
+import PwaInstallPrompt from './components/PwaInstallPrompt'
 
 // Páginas con lazy loading (code splitting por ruta)
 const PaginaLogin = lazy(() => import('./pages/PaginaLogin'))
@@ -69,6 +70,7 @@ function App() {
 
   return (
     <>
+      <PwaInstallPrompt />
       {showPrompt && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-white rounded-lg shadow-xl border border-gray-200 px-6 py-4 w-full max-w-lg animate-slide-down">
           <p className="text-sm text-gray-700 mb-3 text-center">
