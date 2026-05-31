@@ -305,12 +305,12 @@ export default function PaginaMultas() {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-6 flex justify-between items-start">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Gesti&oacute;n de Multas</h1>
           <p className="text-gray-600">Registra y administra las multas de los comuneros</p>
         </div>
-        <button type="button" onClick={abrirModalCrear} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+        <button type="button" onClick={abrirModalCrear} className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
           <IconoAgregar size={20} /> Nueva Multa
         </button>
       </div>
@@ -410,43 +410,81 @@ export default function PaginaMultas() {
                 </button>
                 {expandido && (
                   <>
-                    <div className="divide-y divide-gray-100">
+                    <div className="bg-gray-50 p-4 space-y-3">
                       {grupo.multas.map((m) => (
-                        <div key={m.id_multa} className="px-6 py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 hover:bg-gray-50">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap mb-1">
-                              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${m.estado === 'pendiente' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
-                                {m.estado}
-                              </span>
-                              {m.t_tipos_multa && (
-                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                                  {m.t_tipos_multa.nombre_tipo_multa}
+                        <div
+                          key={m.id_multa}
+                          className={`bg-white rounded-xl shadow-sm p-4 border-l-4 flex flex-col gap-3 transition-shadow ${
+                            m.estado === 'pendiente' ? 'border-red-500' : 'border-green-500'
+                          }`}
+                        >
+                          <div className="flex justify-between items-start gap-2">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                                  m.estado === 'pendiente' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
+                                }`}>
+                                  {m.estado}
                                 </span>
+                                {m.t_tipos_multa && (
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
+                                    {m.t_tipos_multa.nombre_tipo_multa}
+                                  </span>
+                                )}
+                              </div>
+                              {m.motivo && (
+                                <p className="text-sm font-semibold text-gray-800 break-words leading-snug">
+                                  {m.motivo}
+                                </p>
                               )}
-                              <span className="font-bold text-gray-800 text-base">${Number(m.monto).toFixed(2)}</span>
                             </div>
-                            <div className="text-xs text-gray-500 space-y-1">
-                              {m.fecha_multa && <p><span className="font-medium text-gray-600">Fecha:</span> {new Date(m.fecha_multa).toLocaleDateString()}</p>}
-                              {m.motivo && <p className="break-words"><span className="font-medium text-gray-600">Motivo:</span> {m.motivo}</p>}
+
+                            <div className="text-right shrink-0">
+                              <p className={`text-lg font-bold ${m.estado === 'pendiente' ? 'text-red-600' : 'text-green-600'}`}>
+                                ${Number(m.monto).toFixed(2)}
+                              </p>
+                              {m.fecha_multa && (
+                                <p className="text-[10px] text-gray-400 mt-0.5">
+                                  {new Date(m.fecha_multa).toLocaleDateString()}
+                                </p>
+                              )}
                             </div>
                           </div>
-                          <div className="flex gap-2 justify-end items-center border-t border-gray-100 pt-2 sm:border-none sm:pt-0 shrink-0">
-                            {m.estado === 'pendiente' && (
-                              <>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); abrirModalEditar(m); }} className="p-2 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar"><IconoEditar size={18} /></button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); setModalEliminar(m); }} className="p-2 text-red-600 hover:bg-red-50 rounded transition-colors" title="Eliminar"><IconoEliminar size={18} /></button>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); setModalPago({ multa: m }); }} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
-                                  <IconoCheck size={14} /> Pagar
-                                </button>
-                              </>
-                            )}
-                          </div>
+
+                          {m.estado === 'pendiente' && (
+                            <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); abrirModalEditar(m); }}
+                                className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 px-3 py-1.5 bg-blue-50 rounded-lg transition-colors"
+                              >
+                                <IconoEditar size={14} />
+                                <span>Editar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setModalEliminar(m); }}
+                                className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800 px-3 py-1.5 bg-red-50 rounded-lg transition-colors"
+                              >
+                                <IconoEliminar size={14} />
+                                <span>Eliminar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setModalPago({ multa: m }); }}
+                                className="flex items-center gap-1 text-xs font-semibold text-white px-3 py-1.5 bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
+                              >
+                                <IconoCheck size={14} />
+                                <span>Pagar</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
                     {grupo.multas.some((m) => m.estado === 'pendiente') && (
-                      <div className="bg-gray-50 px-6 py-3 border-t flex justify-end">
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setModalPago({ idsMultas: grupo.multas.filter((m) => m.estado === 'pendiente').map((m) => m.id_multa), comunero: grupo.comunero, total: grupo.totalPendiente }); }} className="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors flex items-center gap-1">
+                      <div className="bg-gray-100 px-6 py-3 border-t flex justify-end">
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setModalPago({ idsMultas: grupo.multas.filter((m) => m.estado === 'pendiente').map((m) => m.id_multa), comunero: grupo.comunero, total: grupo.totalPendiente }); }} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
                           <IconoCheck size={16} /> Cobrar todo ({grupo.multas.filter((m) => m.estado === 'pendiente').length})
                         </button>
                       </div>

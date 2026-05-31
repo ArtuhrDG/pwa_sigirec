@@ -216,19 +216,19 @@ export default function PaginaMovimientos() {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-6 flex justify-between items-start">
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
           <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
         </div>
-        <div className="flex gap-2 items-start">
-          <button type="button" onClick={() => abrirModalCrear('ingreso')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button type="button" onClick={() => abrirModalCrear('ingreso')} className="flex-1 sm:flex-none justify-center bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
             <IconoAgregar size={20} /> Nuevo Ingreso
           </button>
-          <button type="button" onClick={() => abrirModalCrear('egreso')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+          <button type="button" onClick={() => abrirModalCrear('egreso')} className="flex-1 sm:flex-none justify-center bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
             <IconoAgregar size={20} /> Nuevo Egreso
           </button>
-          <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400">
+          <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte} className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400 text-sm sm:text-base">
             {generandoReporte ? (
               <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
             ) : (
@@ -297,9 +297,9 @@ export default function PaginaMovimientos() {
       ) : movimientos.length === 0 ? (
         <div className="bg-white rounded-lg shadow-md p-12 text-center"><p className="text-gray-600">No hay movimientos registrados</p></div>
       ) : (
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
+        <>
           {/* Vista de Tabla para Pantallas Medianas/Grandes */}
-          <div className="hidden sm:block overflow-x-auto">
+          <div className="hidden sm:block bg-white rounded-lg shadow-md overflow-hidden overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -349,48 +349,71 @@ export default function PaginaMovimientos() {
           </div>
 
           {/* Vista de Tarjetas para Dispositivos Móviles */}
-          <div className="sm:hidden divide-y divide-gray-100 bg-white">
+          <div className="sm:hidden space-y-4">
             {movimientos.map((m) => {
               const esConsolidado = m.consolidado;
               const esIngresoMov = esIngreso(m);
               return (
-                <div key={m.id_movimiento} className={`p-4 hover:bg-gray-50 flex flex-col gap-2 ${m.estado !== 'activo' ? 'opacity-60' : ''}`}>
-                  <div className="flex justify-between items-start">
-                    <span className="text-xs font-semibold text-gray-500">
-                      {new Date(m.fecha_movimiento).toLocaleDateString()}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${esIngresoMov ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                      {m.tipo_movimiento?.nombre_tipo_movimiento}
-                    </span>
-                  </div>
-                  
-                  <div className="text-sm text-gray-800 font-medium break-words">
-                    {m.detalle || <span className="text-gray-400 italic">Sin detalle</span>}
-                  </div>
-
-                  <div className="flex justify-between items-center mt-1">
-                    <div className="flex gap-1.5 flex-wrap">
-                      {esConsolidado && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase">consolidado</span>}
-                      {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-200 text-gray-600 uppercase">anulado</span>}
+                <div
+                  key={m.id_movimiento}
+                  className={`bg-white rounded-xl shadow-sm p-4 border-l-4 flex flex-col gap-3 transition-shadow ${
+                    esIngresoMov ? 'border-green-500' : 'border-red-500'
+                  } ${m.estado !== 'activo' ? 'opacity-60' : ''}`}
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                          esIngresoMov ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
+                        }`}>
+                          {m.tipo_movimiento?.nombre_tipo_movimiento || (esIngresoMov ? 'Ingreso' : 'Egreso')}
+                        </span>
+                        {esConsolidado && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 uppercase">
+                            consolidado
+                          </span>
+                        )}
+                        {m.estado === 'anulado' && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 uppercase">
+                            anulado
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold text-gray-800 break-words leading-snug">
+                        {m.detalle || <span className="text-gray-400 italic">Sin detalle</span>}
+                      </p>
                     </div>
 
-                    <div className={`text-base font-bold ${esIngresoMov ? 'text-green-600' : 'text-red-600'}`}>
-                      {m.estado === 'anulado' ? (
-                        <span className="line-through">${Number(m.monto).toFixed(2)}</span>
-                      ) : (
-                        `${esIngresoMov ? '+' : '-'}$${Number(m.monto).toFixed(2)}`
-                      )}
+                    <div className="text-right shrink-0">
+                      <p className={`text-lg font-bold ${esIngresoMov ? 'text-green-600' : 'text-red-600'}`}>
+                        {m.estado === 'anulado' ? (
+                          <span className="line-through">${Number(m.monto).toFixed(2)}</span>
+                        ) : (
+                          `${esIngresoMov ? '+' : '-'}$${Number(m.monto).toFixed(2)}`
+                        )}
+                      </p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">
+                        {new Date(m.fecha_movimiento).toLocaleDateString()}
+                      </p>
                     </div>
                   </div>
 
                   {m.estado === 'activo' && !esConsolidado && (
-                    <div className="flex justify-end gap-3 mt-2 pt-2 border-t border-gray-100">
-                      <button type="button" onClick={() => abrirModalEditar(m)} className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800 px-2 py-1 bg-blue-50 rounded">
-                        <IconoEditar size={16} />
+                    <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => abrirModalEditar(m)}
+                        className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 px-3 py-1.5 bg-blue-50 rounded-lg transition-colors"
+                      >
+                        <IconoEditar size={14} />
                         <span>Editar</span>
                       </button>
-                      <button type="button" onClick={() => setEliminarTarget(m)} className="flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800 px-2 py-1 bg-red-50 rounded">
-                        <IconoEliminar size={16} />
+                      <button
+                        type="button"
+                        onClick={() => setEliminarTarget(m)}
+                        className="flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-800 px-3 py-1.5 bg-red-50 rounded-lg transition-colors"
+                      >
+                        <IconoEliminar size={14} />
                         <span>Anular</span>
                       </button>
                     </div>
@@ -399,7 +422,7 @@ export default function PaginaMovimientos() {
               );
             })}
           </div>
-        </div>
+        </>
       )}
 
       {eliminarTarget && (
