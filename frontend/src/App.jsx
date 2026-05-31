@@ -1,28 +1,44 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import PaginaLogin from './pages/PaginaLogin'
-import PaginaRegistro from './pages/PaginaRegistro'
-import PaginaRecuperarContrasena from './pages/PaginaRecuperarContrasena'
-import PaginaRestablecerContrasena from './pages/PaginaRestablecerContrasena'
-import RutaProtegida from './components/RutaProtegida'
-import DashboardLayout from './components/DashboardLayout'
-import PaginaComuneros from './pages/PaginaComuneros'
-import PaginaMotivosAporte from './pages/PaginaMotivosAporte'
-import PaginaCobroAportes from './pages/PaginaCobroAportes'
-import PaginaCobroAportesPorComunero from './pages/PaginaCobroAportesPorComunero'
-import ErrorBoundary from './components/ErrorBoundary'
-import PaginaMultas from './pages/PaginaMultas'
-import PaginaMovimientos from './pages/PaginaMovimientos'
-import PaginaConsolidacion from './pages/PaginaConsolidacion'
-import PaginaDashboard from './pages/PaginaDashboard'
-import PaginaMisCuentas from './pages/PaginaMisCuentas'
-import PaginaNotificaciones from './pages/PaginaNotificaciones'
-import PaginaDirectiva from './pages/PaginaDirectiva'
-import PaginaDatosComunitarios from './pages/PaginaDatosComunitarios'
-
-import { useEffect, useState } from 'react'
+import { useEffect, useState, lazy, Suspense } from 'react'
 import syncQueueService from './services/syncQueueService'
 import usePushSubscription from './hooks/usePushSubscription'
 import useAuthStore from './context/authStore'
+
+// Componentes críticos (se cargan siempre)
+import RutaProtegida from './components/RutaProtegida'
+import DashboardLayout from './components/DashboardLayout'
+import ErrorBoundary from './components/ErrorBoundary'
+
+// Páginas con lazy loading (code splitting por ruta)
+const PaginaLogin = lazy(() => import('./pages/PaginaLogin'))
+const PaginaRegistro = lazy(() => import('./pages/PaginaRegistro'))
+const PaginaRecuperarContrasena = lazy(() => import('./pages/PaginaRecuperarContrasena'))
+const PaginaRestablecerContrasena = lazy(() => import('./pages/PaginaRestablecerContrasena'))
+const PaginaDashboard = lazy(() => import('./pages/PaginaDashboard'))
+const PaginaComuneros = lazy(() => import('./pages/PaginaComuneros'))
+const PaginaMotivosAporte = lazy(() => import('./pages/PaginaMotivosAporte'))
+const PaginaCobroAportes = lazy(() => import('./pages/PaginaCobroAportes'))
+const PaginaCobroAportesPorComunero = lazy(() => import('./pages/PaginaCobroAportesPorComunero'))
+const PaginaMultas = lazy(() => import('./pages/PaginaMultas'))
+const PaginaMovimientos = lazy(() => import('./pages/PaginaMovimientos'))
+const PaginaConsolidacion = lazy(() => import('./pages/PaginaConsolidacion'))
+const PaginaMisCuentas = lazy(() => import('./pages/PaginaMisCuentas'))
+const PaginaNotificaciones = lazy(() => import('./pages/PaginaNotificaciones'))
+const PaginaDirectiva = lazy(() => import('./pages/PaginaDirectiva'))
+const PaginaDatosComunitarios = lazy(() => import('./pages/PaginaDatosComunitarios'))
+const PaginaPerfil = lazy(() => import('./pages/PaginaPerfil'))
+
+// Spinner de carga para Suspense
+function LoadingFallback() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex flex-col items-center gap-3">
+        <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+        <p className="text-sm text-gray-500">Cargando…</p>
+      </div>
+    </div>
+  )
+}
 
 function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -59,43 +75,46 @@ function App() {
             ¿Deseas recibir notificaciones sobre tus aportes, multas y novedades de la comunidad?
           </p>
           <div className="flex gap-3 justify-center">
-            <button onClick={() => setShowPrompt(false)} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 bg-gray-100 rounded-lg">Ahora no</button>
-            <button onClick={handleActivar} className="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Activar</button>
+            <button type="button" onClick={() => setShowPrompt(false)} className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 bg-gray-100 rounded-lg">Ahora no</button>
+            <button type="button" onClick={handleActivar} className="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Activar</button>
           </div>
         </div>
       )}
 
-    <Routes>
-      <Route path="/login" element={<PaginaLogin />} />
-      <Route path="/registro" element={<PaginaRegistro />} />
-      <Route path="/recuperar-contrasena" element={<PaginaRecuperarContrasena />} />
-      <Route path="/restablecer-contrasena/:token" element={<PaginaRestablecerContrasena />} />
+    <Suspense fallback={<LoadingFallback />}>
+      <Routes>
+        <Route path="/login" element={<PaginaLogin />} />
+        <Route path="/registro" element={<PaginaRegistro />} />
+        <Route path="/recuperar-contrasena" element={<PaginaRecuperarContrasena />} />
+        <Route path="/restablecer-contrasena/:token" element={<PaginaRestablecerContrasena />} />
 
-      <Route
-        path="/"
-        element={
-          <RutaProtegida>
-            <DashboardLayout />
-          </RutaProtegida>
-        }
-      >
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<PaginaDashboard />} />
-        <Route path="comuneros" element={<PaginaComuneros />} />
-        <Route path="motivos-aporte" element={<PaginaMotivosAporte />} />
-        <Route path="cobro-aportes" element={<PaginaCobroAportes />} />
-        <Route path="cobro-aportes/comunero" element={<PaginaCobroAportesPorComunero />} />
-        <Route path="multas" element={<ErrorBoundary><PaginaMultas /></ErrorBoundary>} />
-        <Route path="movimientos" element={<PaginaMovimientos />} />
-        <Route path="consolidacion" element={<ErrorBoundary><PaginaConsolidacion /></ErrorBoundary>} />
-        <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
-        <Route path="notificaciones" element={<PaginaNotificaciones />} />
-        <Route path="admin/directiva" element={<PaginaDirectiva />} />
-        <Route path="admin/datos-comunitarios" element={<PaginaDatosComunitarios />} />
-      </Route>
+        <Route
+          path="/"
+          element={
+            <RutaProtegida>
+              <DashboardLayout />
+            </RutaProtegida>
+          }
+        >
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<PaginaDashboard />} />
+          <Route path="comuneros" element={<PaginaComuneros />} />
+          <Route path="motivos-aporte" element={<PaginaMotivosAporte />} />
+          <Route path="cobro-aportes" element={<PaginaCobroAportes />} />
+          <Route path="cobro-aportes/comunero" element={<PaginaCobroAportesPorComunero />} />
+          <Route path="multas" element={<ErrorBoundary><PaginaMultas /></ErrorBoundary>} />
+          <Route path="movimientos" element={<PaginaMovimientos />} />
+          <Route path="consolidacion" element={<ErrorBoundary><PaginaConsolidacion /></ErrorBoundary>} />
+          <Route path="mis-cuentas" element={<PaginaMisCuentas />} />
+          <Route path="notificaciones" element={<PaginaNotificaciones />} />
+          <Route path="perfil" element={<PaginaPerfil />} />
+          <Route path="admin/directiva" element={<PaginaDirectiva />} />
+          <Route path="admin/datos-comunitarios" element={<PaginaDatosComunitarios />} />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </Suspense>
     </>
   )
 }

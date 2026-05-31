@@ -12,10 +12,6 @@ export default function PaginaPerfil() {
   const [form, setForm] = useState({ telefono: '', correo_electronico: '' });
   const actualizarUsuario = useAuthStore((s) => s.actualizarUsuario);
 
-  useEffect(() => {
-    cargarPerfil();
-  }, []);
-
   const cargarPerfil = async () => {
     try {
       setLoading(true);
@@ -32,6 +28,10 @@ export default function PaginaPerfil() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    cargarPerfil();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -54,7 +54,7 @@ export default function PaginaPerfil() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        <div className="animate-spin rounded-full size-8 border-b-2 border-blue-600" />
       </div>
     );
   }
@@ -159,7 +159,7 @@ export default function PaginaPerfil() {
             ) : (
               <p className="text-gray-500 mb-4">No has registrado información de contacto.</p>
             )}
-            <button onClick={() => setEditando(true)} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+            <button type="button" onClick={() => setEditando(true)} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
               Editar Información
             </button>
           </div>

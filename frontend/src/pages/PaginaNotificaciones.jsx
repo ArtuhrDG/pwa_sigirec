@@ -9,10 +9,6 @@ export default function PaginaNotificaciones() {
   const [error, setError] = useState('');
   const { estado, verificarYSubscribir, desubscribir } = usePushSubscription();
 
-  useEffect(() => {
-    cargarDatos();
-  }, []);
-
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -25,6 +21,10 @@ export default function PaginaNotificaciones() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    cargarDatos();
+  }, []);
 
   const handleMarcarLeida = async (id) => {
     await marcarLeida(id);

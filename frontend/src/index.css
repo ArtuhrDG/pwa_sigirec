@@ -88,3 +88,62 @@
     transform: translate(-50%, 0);
   }
 }
+
+/* =============================================================================
+   Responsive & Mobile Utilities
+   ============================================================================= */
+
+/* Safe area para dispositivos con notch (iPhone X+) */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Evitar zoom automático en inputs en iOS (font-size < 16px causa zoom) */
+@layer base {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  @media (min-width: 640px) {
+    input,
+    select,
+    textarea {
+      font-size: 14px;
+    }
+  }
+}
+
+/* Scrollbar delgado para paneles laterales */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 2px;
+}
+
+/* Touch-friendly: botones con area mínima de 44px (WCAG 2.5.8) */
+@layer base {
+  @media (pointer: coarse) {
+    button,
+    [role="button"],
+    a {
+      min-height: 44px;
+    }
+  }
+}
+

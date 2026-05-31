@@ -27,7 +27,7 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
+    <div className="flex min-h-dvh bg-gray-100 overflow-hidden">
       <Sidebar onLogout={handleLogout} />
       <main className="flex-1 overflow-y-auto flex flex-col">
         <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
@@ -35,10 +35,11 @@ export default function DashboardLayout() {
             <NotificacionesDropdown />
             <div ref={menuRef} className="relative">
               <button
+                type="button"
                 onClick={() => setMenuAbierto(!menuAbierto)}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
               >
-                <div className="w-8 h-8 bg-purple-200 rounded-full flex items-center justify-center">
+                <div className="size-8 bg-purple-200 rounded-full flex items-center justify-center">
                   <span className="text-purple-700 font-bold text-sm">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
                 </div>
                 <span className="hidden sm:inline font-medium">{usuario?.nombre_usuario}</span>
@@ -50,6 +51,7 @@ export default function DashboardLayout() {
               {menuAbierto && (
                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
                   <button
+                    type="button"
                     onClick={() => { setMenuAbierto(false); setPerfilAbierto(true); }}
                     className="w-full flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors text-sm rounded-t-lg"
                   >
@@ -58,6 +60,7 @@ export default function DashboardLayout() {
                   </button>
                   <div className="border-t border-gray-100" />
                   <button
+                    type="button"
                     onClick={handleLogout}
                     className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 transition-colors text-sm rounded-b-lg"
                   >

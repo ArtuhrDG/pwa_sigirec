@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useAuthStore from '../context/authStore';
 import { obtenerGruposAccesibles } from '../utils/permisos';
@@ -37,29 +37,35 @@ export default function Sidebar({ onLogout }) {
 
   const grupoContieneRutaActiva = (grupo) => grupo.modulos.some((m) => isActive(m.path));
 
-  grupos.forEach((g) => {
-    if (grupoContieneRutaActiva(g) && gruposExpandidos[g.id] === undefined) {
-      gruposExpandidos[g.id] = true;
-    }
-  });
+  // Auto-expandir grupos que contienen la ruta activa (solo al primer render)
+  const gruposConRutaActiva = useMemo(() => {
+    const activos = {};
+    grupos.forEach((g) => {
+      if (grupoContieneRutaActiva(g)) activos[g.id] = true;
+    });
+    return activos;
+  }, [location.pathname]);
+
+  const gruposFinales = { ...gruposConRutaActiva, ...gruposExpandidos };
 
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-50 bg-purple-700 text-white p-2 rounded-lg shadow-lg"
+        className="lg:hidden fixed top-4 left-4 z-50 bg-purple-700 text-white p-2.5 rounded-lg shadow-lg min-h-[44px] min-w-[44px]"
         aria-label="Abrir menú"
       >
         <IconoMenu size={24} />
       </button>
 
-      {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setIsOpen(false)} />}
+      {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" role="button" tabIndex={0} aria-label="Cerrar menú" onClick={() => setIsOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setIsOpen(false)} />}
 
       <aside className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg z-40 transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} w-72`}>
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-gray-200">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-700 rounded-lg flex items-center justify-center">
+              <div className="size-10 bg-purple-700 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold">S</span>
               </div>
               <div>
@@ -67,14 +73,14 @@ export default function Sidebar({ onLogout }) {
                 <p className="text-xs text-gray-500">Menú</p>
               </div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+            <button type="button" onClick={() => setIsOpen(false)} className="lg:hidden p-2.5 rounded-lg hover:bg-gray-100 min-h-[44px] min-w-[44px]" aria-label="Cerrar menú">
               <IconoCerrar size={20} />
             </button>
           </div>
 
           <div className="p-4 border-b border-gray-200 bg-purple-50">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
+              <div className="size-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-purple-700 font-bold text-lg">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
               </div>
               <div className="flex-1 min-w-0">
@@ -86,12 +92,13 @@ export default function Sidebar({ onLogout }) {
 
           <nav className="flex-1 overflow-y-auto p-4">
             {grupos.map((grupo) => {
-              const expandido = gruposExpandidos[grupo.id] ?? grupoContieneRutaActiva(grupo);
+              const expandido = gruposFinales[grupo.id] ?? false;
               return (
                 <div key={grupo.id} className="mb-3">
                   <button
+                    type="button"
                     onClick={() => toggleGrupo(grupo.id)}
-                    className="flex items-center justify-between w-full px-3 py-2 rounded-lg text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-gray-100 transition-colors"
+                    className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-gray-100 transition-colors min-h-[44px]"
                   >
                     <span>{grupo.label}</span>
                     <svg className={`w-4 h-4 transition-transform ${expandido ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,8 +133,9 @@ export default function Sidebar({ onLogout }) {
 
           <div className="p-4 border-t border-gray-200">
             <button
+              type="button"
               onClick={onLogout}
-              className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+              className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors min-h-[44px]"
             >
               <IconoSalir size={20} />
               <span className="font-medium">Cerrar Sesión</span>
