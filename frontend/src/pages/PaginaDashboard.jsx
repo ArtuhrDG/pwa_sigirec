@@ -1,7 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { obtenerDashboard, obtenerMovimientosRecientes, obtenerTendenciaMensual, obtenerDistribucionGastos, obtenerDistribucionIngresos } from '../services/servicioDashboard';
 import useAuthStore from '../context/authStore';
-import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+
+const TendenciaChart = lazy(() => import('../components/TendenciaChart'));
+const ComparacionChart = lazy(() => import('../components/ComparacionChart'));
+const DistribucionChart = lazy(() => import('../components/DistribucionChart'));
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
 
@@ -159,33 +162,16 @@ export default function PaginaDashboard() {
             <>
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-bold text-gray-800 mb-4">Tendencia Mensual</h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={tendencia.map(t => ({ ...t, mes: formatearMes(t.mes) }))}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="mes" />
-                    <YAxis />
-                    <Tooltip formatter={(v) => formatearMoneda(v)} />
-                    <Legend />
-                    <Line type="monotone" dataKey="ingresos" stroke="#3B82F6" strokeWidth={2} name="Ingresos" />
-                    <Line type="monotone" dataKey="gastos" stroke="#EF4444" strokeWidth={2} name="Gastos" />
-                    <Line type="monotone" dataKey="saldo" stroke="#10B981" strokeWidth={2} name="Saldo" />
-                  </LineChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<div className="h-[300px] flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>}>
+                  <TendenciaChart tendencia={tendencia} formatearMes={formatearMes} formatearMoneda={formatearMoneda} />
+                </Suspense>
               </div>
 
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-bold text-gray-800 mb-4">Comparación Mensual</h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={tendencia.map(t => ({ ...t, mes: formatearMes(t.mes) }))}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="mes" />
-                    <YAxis />
-                    <Tooltip formatter={(v) => formatearMoneda(v)} />
-                    <Legend />
-                    <Bar dataKey="ingresos" fill="#3B82F6" name="Ingresos" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="gastos" fill="#EF4444" name="Gastos" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<div className="h-[300px] flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>}>
+                  <ComparacionChart tendencia={tendencia} formatearMes={formatearMes} formatearMoneda={formatearMoneda} />
+                </Suspense>
               </div>
             </>
           )}
@@ -194,27 +180,17 @@ export default function PaginaDashboard() {
             {distIngresos.length > 0 && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-bold text-gray-800 mb-4">Ingresos por Categoría</h2>
-                <ResponsiveContainer width="100%" height={260}>
-                  <PieChart>
-                    <Pie data={distIngresos} dataKey="total" nameKey="nombre" cx="50%" cy="50%" outerRadius={80} label={({ nombre, percent }) => `${nombre} ${(percent * 100).toFixed(0)}%`}>
-                      {distIngresos.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(v) => formatearMoneda(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<div className="h-[260px] flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>}>
+                  <DistribucionChart distData={distIngresos} colors={COLORS} formatearMoneda={formatearMoneda} />
+                </Suspense>
               </div>
             )}
             {distGastos.length > 0 && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-lg font-bold text-gray-800 mb-4">Gastos por Categoría</h2>
-                <ResponsiveContainer width="100%" height={260}>
-                  <PieChart>
-                    <Pie data={distGastos} dataKey="total" nameKey="nombre" cx="50%" cy="50%" outerRadius={80} label={({ nombre, percent }) => `${nombre} ${(percent * 100).toFixed(0)}%`}>
-                      {distGastos.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                    </Pie>
-                    <Tooltip formatter={(v) => formatearMoneda(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<div className="h-[260px] flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>}>
+                  <DistribucionChart distData={distGastos} colors={COLORS} formatearMoneda={formatearMoneda} />
+                </Suspense>
               </div>
             )}
           </div>
