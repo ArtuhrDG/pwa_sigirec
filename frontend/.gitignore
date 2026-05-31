@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# agentes
+.agents
+.claude
+.continue
+
+#sw development
+dev-dist
+
+# Temporary developer scratch scripts
+scratch/

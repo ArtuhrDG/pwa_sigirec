@@ -140,16 +140,19 @@ export default function PaginaCobroAportes() {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+          <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input type="text" placeholder="Buscar comunero..." value={busquedaComunero} onChange={(e) => setBusquedaComunero(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
           </div>
-          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
-            <option value="todos">Todos</option>
-            <option value="pendientes">Solo pendientes</option>
-            <option value="completados">Completados</option>
-          </select>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="todos">Todos los aportes</option>
+              <option value="pendientes">Solo pendientes</option>
+              <option value="completados">Completados</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -185,56 +188,56 @@ export default function PaginaCobroAportes() {
               <div key={idx} className="bg-white rounded-lg shadow-md overflow-hidden">
                 <button type="button"
                   onClick={() => setMotivoExpandido(motivoExpandido === idx ? null : idx)}
-                  className="w-full px-6 py-4 flex justify-between items-center hover:bg-gray-50 transition-colors"
+                  className="w-full px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 hover:bg-gray-50 transition-colors text-left"
                 >
-                  <div className="text-left">
-                    <h3 className="text-lg font-bold text-gray-800">{motivo.descripcion}</h3>
-                    <div className="flex items-center gap-2 flex-wrap mt-1">
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">{motivo.tipo_aporte}</span>
-                      {motivo.es_voluntario && <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Voluntario</span>}
-                      {motivo.aplica_por_medidor && <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Por medidor</span>}
-                      {motivo.monto_base && <span className="text-xs text-gray-500">${Number(motivo.monto_base).toFixed(2)}</span>}
+                  <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-bold text-gray-800 break-words">{motivo.descripcion}</h3>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap mt-1.5">
+                      <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">{motivo.tipo_aporte}</span>
+                      {motivo.es_voluntario && <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Voluntario</span>}
+                      {motivo.aplica_por_medidor && <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Por medidor</span>}
+                      {motivo.monto_base && <span className="text-[10px] sm:text-xs text-gray-500 font-medium">${Number(motivo.monto_base).toFixed(2)}</span>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="text-sm font-medium">
-                        <span className="text-red-600">{pendientesFiltrados.length} pendientes</span>
-                        {' | '}
-                        <span className="text-green-600">{registradosFiltrados.length} pagados/exceptuados</span>
-                      </p>
+                  <div className="flex items-center justify-between sm:justify-end gap-4 border-t pt-3 sm:border-t-0 sm:pt-0 border-gray-100 flex-shrink-0">
+                    <div className="text-xs sm:text-sm font-medium text-gray-600">
+                      <span className="text-red-600 font-semibold">{pendientesFiltrados.length} pendientes</span>
+                      <span className="mx-1.5 text-gray-300">|</span>
+                      <span className="text-green-600 font-semibold">{registradosFiltrados.length} pagados</span>
                     </div>
-                    <IconoChevron className={`transition-transform duration-200 ${motivoExpandido === idx ? 'rotate-180' : ''}`} size={24} />
+                    <IconoChevron className={`text-gray-400 transition-transform duration-200 ${motivoExpandido === idx ? 'rotate-180' : ''}`} size={20} />
                   </div>
                 </button>
 
                 {motivoExpandido === idx && (
-                  <div className="border-t px-6 py-4">
+                  <div className="border-t px-4 sm:px-6 py-4">
                     <div className="mb-4">
-                      <label className="text-sm font-semibold text-gray-700">Pendientes de cobro ({pendientesFiltrados.length})</label>
+                      <label className="text-xs sm:text-sm font-bold text-gray-500 uppercase tracking-wider">Pendientes de cobro ({pendientesFiltrados.length})</label>
                       {pendientesFiltrados.length === 0 ? (
                         <p className="text-green-600 text-sm mt-1">No hay comuneros pendientes</p>
                       ) : (
-                        <div className="space-y-2 mt-2">
+                        <div className="space-y-3 mt-2">
                           {pendientesFiltrados.map((p) => {
                             const montoTotal = calcularMonto(motivo, p);
                             return (
-                              <div key={p.id_comunero} className="flex justify-between items-center bg-gray-50 rounded-lg p-3">
-                                <div>
-                                  <p className="font-medium text-gray-800">{p.nombres} {p.apellidos}</p>
-                                  <p className="text-xs text-gray-500">{p.cedula} - {p.sector}{motivo.aplica_por_medidor ? ` (${p.cantidad_medidores} medidor${p.cantidad_medidores !== 1 ? 'es' : ''})` : ''}</p>
-                                  {montoTotal !== null && <p className="text-xs text-blue-600 font-medium">Monto: ${montoTotal.toFixed(2)}</p>}
+                              <div key={p.id_comunero} className="flex flex-col sm:flex-row sm:justify-between sm:items-center bg-gray-50 rounded-lg p-3 gap-3">
+                                <div className="flex-1">
+                                  <p className="font-semibold text-gray-800 text-sm sm:text-base">{p.nombres} {p.apellidos}</p>
+                                  <p className="text-xs text-gray-500 mt-0.5">{p.cedula} — {p.sector}{motivo.aplica_por_medidor ? ` (${p.cantidad_medidores} medidor${p.cantidad_medidores !== 1 ? 'es' : ''})` : ''}</p>
+                                  {montoTotal !== null && <p className="text-xs text-blue-600 font-semibold mt-1">Monto a cobrar: ${montoTotal.toFixed(2)}</p>}
                                 </div>
-                                <div className="flex gap-2">
+                                <div className="flex gap-2 w-full sm:w-auto flex-shrink-0">
                                   <button type="button"
                                     onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'cobrar' }); setMetodoPago('efectivo'); }}
-                                    className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
+                                    className="flex-1 sm:flex-none justify-center text-center px-4 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors"
                                   >
                                     Cobrar
                                   </button>
                                   <button type="button"
                                     onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'exceptuar' }); setDetalleExceptuar(''); }}
-                                    className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
+                                    className="flex-1 sm:flex-none justify-center text-center px-4 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors"
                                   >
                                     Exceptuar
                                   </button>
@@ -248,15 +251,15 @@ export default function PaginaCobroAportes() {
 
                     {registradosFiltrados.length > 0 && (
                       <div>
-                        <label className="text-sm font-semibold text-gray-700">Procesados ({registradosFiltrados.length})</label>
+                        <label className="text-xs sm:text-sm font-bold text-gray-500 uppercase tracking-wider">Procesados ({registradosFiltrados.length})</label>
                         <div className="space-y-2 mt-2">
                           {registradosFiltrados.map((p) => (
-                            <div key={p.id_comunero} className="flex justify-between items-center bg-green-50 rounded-lg p-3">
+                            <div key={p.id_comunero} className="flex flex-col sm:flex-row sm:justify-between sm:items-start md:items-center bg-green-50 rounded-lg p-3 gap-2">
                               <div>
-                                <p className="font-medium text-gray-800">{p.nombres} {p.apellidos}</p>
-                                <p className="text-xs text-gray-500">{p.cedula} - {p.sector}</p>
+                                <p className="font-semibold text-gray-800 text-sm">{p.nombres} {p.apellidos}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">{p.cedula} — {p.sector}</p>
                               </div>
-                              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                              <span className={`w-fit text-center text-xs px-2.5 py-0.5 rounded-full font-semibold ${
                                 p.estado === 'pagado' ? 'bg-green-200 text-green-800' :
                                 p.estado === 'exceptuado' ? 'bg-red-200 text-red-800' :
                                 'bg-gray-200 text-gray-800'

@@ -182,32 +182,35 @@ export default function PaginaMotivosAporte() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-blue-100 text-sm font-medium mb-1">Total Motivos</p>
-          <p className="text-2xl font-bold">{totalStats.total}</p>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+          <p className="text-blue-100 text-xs sm:text-sm font-medium mb-1 truncate">Motivos</p>
+          <p className="text-base sm:text-2xl font-bold truncate">{totalStats.total}</p>
         </div>
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-green-100 text-sm font-medium mb-1">Activos</p>
-          <p className="text-2xl font-bold">{totalStats.activos}</p>
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+          <p className="text-green-100 text-xs sm:text-sm font-medium mb-1 truncate">Activos</p>
+          <p className="text-base sm:text-2xl font-bold truncate">{totalStats.activos}</p>
         </div>
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-purple-100 text-sm font-medium mb-1">Total Recaudado</p>
-          <p className="text-2xl font-bold">${Number(totalStats.recaudado).toFixed(2)}</p>
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+          <p className="text-purple-100 text-xs sm:text-sm font-medium mb-1 truncate">Recaudado</p>
+          <p className="text-base sm:text-2xl font-bold truncate">${Number(totalStats.recaudado).toFixed(2)}</p>
         </div>
       </div>
 
       {/* Filtros */}
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-            <input type="text" placeholder="Buscar por descripción o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+          <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
+            <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input type="text" placeholder="Buscar por descripción o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
           </div>
-          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="">Todos los tipos</option>
-            {tipos.map((t) => <option key={t.id_tipo_aporte} value={t.id_tipo_aporte}>{t.nombre_tipo_aporte}</option>)}
-          </select>
+          <div className="min-w-[160px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los tipos</option>
+              {tipos.map((t) => <option key={t.id_tipo_aporte} value={t.id_tipo_aporte}>{t.nombre_tipo_aporte}</option>)}
+            </select>
+          </div>
         </div>
       </div>
 

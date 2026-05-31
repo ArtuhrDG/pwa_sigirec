@@ -239,9 +239,19 @@ export default function PaginaComuneros() {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Gestión de Comuneros</h1>
-        <p className="text-gray-600">Administra los miembros de la comunidad</p>
+      <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Gestión de Comuneros</h1>
+          <p className="text-gray-600">Administra los miembros de la comunidad</p>
+        </div>
+        <button
+          type="button"
+          onClick={abrirModalCrear}
+          className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm sm:text-base"
+        >
+          <IconoAgregar size={20} />
+          Nuevo Comunero
+        </button>
       </div>
 
       {error && (
@@ -273,47 +283,43 @@ export default function PaginaComuneros() {
 
       {/* Filters */}
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="relative">
-            <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+          <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
+            <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
               type="text"
               placeholder="Buscar por nombre, apellido o cédula..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
             />
           </div>
 
-          <select
-            value={estadoFiltro}
-            onChange={(e) => setEstadoFiltro(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">Todos los estados</option>
-            <option value="activo">Activos</option>
-            <option value="inactivo">Inactivos</option>
-          </select>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select
+              value={estadoFiltro}
+              onChange={(e) => setEstadoFiltro(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+            >
+              <option value="">Todos los estados</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
+          </div>
 
-          <select
-            value={sectorFiltro}
-            onChange={(e) => setSectorFiltro(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">Todos los sectores</option>
-            {sectores.map((s) => (
-              <option key={s.id_sector} value={s.id_sector}>{s.nombre_sector}</option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={abrirModalCrear}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
-          >
-            <IconoAgregar size={20} />
-            Nuevo Comunero
-          </button>
+          <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select
+              value={sectorFiltro}
+              onChange={(e) => setSectorFiltro(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+            >
+              <option value="">Todos los sectores</option>
+              {sectores.map((s) => (
+                <option key={s.id_sector} value={s.id_sector}>{s.nombre_sector}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

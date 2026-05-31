@@ -214,7 +214,6 @@ export default function PaginaDashboard() {
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
                       <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
                     </tr>
@@ -226,11 +225,6 @@ export default function PaginaDashboard() {
                       return (
                         <tr key={m.id_movimiento} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                              {m.tipo_movimiento?.nombre_tipo_movimiento || (esIngreso ? 'Ingreso' : 'Egreso')}
-                            </span>
-                          </td>
                           <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
                           <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
                             {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}

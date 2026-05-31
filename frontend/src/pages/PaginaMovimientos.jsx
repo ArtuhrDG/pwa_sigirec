@@ -259,36 +259,53 @@ export default function PaginaMovimientos() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       {resumen && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
-            <p className="text-green-100 text-sm font-medium mb-1">Total Ingresos</p>
-            <p className="text-2xl font-bold">${resumen.total_ingresos.toFixed(2)}</p>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+            <p className="text-green-100 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
+              <span className="hidden xs:inline">Total </span>Ingresos
+            </p>
+            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.total_ingresos.toFixed(2)}</p>
           </div>
-          <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-4 text-white">
-            <p className="text-red-100 text-sm font-medium mb-1">Total Egresos</p>
-            <p className="text-2xl font-bold">${resumen.total_egresos.toFixed(2)}</p>
+          <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+            <p className="text-red-100 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
+              <span className="hidden xs:inline">Total </span>Egresos
+            </p>
+            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.total_egresos.toFixed(2)}</p>
           </div>
-          <div className={`bg-gradient-to-br rounded-lg shadow-md p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
-            <p className="text-opacity-90 text-sm font-medium mb-1">Saldo</p>
-            <p className="text-2xl font-bold">${resumen.saldo.toFixed(2)}</p>
+          <div className={`bg-gradient-to-br rounded-lg shadow-md p-2.5 sm:p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
+            <p className="text-opacity-90 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Saldo</p>
+            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.saldo.toFixed(2)}</p>
           </div>
         </div>
       )}
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <input type="text" placeholder="Buscar por detalle..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
-          <select value={filtroTipo} onChange={(e) => { setFiltroTipo(e.target.value); setFiltroIdTipo(''); }} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="">Todos los tipos</option>
-            <option value="ingreso">Ingresos</option>
-            <option value="egreso">Egresos</option>
-          </select>
-          <select value={filtroIdTipo} onChange={(e) => setFiltroIdTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-            <option value="">Todos los motivos</option>
-            {tiposParaFiltro.map((t) => <option key={t.id_tipo_movimiento} value={t.id_tipo_movimiento}>{t.nombre_tipo_movimiento}</option>)}
-          </select>
-          <input type="date" value={filtroFechaDesde} onChange={(e) => setFiltroFechaDesde(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Fecha desde" />
-          <input type="date" value={filtroFechaHasta} onChange={(e) => setFiltroFechaHasta(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Fecha hasta" />
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-5 md:overflow-visible md:pb-0">
+          <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <input type="text" placeholder="Buscar por detalle..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroTipo} onChange={(e) => { setFiltroTipo(e.target.value); setFiltroIdTipo(''); }} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los tipos</option>
+              <option value="ingreso">Ingresos</option>
+              <option value="egreso">Egresos</option>
+            </select>
+          </div>
+          <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroIdTipo} onChange={(e) => setFiltroIdTipo(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los motivos</option>
+              {tiposParaFiltro.map((t) => <option key={t.id_tipo_movimiento} value={t.id_tipo_movimiento}>{t.nombre_tipo_movimiento}</option>)}
+            </select>
+          </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full flex items-center gap-1.5">
+            <span className="text-xs text-gray-500 flex-shrink-0 md:hidden">Desde:</span>
+            <input type="date" value={filtroFechaDesde} onChange={(e) => setFiltroFechaDesde(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full flex items-center gap-1.5">
+            <span className="text-xs text-gray-500 flex-shrink-0 md:hidden">Hasta:</span>
+            <input type="date" value={filtroFechaHasta} onChange={(e) => setFiltroFechaHasta(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
         </div>
       </div>
 

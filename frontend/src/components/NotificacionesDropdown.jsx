@@ -48,7 +48,7 @@ export default function NotificacionesDropdown() {
       </button>
 
       {abierto && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-md sm:absolute sm:top-full sm:left-auto sm:right-0 sm:translate-x-0 sm:w-80 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 z-50">
           <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center">
             <h3 className="font-semibold text-gray-800">Notificaciones</h3>
             {noLeidas > 0 && <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">{noLeidas} nuevas</span>}

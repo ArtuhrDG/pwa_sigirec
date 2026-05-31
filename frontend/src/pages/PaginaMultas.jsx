@@ -334,40 +334,49 @@ export default function PaginaMultas() {
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-red-100 text-sm font-medium mb-1">Total Pendiente</p>
-          <p className="text-2xl font-bold">${stats.pendientes.toFixed(2)}</p>
-          <p className="text-red-100 text-sm">{stats.cantidadPendientes} multas</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
+          <p className="text-red-100 text-xs sm:text-sm font-medium mb-1 truncate">Pendiente</p>
+          <p className="text-lg sm:text-2xl font-bold">${stats.pendientes.toFixed(2)}</p>
+          <p className="text-red-100 text-[10px] sm:text-xs truncate">{stats.cantidadPendientes} multas</p>
         </div>
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-green-100 text-sm font-medium mb-1">Total Pagado</p>
-          <p className="text-2xl font-bold">${stats.pagadas.toFixed(2)}</p>
-          <p className="text-green-100 text-sm">{stats.cantidadPagadas} multas</p>
+        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
+          <p className="text-green-100 text-xs sm:text-sm font-medium mb-1 truncate">Pagado</p>
+          <p className="text-lg sm:text-2xl font-bold">${stats.pagadas.toFixed(2)}</p>
+          <p className="text-green-100 text-[10px] sm:text-xs truncate">{stats.cantidadPagadas} multas</p>
         </div>
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-blue-100 text-sm font-medium mb-1">Total Multas</p>
-          <p className="text-2xl font-bold">{multas.length}</p>
+        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
+          <p className="text-blue-100 text-xs sm:text-sm font-medium mb-1 truncate">Total Multas</p>
+          <p className="text-lg sm:text-2xl font-bold">{multas.length}</p>
+          <p className="text-blue-100 text-[10px] sm:text-xs invisible sm:block">-</p>
         </div>
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-md p-4 text-white">
-          <p className="text-purple-100 text-sm font-medium mb-1">Pendientes</p>
-          <p className="text-2xl font-bold">{stats.cantidadPendientes}</p>
+        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
+          <p className="text-purple-100 text-xs sm:text-sm font-medium mb-1 truncate">Cant. Pendiente</p>
+          <p className="text-lg sm:text-2xl font-bold">{stats.cantidadPendientes}</p>
+          <p className="text-purple-100 text-[10px] sm:text-xs invisible sm:block">-</p>
         </div>
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input type="text" placeholder="Buscar por nombre o cédula..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
-          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
-            <option value="">Todos los estados</option>
-            <option value="pendiente">Pendientes</option>
-            <option value="pagado">Pagadas</option>
-          </select>
-          {!esSecretario && (
-            <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
-              <option value="">Todos los tipos</option>
-              {tipos.map((t) => <option key={t.id_tipo_multa} value={t.id_tipo_multa}>{t.nombre_tipo_multa}</option>)}
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+          <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <input type="text" placeholder="Buscar por nombre o cédula..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="pagado">Pagadas</option>
             </select>
+          </div>
+          {!esSecretario && (
+            <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
+              <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                <option value="">Todos los tipos</option>
+                {tipos.map((t) => <option key={t.id_tipo_multa} value={t.id_tipo_multa}>{t.nombre_tipo_multa}</option>)}
+              </select>
+            </div>
           )}
         </div>
       </div>

@@ -33,31 +33,37 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
 
   return (
     <div className={`bg-white rounded-lg shadow-md overflow-hidden border ${mostrarConsolidar ? 'border-gray-200' : 'border-green-200'}`}>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-4">
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <button type="button" onClick={() => setExpandido(!expandido)} className="flex-1 text-left">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2 py-0.5 rounded text-xs font-medium ${esMulta ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
                 {esMulta ? 'Multa' : 'Aporte'}
               </span>
-              <h3 className="text-lg font-bold text-gray-800">{grupo.nombre}</h3>
-              <span className="text-sm text-gray-500 font-medium">{grupo.anio}</span>
+              <h3 className="text-base sm:text-lg font-bold text-gray-800 break-words">{grupo.nombre}</h3>
+              <span className="text-xs sm:text-sm text-gray-500 font-medium">{grupo.anio}</span>
             </div>
-            <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs sm:text-sm text-gray-600">
               <span className="font-semibold text-gray-900">${grupo.total.toFixed(2)}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-gray-300 hidden sm:inline" />
               <span>{grupo.cantidad} pago{grupo.cantidad !== 1 ? 's' : ''}</span>
-              {grupo.sectores?.length > 0 && <span>{grupo.sectores.length} sector{grupo.sectores.length !== 1 ? 'es' : ''}</span>}
+              {grupo.sectores?.length > 0 && (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-gray-300 hidden sm:inline" />
+                  <span>{grupo.sectores.length} sector{grupo.sectores.length !== 1 ? 'es' : ''}</span>
+                </>
+              )}
             </div>
           </button>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 border-t pt-3 sm:border-t-0 sm:pt-0 border-gray-100">
             {mostrarConsolidar ? (
-              <button type="button" onClick={() => onConsolidar(grupo)} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+              <button type="button" onClick={() => onConsolidar(grupo)} className="w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors text-center">
                 Consolidar
               </button>
             ) : (
-              <span className="px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-lg">Consolidado</span>
+              <span className="w-full sm:w-auto text-center px-3 py-1.5 bg-green-50 text-green-700 text-xs sm:text-sm font-semibold rounded-lg">Consolidado</span>
             )}
-            <button type="button" onClick={() => setExpandido(!expandido)} className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
+            <button type="button" onClick={() => setExpandido(!expandido)} className="p-2 text-gray-400 hover:text-gray-600 transition-colors" aria-label="Expandir">
               {expandido ? <ChevronUp /> : <ChevronDown />}
             </button>
           </div>

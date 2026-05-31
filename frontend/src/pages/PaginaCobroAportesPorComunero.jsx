@@ -148,16 +148,19 @@ export default function PaginaCobroAportesPorComunero() {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+          <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input type="text" placeholder="Buscar comunero..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
           </div>
-          <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
-            <option value="todos">Todos</option>
-            <option value="pendientes">Con pendientes</option>
-            <option value="completados">Completados</option>
-          </select>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="todos">Todos</option>
+              <option value="pendientes">Con pendientes</option>
+              <option value="completados">Completados</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -175,73 +178,78 @@ export default function PaginaCobroAportesPorComunero() {
             <div key={item.comunero.id_comunero} className="bg-white rounded-lg shadow-md overflow-hidden">
               <button type="button"
                 onClick={() => setExpandido(expandido === idx ? null : idx)}
-                className="w-full px-5 py-3 flex justify-between items-center hover:bg-gray-50 transition-colors"
+                className="w-full px-4 sm:px-5 py-3.5 sm:py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 hover:bg-gray-50 transition-colors text-left"
               >
-                <div className="text-left">
-                  <h3 className="font-bold text-gray-800">{item.comunero.nombres} {item.comunero.apellidos}</h3>
-                  <p className="text-xs text-gray-500">{item.comunero.cedula} - {item.comunero.sector}</p>
+                <div className="flex-1">
+                  <h3 className="font-bold text-gray-800 text-sm sm:text-base break-words">{item.comunero.nombres} {item.comunero.apellidos}</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">{item.comunero.cedula} — {item.comunero.sector}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="text-right text-xs">
-                    {item.resumen.pendientes > 0 && <span className="text-red-600 font-medium">{item.resumen.pendientes} pend. </span>}
-                    {item.resumen.pagados > 0 && <span className="text-green-600 font-medium">{item.resumen.pagados} pag. </span>}
-                    {item.resumen.exceptuados > 0 && <span className="text-orange-600 font-medium">{item.resumen.exceptuados} exc. </span>}
-                    {item.resumen.total_pagado > 0 && <span className="text-gray-600 block font-semibold">${item.resumen.total_pagado.toFixed(2)}</span>}
+                <div className="flex items-center justify-between sm:justify-end gap-3 border-t pt-3 sm:border-t-0 sm:pt-0 border-gray-100 flex-shrink-0">
+                  <div className="text-xs font-semibold text-gray-600">
+                    {item.resumen.pendientes > 0 && <span className="text-red-600 mr-2">{item.resumen.pendientes} pend.</span>}
+                    {item.resumen.pagados > 0 && <span className="text-green-600 mr-2">{item.resumen.pagados} pag.</span>}
+                    {item.resumen.exceptuados > 0 && <span className="text-orange-600 mr-2">{item.resumen.exceptuados} exc.</span>}
+                    {item.resumen.total_pagado > 0 && <span className="text-gray-900 block sm:inline sm:ml-2">Total: ${item.resumen.total_pagado.toFixed(2)}</span>}
                   </div>
-                  <IconoChevron className={`transition-transform duration-200 ${expandido === idx ? 'rotate-180' : ''}`} size={20} />
+                  <IconoChevron className={`text-gray-400 transition-transform duration-200 ${expandido === idx ? 'rotate-180' : ''}`} size={20} />
                 </div>
               </button>
 
               {expandido === idx && (
-                <div className="border-t px-5 py-3">
+                <div className="border-t px-4 sm:px-5 py-3">
                   {item.registros.length === 0 ? (
                     <p className="text-gray-500 text-sm">Sin registros</p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       {item.registros.map((r) => {
                         const montoTotal = r.monto_base ? (r.aplica_por_medidor ? Number(r.monto_base) * (item.comunero.cantidad_medidores || 1) : Number(r.monto_base)) : null;
                         return (
-                          <div key={`${r.id_motivo_aporte}-${item.comunero.id_comunero}`} className={`flex justify-between items-center rounded-lg p-3 ${r.estado === 'pendiente' ? 'bg-gray-50' : r.estado === 'pagado' ? 'bg-green-50' : 'bg-red-50'}`}>
+                          <div key={`${r.id_motivo_aporte}-${item.comunero.id_comunero}`} className={`flex flex-col sm:flex-row sm:justify-between sm:items-center rounded-lg p-3 gap-3 ${r.estado === 'pendiente' ? 'bg-gray-50' : r.estado === 'pagado' ? 'bg-green-50' : 'bg-red-50'}`}>
                             <div className="flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-medium text-gray-800 text-sm">{r.motivo_descripcion}</p>
-                                <span className="text-xs px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">{r.tipo_aporte}</span>
-                                {r.es_voluntario && <span className="text-xs px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">Voluntario</span>}
-                                {r.aplica_por_medidor && <span className="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">x{item.comunero.cantidad_medidores} med.</span>}
+                                <p className="font-semibold text-gray-800 text-sm break-words">{r.motivo_descripcion}</p>
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-indigo-100 text-indigo-700">{r.tipo_aporte}</span>
+                                {r.es_voluntario && <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-purple-100 text-purple-700">Voluntario</span>}
+                                {r.aplica_por_medidor && <span className="text-[10px] px-1.5 py-0.5 rounded font-medium bg-amber-100 text-amber-700">x{item.comunero.cantidad_medidores} med.</span>}
                               </div>
                               {r.estado === 'pagado' && (
-                                <p className="text-xs text-gray-500 mt-0.5">
-                                  ${Number(r.monto || 0).toFixed(2)} | {r.tipo_contribucion === 'dinero' ? r.metodo_pago : r.detalle}
+                                <p className="text-xs text-gray-500 mt-1.5">
+                                  Recaudado: <span className="font-semibold text-gray-700">${Number(r.monto || 0).toFixed(2)}</span> — {r.tipo_contribucion === 'dinero' ? `Dinero (${r.metodo_pago})` : `Materiales (${r.detalle})`}
                                 </p>
                               )}
                               {r.estado === 'exceptuado' && r.detalle && (
-                                <p className="text-xs text-gray-500 mt-0.5">{r.detalle}</p>
+                                <p className="text-xs text-gray-500 mt-1.5">Motivo: <span className="font-medium text-gray-700">{r.detalle}</span></p>
+                              )}
+                              {r.estado === 'pendiente' && montoTotal !== null && (
+                                <p className="text-xs text-blue-600 font-semibold mt-1">Monto a cobrar: ${montoTotal.toFixed(2)}</p>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 ml-3">
+                            <div className="flex gap-2 w-full sm:w-auto sm:ml-3 flex-shrink-0">
                               {r.estado === 'pendiente' && (
                                 <>
                                   <button type="button"
                                     onClick={(e) => { e.stopPropagation(); setModalPago({ id_comunero: item.comunero.id_comunero, id_registro_aporte: r.id_registro_aporte, id_motivo_aporte: r.id_motivo_aporte, monto_base: r.monto_base, monto_calculado: montoTotal, aplica_por_medidor: r.aplica_por_medidor, es_voluntario: r.es_voluntario, accion: 'cobrar' }); setMetodoPago('efectivo'); }}
-                                    className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-xs rounded-lg transition-colors"
+                                    className="flex-1 sm:flex-none justify-center text-center px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-colors"
                                   >
                                     Cobrar
                                   </button>
                                   <button type="button"
                                     onClick={(e) => { e.stopPropagation(); setModalPago({ id_comunero: item.comunero.id_comunero, id_registro_aporte: r.id_registro_aporte, id_motivo_aporte: r.id_motivo_aporte, monto_base: r.monto_base, monto_calculado: montoTotal, aplica_por_medidor: r.aplica_por_medidor, es_voluntario: r.es_voluntario, accion: 'exceptuar' }); setDetalleExceptuar(''); }}
-                                    className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-xs rounded-lg transition-colors"
+                                    className="flex-1 sm:flex-none justify-center text-center px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg transition-colors"
                                   >
                                     Exceptuar
                                   </button>
                                 </>
                               )}
                               {r.estado === 'pagado' && (
-                                <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-green-200 text-green-800">
-                                  {r.tipo_contribucion === 'dinero' ? 'Pagado' : 'Material'}
+                                <span className="w-full sm:w-auto text-center text-xs px-2.5 py-1 rounded-full font-semibold bg-green-200 text-green-800">
+                                  {r.tipo_contribucion === 'dinero' ? 'Pagado' : 'Aporte Material'}
                                 </span>
                               )}
                               {r.estado === 'exceptuado' && (
-                                <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-red-200 text-red-800">Exceptuado</span>
+                                <span className="w-full sm:w-auto text-center text-xs px-2.5 py-1 rounded-full font-semibold bg-red-200 text-red-800">Exceptuado</span>
                               )}
                             </div>
                           </div>
