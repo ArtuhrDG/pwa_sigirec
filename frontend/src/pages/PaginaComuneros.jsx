@@ -307,6 +307,7 @@ export default function PaginaComuneros() {
           </select>
 
           <button
+            type="button"
             onClick={abrirModalCrear}
             className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
@@ -358,13 +359,13 @@ export default function PaginaComuneros() {
                 </div>
 
                 <div className="flex gap-2">
-                  <button onClick={() => abrirModalEditar(c)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                  <button type="button" onClick={() => abrirModalEditar(c)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                     <IconoEditar size={20} />
                   </button>
-                  <button onClick={() => handleCambiarEstado(c)} className={`p-2 rounded-lg transition-colors ${c.estado === 'activo' ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'}`} title={c.estado === 'activo' ? 'Desactivar' : 'Activar'}>
+                  <button type="button" onClick={() => handleCambiarEstado(c)} className={`p-2 rounded-lg transition-colors ${c.estado === 'activo' ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'}`} title={c.estado === 'activo' ? 'Desactivar' : 'Activar'}>
                     {c.estado === 'activo' ? <IconoCerrar size={20} /> : <IconoCheck size={20} />}
                   </button>
-                  <button onClick={() => setModalEliminar(c.id_comunero)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                  <button type="button" onClick={() => setModalEliminar(c.id_comunero)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
                     <IconoEliminar size={20} />
                   </button>
                 </div>
@@ -382,7 +383,7 @@ export default function PaginaComuneros() {
               <h2 className="text-xl font-bold text-gray-800">
                 {modal === 'crear' ? 'Nuevo Comunero' : 'Editar Comunero'}
               </h2>
-              <button onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700">
+              <button type="button" onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700">
                 <IconoCerrar size={24} />
               </button>
             </div>
@@ -482,10 +483,10 @@ export default function PaginaComuneros() {
               ¿Está seguro que desea eliminar este comunero? Esta acción no se puede deshacer.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+              <button type="button" onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                 Cancelar
               </button>
-              <button onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
+              <button type="button" onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
                 {loading ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>

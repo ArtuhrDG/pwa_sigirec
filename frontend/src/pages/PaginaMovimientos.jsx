@@ -13,7 +13,7 @@ function ConfirmarEliminarModal({ movimiento, onConfirm, onCancel, loading }) {
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Anular Movimiento</h2>
-          <button onClick={onCancel} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+          <button type="button" onClick={onCancel} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
         </div>
         <p className="text-gray-600">
           &iquest;Est&aacute; seguro de anular este movimiento de{' '}
@@ -23,8 +23,8 @@ function ConfirmarEliminarModal({ movimiento, onConfirm, onCancel, loading }) {
           {movimiento.tipo_movimiento?.nombre_tipo_movimiento} &mdash; {movimiento.detalle || 'Sin detalle'}
         </p>
         <div className="flex gap-3 mt-6">
-          <button onClick={onCancel} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-          <button onClick={onConfirm} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:bg-gray-400">
+          <button type="button" onClick={onCancel} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+          <button type="button" onClick={onConfirm} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:bg-gray-400">
             {loading ? 'Anulando...' : 'Anular'}
           </button>
         </div>
@@ -222,13 +222,13 @@ export default function PaginaMovimientos() {
           <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
         </div>
         <div className="flex gap-2 items-start">
-          <button onClick={() => abrirModalCrear('ingreso')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+          <button type="button" onClick={() => abrirModalCrear('ingreso')} className="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
             <IconoAgregar size={20} /> Nuevo Ingreso
           </button>
-          <button onClick={() => abrirModalCrear('egreso')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+          <button type="button" onClick={() => abrirModalCrear('egreso')} className="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
             <IconoAgregar size={20} /> Nuevo Egreso
           </button>
-          <button onClick={handleDescargarReporte} disabled={generandoReporte} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400">
+          <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400">
             {generandoReporte ? (
               <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
             ) : (
@@ -245,7 +245,7 @@ export default function PaginaMovimientos() {
           <div className="flex-1 text-sm text-amber-700">
             Los movimientos se guardar&aacute;n localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
           </div>
-          <button onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
+          <button type="button" onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
         </div>
       )}
 
@@ -298,52 +298,107 @@ export default function PaginaMovimientos() {
         <div className="bg-white rounded-lg shadow-md p-12 text-center"><p className="text-gray-600">No hay movimientos registrados</p></div>
       ) : (
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {movimientos.map((m) => {
-                const esConsolidado = m.consolidado;
-                return (
-                  <tr key={m.id_movimiento} className={`hover:bg-gray-50 ${m.estado !== 'activo' ? 'opacity-50' : ''}`}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                          {m.tipo_movimiento?.nombre_tipo_movimiento}
-                        </span>
-                        {esConsolidado && <span className="px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-700">consolidado</span>}
-                        {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-200 text-gray-600">anulado</span>}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
-                    <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso(m) ? 'text-green-600' : 'text-red-600'}`}>
-                      {m.estado === 'anulado' ? <span className="line-through">${Number(m.monto).toFixed(2)}</span> : `${esIngreso(m) ? '+' : '-'}$${Number(m.monto).toFixed(2)}`}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
-                      {m.estado === 'activo' && (
-                        <>
-                          <button onClick={() => abrirModalEditar(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Editar'}>
-                            <IconoEditar size={18} />
-                          </button>
-                          <button onClick={() => setEliminarTarget(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-red-600 hover:bg-red-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Anular'}>
-                            <IconoEliminar size={18} />
-                          </button>
-                        </>
+          {/* Vista de Tabla para Pantallas Medianas/Grandes */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {movimientos.map((m) => {
+                  const esConsolidado = m.consolidado;
+                  return (
+                    <tr key={m.id_movimiento} className={`hover:bg-gray-50 ${m.estado !== 'activo' ? 'opacity-50' : ''}`}>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            {m.tipo_movimiento?.nombre_tipo_movimiento}
+                          </span>
+                          {esConsolidado && <span className="px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-700">consolidado</span>}
+                          {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-200 text-gray-600">anulado</span>}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
+                      <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso(m) ? 'text-green-600' : 'text-red-600'}`}>
+                        {m.estado === 'anulado' ? <span className="line-through">${Number(m.monto).toFixed(2)}</span> : `${esIngreso(m) ? '+' : '-'}$${Number(m.monto).toFixed(2)}`}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
+                        {m.estado === 'activo' && (
+                          <>
+                            <button type="button" onClick={() => abrirModalEditar(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Editar'}>
+                              <IconoEditar size={18} />
+                            </button>
+                            <button type="button" onClick={() => setEliminarTarget(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-red-600 hover:bg-red-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Anular'}>
+                              <IconoEliminar size={18} />
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Vista de Tarjetas para Dispositivos Móviles */}
+          <div className="sm:hidden divide-y divide-gray-100 bg-white">
+            {movimientos.map((m) => {
+              const esConsolidado = m.consolidado;
+              const esIngresoMov = esIngreso(m);
+              return (
+                <div key={m.id_movimiento} className={`p-4 hover:bg-gray-50 flex flex-col gap-2 ${m.estado !== 'activo' ? 'opacity-60' : ''}`}>
+                  <div className="flex justify-between items-start">
+                    <span className="text-xs font-semibold text-gray-500">
+                      {new Date(m.fecha_movimiento).toLocaleDateString()}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${esIngresoMov ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      {m.tipo_movimiento?.nombre_tipo_movimiento}
+                    </span>
+                  </div>
+                  
+                  <div className="text-sm text-gray-800 font-medium break-words">
+                    {m.detalle || <span className="text-gray-400 italic">Sin detalle</span>}
+                  </div>
+
+                  <div className="flex justify-between items-center mt-1">
+                    <div className="flex gap-1.5 flex-wrap">
+                      {esConsolidado && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase">consolidado</span>}
+                      {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-200 text-gray-600 uppercase">anulado</span>}
+                    </div>
+
+                    <div className={`text-base font-bold ${esIngresoMov ? 'text-green-600' : 'text-red-600'}`}>
+                      {m.estado === 'anulado' ? (
+                        <span className="line-through">${Number(m.monto).toFixed(2)}</span>
+                      ) : (
+                        `${esIngresoMov ? '+' : '-'}$${Number(m.monto).toFixed(2)}`
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </div>
+                  </div>
+
+                  {m.estado === 'activo' && !esConsolidado && (
+                    <div className="flex justify-end gap-3 mt-2 pt-2 border-t border-gray-100">
+                      <button type="button" onClick={() => abrirModalEditar(m)} className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800 px-2 py-1 bg-blue-50 rounded">
+                        <IconoEditar size={16} />
+                        <span>Editar</span>
+                      </button>
+                      <button type="button" onClick={() => setEliminarTarget(m)} className="flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800 px-2 py-1 bg-red-50 rounded">
+                        <IconoEliminar size={16} />
+                        <span>Anular</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -361,7 +416,7 @@ export default function PaginaMovimientos() {
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
             <div className="border-b px-6 py-4 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {naturalezaMov === 'ingreso' ? 'ingreso' : 'egreso'}</h2>
-              <button onClick={() => { setModal(null); setEditando(null); }} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => { setModal(null); setEditando(null); }} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
               <div className="space-y-4">
