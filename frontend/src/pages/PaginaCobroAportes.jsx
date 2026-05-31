@@ -118,7 +118,7 @@ export default function PaginaCobroAportes() {
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Cobro de Aportes</h1>
           <p className="text-gray-600">Registra los pagos de los comuneros de tu sector</p>
         </div>
-        <button onClick={cargarDatos} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors text-sm">
+        <button type="button" onClick={cargarDatos} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors text-sm">
           Actualizar lista
         </button>
       </div>
@@ -183,7 +183,7 @@ export default function PaginaCobroAportes() {
 
             return (
               <div key={idx} className="bg-white rounded-lg shadow-md overflow-hidden">
-                <button
+                <button type="button"
                   onClick={() => setMotivoExpandido(motivoExpandido === idx ? null : idx)}
                   className="w-full px-6 py-4 flex justify-between items-center hover:bg-gray-50 transition-colors"
                 >
@@ -226,13 +226,13 @@ export default function PaginaCobroAportes() {
                                   {montoTotal !== null && <p className="text-xs text-blue-600 font-medium">Monto: ${montoTotal.toFixed(2)}</p>}
                                 </div>
                                 <div className="flex gap-2">
-                                  <button
+                                  <button type="button"
                                     onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'cobrar' }); setMetodoPago('efectivo'); }}
                                     className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
                                   >
                                     Cobrar
                                   </button>
-                                  <button
+                                  <button type="button"
                                     onClick={() => { setModalPago({ ...p, id_registro_aporte: p.id_registro_aporte, id_motivo_aporte: motivo.id_motivo_aporte, monto_base: motivo.monto_base, monto_calculado: montoTotal, aplica_por_medidor: motivo.aplica_por_medidor, es_voluntario: motivo.es_voluntario, accion: 'exceptuar' }); setDetalleExceptuar(''); }}
                                     className="px-3 py-1 bg-orange-600 hover:bg-orange-700 text-white text-sm rounded-lg transition-colors"
                                   >
@@ -282,7 +282,7 @@ export default function PaginaCobroAportes() {
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-800">Registrar Pago</h2>
-              <button onClick={cerrarModal} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={cerrarModal} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <p className="text-gray-600 mb-1">
               Comunero: <span className="font-semibold">{modalPago.nombres} {modalPago.apellidos}</span>
@@ -330,8 +330,8 @@ export default function PaginaCobroAportes() {
               )}
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handlePagar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button type="button" onClick={handlePagar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Procesando...' : 'Confirmar Cobro'}
               </button>
             </div>
@@ -344,7 +344,7 @@ export default function PaginaCobroAportes() {
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-800">Exceptuar Comunero</h2>
-              <button onClick={cerrarModal} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={cerrarModal} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <p className="text-gray-600 mb-1">
               Comunero: <span className="font-semibold">{modalPago.nombres} {modalPago.apellidos}</span>
@@ -355,8 +355,8 @@ export default function PaginaCobroAportes() {
               <textarea value={detalleExceptuar} onChange={(e) => setDetalleExceptuar(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Ej: Tiene problemas económicos" />
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleExceptuar} disabled={loading} className="flex-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={cerrarModal} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button type="button" onClick={handleExceptuar} disabled={loading} className="flex-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Procesando...' : 'Confirmar Excepción'}
               </button>
             </div>

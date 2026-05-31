@@ -173,7 +173,7 @@ export default function PaginaMotivosAporte() {
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Motivos de Aporte</h1>
           <p className="text-gray-600">Crea y administra los motivos de aporte para la comunidad</p>
         </div>
-        <button onClick={abrirModalCrear} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+        <button type="button" onClick={abrirModalCrear} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
           <IconoAgregar size={20} /> Nuevo Motivo
         </button>
       </div>
@@ -257,10 +257,10 @@ export default function PaginaMotivosAporte() {
                   {/* Solo mostrar botones si no hay pagos registrados */}
                   {(!m.resumen || m.resumen.pagados === 0) && (
                     <>
-                      <button onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                      <button type="button" onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
                         <IconoEditar size={20} />
                       </button>
-                      <button onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                      <button type="button" onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
                         <IconoEliminar size={20} />
                       </button>
                     </>
@@ -278,7 +278,7 @@ export default function PaginaMotivosAporte() {
           <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">{modal === 'crear' ? 'Nuevo Motivo de Aporte' : 'Editar Motivo de Aporte'}</h2>
-              <button onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModal(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6">
               {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
@@ -388,8 +388,8 @@ export default function PaginaMotivosAporte() {
             <h2 className="text-xl font-bold text-gray-800 mb-4">Confirmar Eliminación</h2>
             <p className="text-gray-600 mb-6">¿Está seguro que desea eliminar este motivo? No se puede eliminar si ya tiene pagos registrados.</p>
             <div className="flex gap-3">
-              <button onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
-              <button onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
+              <button type="button" onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
+              <button type="button" onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
                 {loading ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>

@@ -136,7 +136,7 @@ export default function PaginaDashboard() {
             <div className="flex flex-wrap gap-3 items-center">
               <div className="flex gap-2">
                 {['mes', 'trimestre', 'anio', 'todo'].map((t) => (
-                  <button key={t} onClick={() => aplicarFiltro(t)} className={`px-3 py-1.5 rounded text-sm font-medium ${periodoFiltro === t ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                  <button type="button" key={t} onClick={() => aplicarFiltro(t)} className={`px-3 py-1.5 rounded text-sm font-medium ${periodoFiltro === t ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {t === 'mes' ? 'Este Mes' : t === 'trimestre' ? 'Trimestre' : t === 'anio' ? 'Este Año' : 'Todo'}
                   </button>
                 ))}
@@ -150,7 +150,7 @@ export default function PaginaDashboard() {
                   { key: 'ingreso', label: 'Solo Ingresos' },
                   { key: 'egreso', label: 'Solo Egresos' },
                 ].map((n) => (
-                  <button key={n.key} onClick={() => setNaturaleza(n.key)} className={`px-3 py-1.5 rounded text-sm font-medium ${naturaleza === n.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                  <button type="button" key={n.key} onClick={() => setNaturaleza(n.key)} className={`px-3 py-1.5 rounded text-sm font-medium ${naturaleza === n.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {n.label}
                   </button>
                 ))}
@@ -200,7 +200,7 @@ export default function PaginaDashboard() {
               <h3 className="text-lg font-semibold text-gray-800">Listado del Balance</h3>
               <div className="flex gap-2">
                 {['todas', 'ingreso', 'egreso'].map((n) => (
-                  <button key={n} onClick={() => setNaturaleza(n)} className={`px-2 py-1 text-xs rounded ${naturaleza === n ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                  <button type="button" key={n} onClick={() => setNaturaleza(n)} className={`px-2 py-1 text-xs rounded ${naturaleza === n ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
                     {n === 'todas' ? 'Todo' : n === 'ingreso' ? 'Ingresos' : 'Egresos'}
                   </button>
                 ))}

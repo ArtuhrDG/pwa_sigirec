@@ -21,7 +21,7 @@ export default class ErrorBoundary extends Component {
             <summary>Ver detalle técnico</summary>
             <pre className="mt-2 whitespace-pre-wrap">{this.state.error.stack}</pre>
           </details>
-          <button onClick={() => this.setState({ error: null, info: null })} className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+          <button type="button" onClick={() => this.setState({ error: null, info: null })} className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
             Reintentar
           </button>
         </div>

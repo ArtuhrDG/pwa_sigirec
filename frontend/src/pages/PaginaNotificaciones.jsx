@@ -45,7 +45,7 @@ export default function PaginaNotificaciones() {
         </div>
         <div className="flex gap-2">
           {noLeidas > 0 && (
-            <button onClick={handleMarcarTodas} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
+            <button type="button" onClick={handleMarcarTodas} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors">
               Marcar todas como leídas
             </button>
           )}
@@ -65,9 +65,9 @@ export default function PaginaNotificaciones() {
             </p>
           </div>
           {estado === 'activo' ? (
-            <button onClick={desubscribir} className="px-3 py-1.5 text-sm bg-red-100 text-red-700 hover:bg-red-200 rounded-lg">Desactivar</button>
+            <button type="button" onClick={desubscribir} className="px-3 py-1.5 text-sm bg-red-100 text-red-700 hover:bg-red-200 rounded-lg">Desactivar</button>
           ) : estado === 'inactivo' ? (
-            <button onClick={verificarYSubscribir} className="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-lg">Activar</button>
+            <button type="button" onClick={verificarYSubscribir} className="px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-lg">Activar</button>
           ) : null}
         </div>
       </div>

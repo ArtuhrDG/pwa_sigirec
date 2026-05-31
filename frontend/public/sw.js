@@ -149,26 +149,31 @@ async function procesarSync() {
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
+  let titulo = 'SIGIREC';
+  let opciones = {
+    body: 'Nueva notificación',
+    icon: '/icons/icon-192x192.png',
+    badge: '/icons/icon-192x192.png',
+    vibrate: [200, 100, 200],
+    data: { url: '/' },
+    actions: [
+      { action: 'abrir', title: 'Abrir' },
+      { action: 'cerrar', title: 'Cerrar' },
+    ],
+  };
+
   try {
     const data = event.data.json();
-    const opciones = {
-      body: data.mensaje || data.body || 'Nueva notificación',
-      icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-192x192.png',
-      vibrate: [200, 100, 200],
-      data: { url: data.url || '/' },
-      actions: [
-        { action: 'abrir', title: 'Abrir' },
-        { action: 'cerrar', title: 'Cerrar' },
-      ],
-    };
-
-    event.waitUntil(
-      self.registration.showNotification(data.titulo || data.title || 'SIGIREC', opciones)
-    );
-  } catch (error) {
-    console.error('[SW] Error al mostrar notificación:', error);
+    titulo = data.titulo || data.title || titulo;
+    opciones.body = data.mensaje || data.body || opciones.body;
+    if (data.url) opciones.data.url = data.url;
+  } catch {
+    opciones.body = event.data.text();
   }
+
+  event.waitUntil(
+    self.registration.showNotification(titulo, opciones)
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {

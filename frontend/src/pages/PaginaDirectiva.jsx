@@ -240,7 +240,7 @@ export default function PaginaDirectiva() {
         </div>
         <div className="flex gap-2 flex-wrap">
           {tieneMiembros && (
-            <button onClick={abrirCerrarPeriodo} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Cerrar Periodo Administrativo</button>
+            <button type="button" onClick={abrirCerrarPeriodo} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Cerrar Periodo Administrativo</button>
           )}
         </div>
       </div>
@@ -257,7 +257,7 @@ export default function PaginaDirectiva() {
               <div className="flex justify-between items-start mb-3">
                 <h3 className="text-lg font-semibold text-gray-800">{c.label}</h3>
                 {tieneMiembros && miembro && (
-                  <button onClick={() => abrirReemplazar(miembro)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" title="Reemplazar directivo">
+                  <button type="button" onClick={() => abrirReemplazar(miembro)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" title="Reemplazar directivo">
                     <IconoEditar size={16} />
                   </button>
                 )}
@@ -289,7 +289,7 @@ export default function PaginaDirectiva() {
                   <p className="font-medium text-gray-900">{v.usuario?.comunero?.nombres} {v.usuario?.comunero?.apellidos}</p>
                   <p className="text-sm text-gray-500">@{v.usuario?.nombre_usuario}{v.usuario?.comunero?.sector ? ` · Sector: ${v.usuario.comunero.sector.nombre_sector}` : ''}</p>
                 </div>
-                <button onClick={() => abrirReemplazar(v)} className="text-blue-600 hover:bg-blue-100 p-1.5 rounded-lg transition-colors" title="Reemplazar vocal">
+                <button type="button" onClick={() => abrirReemplazar(v)} className="text-blue-600 hover:bg-blue-100 p-1.5 rounded-lg transition-colors" title="Reemplazar vocal">
                   <IconoEditar size={16} />
                 </button>
               </div>
@@ -304,7 +304,7 @@ export default function PaginaDirectiva() {
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-800">Reemplazar {miembroReemplazar?.cargo === 'vocal' ? 'Vocal' : miembroReemplazar?.cargo}</h2>
-              <button onClick={() => setModalReemplazar(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModalReemplazar(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
             <div className="space-y-4">
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
@@ -334,8 +334,8 @@ export default function PaginaDirectiva() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setModalReemplazar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleReemplazar} disabled={loading || !nuevoIdReemplazo || !motivoReemplazo} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={() => setModalReemplazar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button type="button" onClick={handleReemplazar} disabled={loading || !nuevoIdReemplazo || !motivoReemplazo} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Procesando...' : 'Reemplazar'}
               </button>
             </div>
@@ -349,7 +349,7 @@ export default function PaginaDirectiva() {
           <div className="bg-white rounded-lg shadow-xl max-w-xl w-full my-8">
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Configurar Directiva</h2>
-              <button onClick={() => setModalAsignar(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModalAsignar(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
             <div className="p-6">
               <p className="text-sm text-gray-500 mb-4">No hay directiva configurada. Seleccione los comuneros que ocuparán los cargos directivos. Se creará un periodo de gestión automáticamente.</p>
@@ -382,15 +382,15 @@ export default function PaginaDirectiva() {
                         ))}
                       </select>
                       {vocales.length > 1 && idx === vocales.length - 1 && v.id_usuario === '' && (
-                        <button onClick={() => setVocales(vocales.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
+                        <button type="button" onClick={() => setVocales(vocales.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
                       )}
                     </div>
                   ))}
                 </div>
               </div>
               <div className="flex gap-3 mt-6">
-                <button onClick={() => setModalAsignar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button onClick={handleAsignar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
+                <button type="button" onClick={() => setModalAsignar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button type="button" onClick={handleAsignar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Guardando...' : 'Guardar Directiva'}
                 </button>
               </div>
@@ -405,7 +405,7 @@ export default function PaginaDirectiva() {
           <div className="bg-white rounded-lg shadow-xl max-w-xl w-full my-8">
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Cerrar Periodo Administrativo</h2>
-              <button onClick={() => setModalCerrarPeriodo(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModalCerrarPeriodo(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
             <div className="p-6">
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
@@ -456,15 +456,15 @@ export default function PaginaDirectiva() {
                       ))}
                     </select>
                     {vocalesNuevoPeriodo.length > 1 && idx === vocalesNuevoPeriodo.length - 1 && v.id_usuario === '' && (
-                      <button onClick={() => setVocalesNuevoPeriodo(vocalesNuevoPeriodo.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
+                      <button type="button" onClick={() => setVocalesNuevoPeriodo(vocalesNuevoPeriodo.filter((_, i) => i !== idx))} className="px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg self-start mt-1">×</button>
                     )}
                   </div>
                 ))}
               </div>
 
               <div className="flex gap-3 mt-6">
-                <button onClick={() => setModalCerrarPeriodo(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button onClick={handleCerrarPeriodo} disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+                <button type="button" onClick={() => setModalCerrarPeriodo(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+                <button type="button" onClick={handleCerrarPeriodo} disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Procesando...' : 'Cerrar Periodo'}
                 </button>
               </div>
@@ -482,7 +482,7 @@ export default function PaginaDirectiva() {
               const exp = historialExpandido === p.id_periodo_gestion;
               return (
                 <div key={p.id_periodo_gestion} className="border border-gray-200 rounded-lg overflow-hidden">
-                  <button onClick={() => setHistorialExpandido(exp ? null : p.id_periodo_gestion)}
+                  <button type="button" onClick={() => setHistorialExpandido(exp ? null : p.id_periodo_gestion)}
                     className="w-full flex justify-between items-center px-4 py-3 hover:bg-gray-50 text-left">
                     <div>
                       <p className="font-medium text-gray-800">Periodo {p.anio}</p>

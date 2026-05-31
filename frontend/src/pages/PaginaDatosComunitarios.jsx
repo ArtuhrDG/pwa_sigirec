@@ -133,7 +133,7 @@ function CatalogCard({ config }) {
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <div className="border-b border-gray-200">
-        <button onClick={() => setExpandido(!expandido)} className="w-full flex justify-between items-center px-6 py-4 hover:bg-gray-50">
+        <button type="button" onClick={() => setExpandido(!expandido)} className="w-full flex justify-between items-center px-6 py-4 hover:bg-gray-50">
           <div className="flex items-center gap-3">
             <h3 className="text-lg font-semibold text-gray-800">{config.label}</h3>
             {!expandido && datos.length > 0 && <span className="text-sm text-gray-500">({datos.length})</span>}
@@ -157,7 +157,7 @@ function CatalogCard({ config }) {
                 <option value="egreso">Solo Egresos</option>
               </select>
             )}
-            <button onClick={() => abrirModal(null)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-1 ml-auto">
+            <button type="button" onClick={() => abrirModal(null)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-1 ml-auto">
               <IconoAgregar size={16} /> Agregar
             </button>
           </div>
@@ -192,8 +192,8 @@ function CatalogCard({ config }) {
                           </td>
                         ))}
                         <td className="px-4 py-2 text-right space-x-1">
-                          <button onClick={() => abrirModal(item)} className="p-1 text-blue-600 hover:bg-blue-50 rounded"><IconoEditar size={16} /></button>
-                          <button onClick={() => handleEliminar(item)} className="p-1 text-red-600 hover:bg-red-50 rounded"><IconoEliminar size={16} /></button>
+                          <button type="button" onClick={() => abrirModal(item)} className="p-1 text-blue-600 hover:bg-blue-50 rounded"><IconoEditar size={16} /></button>
+                          <button type="button" onClick={() => handleEliminar(item)} className="p-1 text-red-600 hover:bg-red-50 rounded"><IconoEliminar size={16} /></button>
                         </td>
                       </tr>
                     );
@@ -210,7 +210,7 @@ function CatalogCard({ config }) {
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {config.label.slice(0, -1)}</h3>
-              <button onClick={() => setModal(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModal(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleSubmit}>
               <div className="space-y-3">

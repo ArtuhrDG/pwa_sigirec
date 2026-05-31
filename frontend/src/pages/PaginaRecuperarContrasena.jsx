@@ -63,7 +63,7 @@ export default function PaginaRecuperarContrasena() {
                 <h3 className="text-xl font-bold text-gray-800 mb-3">¡Correo Enviado!</h3>
                 <div className="bg-purple-50 border-l-4 border-purple-500 p-4 mb-6 text-left"><p className="text-purple-800 text-sm mb-2"><strong>Revisa tu bandeja de entrada</strong></p><p className="text-purple-700 text-sm">{mensaje}</p></div>
                 <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 text-left"><p className="text-yellow-800 text-sm font-semibold mb-2">⏰ Importante:</p><ul className="text-yellow-700 text-sm space-y-1 list-disc list-inside"><li>El enlace expira en <strong>10 minutos</strong></li><li>Revisa también tu carpeta de spam</li><li>Solo puedes usar el enlace una vez</li></ul></div>
-                <button onClick={() => { setEnviado(false); setEmail(''); setMensaje(''); }} className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline">← Volver a enviar otro correo</button>
+                <button type="button" onClick={() => { setEnviado(false); setEmail(''); setMensaje(''); }} className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline">← Volver a enviar otro correo</button>
               </div>
             )}
             <div className="mt-8 pt-6 border-t border-gray-200 text-center">

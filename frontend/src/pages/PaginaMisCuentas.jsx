@@ -204,7 +204,7 @@ export default function PaginaMisCuentas() {
         <div className="border-b border-gray-200">
           <nav className="flex">
             {['resumen', 'aportes', 'multas'].map((tab) => (
-              <button key={tab} onClick={() => { setVista(tab); setFiltroEstado('todos'); }}
+              <button type="button" key={tab} onClick={() => { setVista(tab); setFiltroEstado('todos'); }}
                 className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${vista === tab ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
                 {tab === 'resumen' ? 'Resumen' : tab === 'aportes' ? `Mis Aportes` : 'Mis Multas'}
               </button>
@@ -247,7 +247,7 @@ export default function PaginaMisCuentas() {
                   { key: 'pendientes', label: 'Pendientes' },
                   { key: 'completados', label: 'Completados' },
                 ].map((f) => (
-                  <button key={f.key} onClick={() => setFiltroEstado(f.key)}
+                  <button type="button" key={f.key} onClick={() => setFiltroEstado(f.key)}
                     className={`px-4 py-2 text-sm rounded-lg ${filtroEstado === f.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {f.label}
                   </button>
@@ -288,7 +288,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-6 py-4 text-center">
                             {ap.estado === 'pagado' ? (
-                              <button onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>
@@ -313,7 +313,7 @@ export default function PaginaMisCuentas() {
                   { key: 'pendientes', label: 'Pendientes' },
                   { key: 'completados', label: 'Completadas' },
                 ].map((f) => (
-                  <button key={f.key} onClick={() => setFiltroEstado(f.key)}
+                  <button type="button" key={f.key} onClick={() => setFiltroEstado(f.key)}
                     className={`px-4 py-2 text-sm rounded-lg ${filtroEstado === f.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {f.label}
                   </button>
@@ -349,7 +349,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-6 py-4 text-center">
                             {['pagado', 'consolidado'].includes(m.estado) ? (
-                              <button onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>

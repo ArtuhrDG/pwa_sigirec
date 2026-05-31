@@ -35,7 +35,7 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
     <div className={`bg-white rounded-lg shadow-md overflow-hidden border ${mostrarConsolidar ? 'border-gray-200' : 'border-green-200'}`}>
       <div className="p-5">
         <div className="flex items-start justify-between gap-4">
-          <button onClick={() => setExpandido(!expandido)} className="flex-1 text-left">
+          <button type="button" onClick={() => setExpandido(!expandido)} className="flex-1 text-left">
             <div className="flex items-center gap-2">
               <span className={`px-2 py-0.5 rounded text-xs font-medium ${esMulta ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
                 {esMulta ? 'Multa' : 'Aporte'}
@@ -51,13 +51,13 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
           </button>
           <div className="flex items-center gap-2 flex-shrink-0">
             {mostrarConsolidar ? (
-              <button onClick={() => onConsolidar(grupo)} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
+              <button type="button" onClick={() => onConsolidar(grupo)} className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors">
                 Consolidar
               </button>
             ) : (
               <span className="px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-lg">Consolidado</span>
             )}
-            <button onClick={() => setExpandido(!expandido)} className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
+            <button type="button" onClick={() => setExpandido(!expandido)} className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
               {expandido ? <ChevronUp /> : <ChevronDown />}
             </button>
           </div>
@@ -192,10 +192,10 @@ export default function PaginaConsolidacion() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       <div className="flex gap-2 mb-6">
-        <button onClick={() => setFiltroEstado('pendientes')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'pendientes' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+        <button type="button" onClick={() => setFiltroEstado('pendientes')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'pendientes' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
           Pendientes
         </button>
-        <button onClick={() => setFiltroEstado('consolidados')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'consolidados' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+        <button type="button" onClick={() => setFiltroEstado('consolidados')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'consolidados' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
           Consolidados
         </button>
       </div>
@@ -247,7 +247,7 @@ export default function PaginaConsolidacion() {
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-gray-800">Confirmar Consolidación</h2>
-              <button onClick={() => setModalConfirm(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
+              <button type="button" onClick={() => setModalConfirm(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <p className="text-gray-600 mb-2">
               Vas a consolidar <span className="font-semibold">{modalConfirm.cantidad} pago{modalConfirm.cantidad !== 1 ? 's' : ''}</span> de{' '}
@@ -261,8 +261,8 @@ export default function PaginaConsolidacion() {
               </span>
             </p>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setModalConfirm(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button onClick={handleConsolidar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={() => setModalConfirm(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
+              <button type="button" onClick={handleConsolidar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Consolidando...' : 'Confirmar'}
               </button>
             </div>

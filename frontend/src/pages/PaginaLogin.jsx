@@ -166,7 +166,7 @@ export default function PaginaLogin() {
                     </div>
                   </div>
                 </div>
-                <button
+                <button type="button"
                   onClick={cerrarError}
                   className="text-red-400 hover:text-red-600 transition-colors ml-4 flex-shrink-0"
                   aria-label="Cerrar mensaje"
