@@ -1,13 +1,16 @@
 // =============================================================================
 // SIGIREC PWA - Service Worker personalizado
 // =============================================================================
-// Estrategias: Cache First (assets), Network First (API)
+// Estrategias:
+//   - Cache First: Application Shell (JS, CSS, HTML, imágenes, fuentes)
+//   - Network First: Datos API (GET requests)
+//   - Sin caché: Mutaciones (POST, PUT, PATCH, DELETE)
 // Sincronización en segundo plano (Background Sync)
 // Notificaciones Push
 // =============================================================================
 
-const CACHE_STATIC = 'sigirec-static-v1';
-const CACHE_API = 'sigirec-api-v1';
+const CACHE_STATIC = 'sigirec-static-v2';
+const CACHE_API = 'sigirec-api-v2';
 const SYNC_TAG = 'sigirec-sync';
 
 // Archivos a precachear (inyectado por Workbox en build)
@@ -28,7 +31,7 @@ self.addEventListener('install', (event) => {
 });
 
 // =============================================================================
-// ACTIVACIÓN
+// ACTIVACIÓN — Limpiar cachés antiguas
 // =============================================================================
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -50,16 +53,24 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Solo interceptar peticiones HTTP/HTTPS del mismo origen o API
+  // Solo interceptar peticiones HTTP/HTTPS
   if (!url.protocol.startsWith('http')) return;
 
-  // API calls: Network First con fallback a cache
-  if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) {
-    event.respondWith(networkFirst(request));
+  // Ignorar peticiones a APIs externas (Google Fonts, etc.)
+  if (url.origin !== self.location.origin && !url.pathname.startsWith('/api/')) return;
+
+  // API calls GET: Network First con fallback a caché
+  if (url.pathname.startsWith('/api/') && request.method === 'GET') {
+    event.respondWith(networkFirstAPI(request));
     return;
   }
 
-  // Static assets: Cache First
+  // API calls mutaciones (POST/PUT/PATCH/DELETE): No cachear, dejar pasar
+  if (url.pathname.startsWith('/api/') && request.method !== 'GET') {
+    return; // Sin intervención del SW, la app maneja offline via syncQueue
+  }
+
+  // Static assets del mismo origen: Cache First
   event.respondWith(cacheFirst(request));
 });
 
@@ -80,16 +91,19 @@ async function cacheFirst(request) {
     }
     return response;
   } catch (error) {
-    return new Response(
-      JSON.stringify({ ok: false, mensaje: 'Sin conexión', offline: true }),
-      { status: 503, headers: { 'Content-Type': 'application/json' } }
-    );
+    // Para navegación (HTML), devolver la página principal cacheada para SPA
+    if (request.mode === 'navigate') {
+      const cachedIndex = await caches.match('/index.html');
+      if (cachedIndex) return cachedIndex;
+    }
+
+    return new Response('Sin conexión', { status: 503, statusText: 'Service Unavailable' });
   }
 }
 
-// Network First: para llamadas API
-async function networkFirst(request) {
-  const timeout = 10000; // 10 segundos
+// Network First para API: intenta red primero, si falla sirve caché con metadatos
+async function networkFirstAPI(request) {
+  const timeout = 8000; // 8 segundos
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
@@ -98,27 +112,34 @@ async function networkFirst(request) {
     clearTimeout(timeoutId);
 
     if (response.ok) {
+      // Guardar en caché API con timestamp
       const cache = await caches.open(CACHE_API);
-      cache.put(request, response.clone());
+      const responseConMeta = response.clone();
+      cache.put(request, responseConMeta);
     }
     return response;
   } catch (error) {
     clearTimeout(timeoutId);
 
+    // Intentar servir desde caché
     const cached = await caches.match(request);
-    if (cached) return cached;
+    if (cached) {
+      // Clonar la respuesta cacheada y agregar headers indicando origen
+      const headers = new Headers(cached.headers);
+      headers.set('X-Served-From', 'cache');
+      headers.set('X-Cached-At', String(Date.now()));
 
-    if (request.method === 'GET') {
-      return new Response(
-        JSON.stringify({ ok: false, offline: true, mensaje: 'Sin conexión' }),
-        { status: 503, headers: { 'Content-Type': 'application/json' } }
-      );
+      const body = await cached.blob();
+      return new Response(body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers,
+      });
     }
 
-    // Para POST/PUT/PATCH/DELETE sin conexión, devolver error
-    // para que la app lo maneje (encolar offline)
+    // Sin caché disponible
     return new Response(
-      JSON.stringify({ ok: false, offline: true, mensaje: 'Sin conexión' }),
+      JSON.stringify({ ok: false, offline: true, mensaje: 'Sin conexión a internet' }),
       { status: 503, headers: { 'Content-Type': 'application/json' } }
     );
   }
@@ -135,7 +156,7 @@ self.addEventListener('sync', (event) => {
 
 async function procesarSync() {
   try {
-    // Obtener todas las ventanas/clients para pedirles que sincronicen
+    // Notificar a todas las ventanas/clients para que disparen la sincronización
     const clients = await self.clients.matchAll({ type: 'window' });
     for (const client of clients) {
       client.postMessage({ tipo: 'BACKGROUND_SYNC' });

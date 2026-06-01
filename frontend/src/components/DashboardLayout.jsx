@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
-import NetworkStatusIndicator from './NetworkStatusIndicator';
+import OfflineBanner from './OfflineBanner';
 import NotificacionesDropdown from './NotificacionesDropdown';
 import PerfilModal from './PerfilModal';
 import useAuthStore from '../context/authStore';
+import useOfflineStore from '../context/offlineStore';
 import { IconoPerfil, IconoSalir } from '../utils/iconos';
 
 export default function DashboardLayout() {
@@ -21,7 +22,18 @@ export default function DashboardLayout() {
   }, []);
 
   const logout = useAuthStore((s) => s.logout);
-  const handleLogout = () => {
+  const pendientesSync = useOfflineStore((s) => s.pendientes);
+  const limpiarAlCerrarSesion = useOfflineStore((s) => s.limpiarAlCerrarSesion);
+
+  const handleLogout = async () => {
+    // Advertir si hay operaciones pendientes de sincronización
+    if (pendientesSync > 0) {
+      const confirmar = window.confirm(
+        `Tienes ${pendientesSync} operación(es) pendiente(s) de sincronización que aún no se han enviado al servidor.\n\nSi cierras sesión, estos registros se perderán.\n\n¿Deseas continuar?`
+      );
+      if (!confirmar) return;
+    }
+    await limpiarAlCerrarSesion();
     logout();
     navigate('/login');
   };
@@ -73,11 +85,13 @@ export default function DashboardLayout() {
           </div>
         </div>
 
+        {/* Banner de estado offline / sincronización */}
+        <OfflineBanner />
+
         <div className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           <Outlet />
         </div>
       </main>
-      <NetworkStatusIndicator />
       <PerfilModal abierto={perfilAbierto} onCerrar={() => setPerfilAbierto(false)} />
     </div>
   );

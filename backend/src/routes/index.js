@@ -95,4 +95,13 @@ import rutasReporteEconomico from './rutasReporteEconomico.js';
 
 router.use('/reporte-economico', rutasReporteEconomico);
 
+// =============================================================================
+// Módulo de Sincronización Offline (Fase 6)
+// =============================================================================
+import auth from '../middlewares/auth.js';
+import rutasSync from './rutasSync.js';
+
+router.use('/sync', auth, rutasSync);
+
 export default router;
+

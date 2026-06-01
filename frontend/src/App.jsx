@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect, useState, lazy, Suspense } from 'react'
-import syncQueueService from './services/syncQueueService'
+import useOfflineStore from './context/offlineStore'
 import usePushSubscription from './hooks/usePushSubscription'
 import useAuthStore from './context/authStore'
 
@@ -45,7 +45,18 @@ function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { estado, verificarYSubscribir } = usePushSubscription();
   const [showPrompt, setShowPrompt] = useState(false);
+  const inicializarOffline = useOfflineStore((s) => s.inicializar);
+  const sincronizar = useOfflineStore((s) => s.sincronizar);
 
+  // Inicializar el sistema offline (listeners de red, auto-sync, limpieza de caché)
+  useEffect(() => {
+    const cleanup = inicializarOffline();
+    // Sincronizar al montar si hay conexión
+    if (navigator.onLine) sincronizar();
+    return cleanup;
+  }, [inicializarOffline, sincronizar]);
+
+  // Mostrar prompt de notificaciones push si es la primera vez
   useEffect(() => {
     if (isAuthenticated && estado === 'inactivo' && 'Notification' in window && Notification.permission === 'default') {
       const timer = setTimeout(() => setShowPrompt(true), 1500);
@@ -53,15 +64,6 @@ function App() {
     }
     setShowPrompt(false);
   }, [isAuthenticated, estado]);
-
-  useEffect(() => {
-    const initOffline = async () => {
-      if (navigator.onLine) {
-        await syncQueueService.sincronizarTodo();
-      }
-    };
-    initOffline();
-  }, []);
 
   const handleActivar = async () => {
     setShowPrompt(false);
