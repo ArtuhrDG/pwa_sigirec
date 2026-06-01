@@ -3,7 +3,8 @@ import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimien
 import { obtenerDatosReporteEconomico } from '../services/servicioReporteEconomico';
 import generarReporteEconomicoPDF from '../utils/generarReporteEconomicoPDF';
 import syncQueueService from '../services/syncQueueService';
-import useNetworkStatus from '../hooks/useNetworkStatus';
+import useOfflineStore from '../context/offlineStore';
+import cacheService from '../services/cacheService';
 import useAuthStore from '../context/authStore';
 import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoPDF } from '../utils/iconos';
 
@@ -41,7 +42,12 @@ const formVacio = {
 };
 
 export default function PaginaMovimientos() {
-  const { isOnline, pendientes } = useNetworkStatus();
+  const isOnline = useOfflineStore((s) => s.isOnline);
+  const pendientes = useOfflineStore((s) => s.pendientes);
+  const sincronizar = useOfflineStore((s) => s.sincronizar);
+  const actualizarPendientes = useOfflineStore((s) => s.actualizarPendientes);
+  const setDatosDesdeCache = useOfflineStore((s) => s.setDatosDesdeCache);
+  const limpiarIndicadorCache = useOfflineStore((s) => s.limpiarIndicadorCache);
   const usuario = useAuthStore((s) => s.usuario);
   const [movimientos, setMovimientos] = useState([]);
   const [tipos, setTipos] = useState([]);
@@ -71,6 +77,8 @@ export default function PaginaMovimientos() {
   if (filtroFechaHasta) paramsFiltro.fecha_hasta = filtroFechaHasta;
   if (busqueda) paramsFiltro.busqueda = busqueda;
 
+  const cacheKey = `movimientos_${filtroTipo}_${filtroIdTipo}_${filtroFechaDesde}_${filtroFechaHasta}_${busqueda}`;
+
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
@@ -88,14 +96,30 @@ export default function PaginaMovimientos() {
         const err = fallos[0].reason;
         if (!navigator.onLine) {
           setModoOffline(true);
+          try {
+            const cached = await cacheService.obtenerDeCache(cacheKey);
+            if (cached) {
+              setMovimientos(cached.datos.movimientos || []);
+              setResumen(cached.datos.resumen || null);
+              setTipos(cached.datos.tipos || []);
+              setDatosDesdeCache(cached.timestamp);
+            }
+          } catch (_cacheErr) { /* silent */ }
         } else {
           setError(err.response?.data?.mensaje || 'Error al cargar datos');
         }
+      } else {
+        await cacheService.guardarEnCache(cacheKey, {
+          movimientos: movRes.status === 'fulfilled' ? movRes.value.datos || [] : [],
+          resumen: resumenRes.status === 'fulfilled' ? resumenRes.value.datos : null,
+          tipos: tiposRes.status === 'fulfilled' ? tiposRes.value.datos || [] : [],
+        });
+        limpiarIndicadorCache();
       }
     } finally {
       setLoading(false);
     }
-  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda]);
+  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda, cacheKey, limpiarIndicadorCache, setDatosDesdeCache]);
 
   useEffect(() => {
     const timeout = setTimeout(() => cargarDatos(), 500);
@@ -149,6 +173,7 @@ export default function PaginaMovimientos() {
       const accion = editando ? 'PUT' : 'POST';
       const url = editando ? `/movimientos/${editando.id_movimiento}` : '/movimientos';
       await syncQueueService.encolar({ accion, modulo: 'movimientos', url, datos: form });
+      await actualizarPendientes();
       setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
       setModal(null);
       setEditando(null);
@@ -180,6 +205,7 @@ export default function PaginaMovimientos() {
     if (!eliminarTarget) return;
     if (!navigator.onLine) {
       await syncQueueService.encolar({ accion: 'DELETE', modulo: 'movimientos', url: `/movimientos/${eliminarTarget.id_movimiento}`, datos: {} });
+      await actualizarPendientes();
       setMovimientos((prev) => prev.filter((m) => m.id_movimiento !== eliminarTarget.id_movimiento));
       setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
       setEliminarTarget(null);
@@ -239,21 +265,7 @@ export default function PaginaMovimientos() {
         </div>
       </div>
 
-      {modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
-          <div className="text-amber-700 font-medium">Modo sin conexi&oacute;n</div>
-          <div className="flex-1 text-sm text-amber-700">
-            Los movimientos se guardar&aacute;n localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
-          </div>
-          <button type="button" onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
-        </div>
-      )}
 
-      {!isOnline && !modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
-          Sin conexi&oacute;n a internet. Los movimientos se guardar&aacute;n localmente.
-        </div>
-      )}
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}

@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import useAuthStore from '../context/authStore';
+import useOfflineStore from '../context/offlineStore';
 import { listarPendientes, registrarPagoAporte, exceptuarRegistro } from '../services/servicioAportes';
+import syncQueueService from '../services/syncQueueService';
+import cacheService from '../services/cacheService';
 import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
 
 export default function PaginaCobroAportes() {
@@ -19,6 +22,10 @@ export default function PaginaCobroAportes() {
   const [detalleMaterial, setDetalleMaterial] = useState('');
 
   const idSector = usuario?.id_sector;
+  const isOnline = useOfflineStore((s) => s.isOnline);
+  const actualizarPendientes = useOfflineStore((s) => s.actualizarPendientes);
+  const setDatosDesdeCache = useOfflineStore((s) => s.setDatosDesdeCache);
+  const limpiarIndicadorCache = useOfflineStore((s) => s.limpiarIndicadorCache);
 
   const calcularMonto = (motivo, comunero) => {
     if (!motivo.monto_base) return null;
@@ -28,17 +35,33 @@ export default function PaginaCobroAportes() {
 
   const cargarDatos = useCallback(async () => {
     if (!idSector) return;
+    const cacheKey = `/aportes/pendientes?id_sector=${idSector}`;
     try {
       setLoading(true);
       setError('');
       const res = await listarPendientes(idSector);
-      setMotivos(res.datos || []);
+      const datos = res.datos || [];
+      setMotivos(datos);
+      // Guardar en caché para uso offline
+      await cacheService.guardarEnCache(cacheKey, datos);
+      limpiarIndicadorCache();
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
+      // Si es error de red, intentar servir desde caché
+      if (!navigator.onLine || err.code === 'ERR_NETWORK') {
+        const cached = await cacheService.obtenerDeCache(cacheKey);
+        if (cached) {
+          setMotivos(cached.datos);
+          setDatosDesdeCache(cached.timestamp);
+        } else {
+          setError('Sin conexión y sin datos en caché. Conectáte a internet para cargar los datos.');
+        }
+      } else {
+        setError(err.response?.data?.mensaje || 'Error al cargar pendientes');
+      }
     } finally {
       setLoading(false);
     }
-  }, [idSector]);
+  }, [idSector, limpiarIndicadorCache, setDatosDesdeCache]);
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
@@ -65,6 +88,42 @@ export default function PaginaCobroAportes() {
       detalle_material: esMaterial ? detalleMaterial : null,
     };
 
+    // Modo offline: encolar para sincronización posterior
+    if (!navigator.onLine) {
+      try {
+        await syncQueueService.encolar({
+          accion: 'POST',
+          modulo: 'aportes',
+          url: '/aportes/pagar',
+          datos,
+        });
+        // Actualización optimista del estado local
+        setMotivos((prev) =>
+          prev.map((m) => {
+            if (m.id_motivo_aporte !== datos.id_motivo_aporte) return m;
+            const comunero = m.pendientes?.find((p) => p.id_comunero === datos.id_comunero);
+            return {
+              ...m,
+              pendientes: m.pendientes?.filter((p) => p.id_comunero !== datos.id_comunero) || [],
+              registrados: [
+                ...(m.registrados || []),
+                { ...comunero, estado: 'pagado', origen: 'local' },
+              ],
+            };
+          })
+        );
+        await actualizarPendientes();
+        setSuccess('Cobro guardado localmente. Se sincronizará al recuperar conexión.');
+        cerrarModal();
+        setTipoContribucion('economico');
+        setDetalleMaterial('');
+        setTimeout(() => setSuccess(''), 4000);
+      } catch (err) {
+        setError('Error al guardar localmente: ' + err.message);
+      }
+      return;
+    }
+
     try {
       setLoading(true);
       await registrarPagoAporte(datos);
@@ -83,10 +142,40 @@ export default function PaginaCobroAportes() {
 
   const handleExceptuar = async () => {
     if (!modalPago) return;
-    const datos = {
-      id_registro_aporte: modalPago.id_registro_aporte,
-      detalle: detalleExceptuar || undefined,
-    };
+
+    // Modo offline: encolar para sincronización posterior
+    if (!navigator.onLine) {
+      try {
+        await syncQueueService.encolar({
+          accion: 'POST',
+          modulo: 'aportes',
+          url: `/aportes/exceptuar/${modalPago.id_registro_aporte}`,
+          datos: { detalle: detalleExceptuar || undefined },
+        });
+        // Actualización optimista del estado local
+        setMotivos((prev) =>
+          prev.map((m) => {
+            if (m.id_motivo_aporte !== modalPago.id_motivo_aporte) return m;
+            const comunero = m.pendientes?.find((p) => p.id_comunero === modalPago.id_comunero);
+            return {
+              ...m,
+              pendientes: m.pendientes?.filter((p) => p.id_comunero !== modalPago.id_comunero) || [],
+              registrados: [
+                ...(m.registrados || []),
+                { ...comunero, estado: 'exceptuado', origen: 'local' },
+              ],
+            };
+          })
+        );
+        await actualizarPendientes();
+        setSuccess('Excepción guardada localmente. Se sincronizará al recuperar conexión.');
+        cerrarModal();
+        setTimeout(() => setSuccess(''), 4000);
+      } catch (err) {
+        setError('Error al guardar localmente: ' + err.message);
+      }
+      return;
+    }
 
     try {
       setLoading(true);
@@ -267,6 +356,12 @@ export default function PaginaCobroAportes() {
                                 {p.estado === 'pagado' ? 'Pagado' :
                                  p.estado === 'exceptuado' ? 'Exceptuado' : 'Pendiente'}
                               </span>
+                              {p.origen === 'local' && (
+                                <span className="w-fit text-center text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-medium flex items-center gap-1">
+                                  <svg className="size-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                                  Local
+                                </span>
+                              )}
                             </div>
                           ))}
                         </div>

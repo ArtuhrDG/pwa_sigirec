@@ -1,10 +1,17 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import useAuthStore from '../context/authStore';
+import useOfflineStore from '../context/offlineStore';
 import { listarPorComunero, registrarPagoAporte, exceptuarRegistro } from '../services/servicioAportes';
+import syncQueueService from '../services/syncQueueService';
+import cacheService from '../services/cacheService';
 import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
 
 export default function PaginaCobroAportesPorComunero() {
   const usuario = useAuthStore((s) => s.usuario);
+  const isOnline = useOfflineStore((s) => s.isOnline);
+  const actualizarPendientes = useOfflineStore((s) => s.actualizarPendientes);
+  const setDatosDesdeCache = useOfflineStore((s) => s.setDatosDesdeCache);
+  const limpiarIndicadorCache = useOfflineStore((s) => s.limpiarIndicadorCache);
   const [comuneros, setComuneros] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -22,17 +29,32 @@ export default function PaginaCobroAportesPorComunero() {
 
   const cargarDatos = useCallback(async () => {
     if (!idSector) return;
+    const cacheKey = `/aportes/por-comunero?id_sector=${idSector}`;
     try {
       setLoading(true);
       setError('');
       const res = await listarPorComunero(idSector);
       setComuneros(res.datos || []);
+      // Guardar en caché al obtener datos frescos
+      await cacheService.guardarEnCache(cacheKey, res.datos || []);
+      limpiarIndicadorCache();
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al cargar datos');
+      // Fallback offline: intentar cargar desde caché
+      if (!navigator.onLine) {
+        const cached = await cacheService.obtenerDeCache(cacheKey);
+        if (cached) {
+          setComuneros(cached.datos);
+          setDatosDesdeCache(cached.timestamp);
+        } else {
+          setError('Sin conexión y no hay datos en caché');
+        }
+      } else {
+        setError(err.response?.data?.mensaje || 'Error al cargar datos');
+      }
     } finally {
       setLoading(false);
     }
-  }, [idSector]);
+  }, [idSector, limpiarIndicadorCache, setDatosDesdeCache]);
 
   useEffect(() => { cargarDatos(); }, [cargarDatos]);
 
@@ -55,6 +77,37 @@ export default function PaginaCobroAportesPorComunero() {
       tipo_contribucion: esMaterial ? 'material' : 'dinero',
       detalle_material: esMaterial ? detalleMaterial : null,
     };
+    // Offline: encolar operación y actualizar estado local optimistamente
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({
+        accion: 'POST',
+        modulo: 'aportes',
+        url: '/aportes/pagar',
+        datos,
+      });
+      setComuneros(prev => prev.map(c => {
+        if (c.comunero.id_comunero !== datos.id_comunero) return c;
+        return {
+          ...c,
+          registros: c.registros.map(r =>
+            r.id_motivo_aporte === datos.id_motivo_aporte && r.estado === 'pendiente'
+              ? { ...r, estado: 'pagado', monto: datos.monto, metodo_pago: datos.metodo_pago, tipo_contribucion: datos.tipo_contribucion, detalle: datos.detalle_material, origen: 'local' }
+              : r
+          ),
+          resumen: {
+            ...c.resumen,
+            pendientes: Math.max(0, c.resumen.pendientes - 1),
+            pagados: c.resumen.pagados + 1,
+            total_pagado: c.resumen.total_pagado + Number(datos.monto || 0),
+          },
+        };
+      }));
+      await actualizarPendientes();
+      setSuccess('Cobro guardado localmente. Se sincronizará al recuperar conexión.');
+      cerrarModal();
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       setLoading(true);
       await registrarPagoAporte(datos);
@@ -71,6 +124,36 @@ export default function PaginaCobroAportesPorComunero() {
 
   const handleExceptuar = async () => {
     if (!modalPago) return;
+    // Offline: encolar operación y actualizar estado local optimistamente
+    if (!navigator.onLine) {
+      await syncQueueService.encolar({
+        accion: 'POST',
+        modulo: 'aportes',
+        url: `/aportes/exceptuar/${modalPago.id_registro_aporte}`,
+        datos: { detalle: detalleExceptuar },
+      });
+      setComuneros(prev => prev.map(c => {
+        if (c.comunero.id_comunero !== modalPago.id_comunero) return c;
+        return {
+          ...c,
+          registros: c.registros.map(r =>
+            r.id_registro_aporte === modalPago.id_registro_aporte && r.estado === 'pendiente'
+              ? { ...r, estado: 'exceptuado', detalle: detalleExceptuar, origen: 'local' }
+              : r
+          ),
+          resumen: {
+            ...c.resumen,
+            pendientes: Math.max(0, c.resumen.pendientes - 1),
+            exceptuados: c.resumen.exceptuados + 1,
+          },
+        };
+      }));
+      await actualizarPendientes();
+      setSuccess('Excepción guardada localmente. Se sincronizará al recuperar conexión.');
+      cerrarModal();
+      setTimeout(() => setSuccess(''), 4000);
+      return;
+    }
     try {
       setLoading(true);
       await exceptuarRegistro(modalPago.id_registro_aporte, detalleExceptuar);
@@ -250,6 +333,12 @@ export default function PaginaCobroAportesPorComunero() {
                               )}
                               {r.estado === 'exceptuado' && (
                                 <span className="w-full sm:w-auto text-center text-xs px-2.5 py-1 rounded-full font-semibold bg-red-200 text-red-800">Exceptuado</span>
+                              )}
+                              {r.origen === 'local' && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700 inline-flex items-center gap-1">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z" /></svg>
+                                  Local
+                                </span>
                               )}
                             </div>
                           </div>

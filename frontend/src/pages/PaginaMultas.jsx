@@ -3,7 +3,8 @@ import { listarMultas, listarTiposMulta, crearMulta, crearMultaMasiva, actualiza
 import { listarComuneros } from '../services/servicioComuneros';
 import useAuthStore from '../context/authStore';
 import syncQueueService from '../services/syncQueueService';
-import useNetworkStatus from '../hooks/useNetworkStatus';
+import useOfflineStore from '../context/offlineStore';
+import cacheService from '../services/cacheService';
 import { IconoAgregar, IconoBusqueda, IconoCheck, IconoEditar, IconoEliminar, IconoCerrar, IconoChevronDown, IconoChevronUp } from '../utils/iconos';
 
 function ConfirmarPagoModal({ multa, idsMultas, comunero, total, onConfirm, onCancel, loading }) {
@@ -74,7 +75,12 @@ function ConfirmarEliminarModal({ multa, onConfirm, onCancel, loading }) {
 export default function PaginaMultas() {
   const usuario = useAuthStore((s) => s.usuario);
   const tieneCargo = useAuthStore((s) => s.tieneCargo);
-  const { isOnline, pendientes } = useNetworkStatus();
+  const isOnline = useOfflineStore((s) => s.isOnline);
+  const pendientes = useOfflineStore((s) => s.pendientes);
+  const sincronizar = useOfflineStore((s) => s.sincronizar);
+  const actualizarPendientes = useOfflineStore((s) => s.actualizarPendientes);
+  const setDatosDesdeCache = useOfflineStore((s) => s.setDatosDesdeCache);
+  const limpiarIndicadorCache = useOfflineStore((s) => s.limpiarIndicadorCache);
   const esSecretario = tieneCargo('secretario');
   const esVocal = tieneCargo('vocal');
   const [multas, setMultas] = useState([]);
@@ -106,6 +112,8 @@ export default function PaginaMultas() {
     });
   };
 
+  const cacheKey = `multas_${filtroEstado}_${filtroTipo}_${busqueda}`;
+
   const cargarDatos = useCallback(async () => {
     try {
       setLoading(true);
@@ -117,16 +125,26 @@ export default function PaginaMultas() {
       const [multasRes, tiposRes] = await Promise.all([listarMultas(params), listarTiposMulta()]);
       setMultas(multasRes.datos || []);
       setTipos(tiposRes.datos || []);
+      await cacheService.guardarEnCache(cacheKey, { multas: multasRes.datos || [], tipos: tiposRes.datos || [] });
+      limpiarIndicadorCache();
     } catch (err) {
       if (!navigator.onLine) {
         setModoOffline(true);
+        try {
+          const cached = await cacheService.obtenerDeCache(cacheKey);
+          if (cached) {
+            setMultas(cached.datos.multas || []);
+            setTipos(cached.datos.tipos || []);
+            setDatosDesdeCache(cached.timestamp);
+          }
+        } catch (_cacheErr) { /* silent */ }
       } else {
         setError(err.response?.data?.mensaje || 'Error al cargar multas');
       }
     } finally {
       setLoading(false);
     }
-  }, [filtroEstado, filtroTipo, busqueda]);
+  }, [filtroEstado, filtroTipo, busqueda, cacheKey, limpiarIndicadorCache, setDatosDesdeCache]);
 
   useEffect(() => {
     const timeout = setTimeout(() => cargarDatos(), 500);
@@ -182,6 +200,7 @@ export default function PaginaMultas() {
 
     if (!navigator.onLine) {
       await syncQueueService.encolar({ accion: 'POST', modulo: 'multas', url: '/multas/masivo', datos: payload });
+      await actualizarPendientes();
       setSuccess('Guardado localmente. Se sincronizará cuando tengas conexión.');
       setModalCrear(false);
       setTimeout(() => setSuccess(''), 4000);
@@ -247,6 +266,7 @@ export default function PaginaMultas() {
       if (modalPago.multa) {
         if (!navigator.onLine) {
           await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${modalPago.multa.id_multa}/pagar`, datos: {} });
+          await actualizarPendientes();
           setMultas((prev) => prev.map((d) => d.id_multa === modalPago.multa.id_multa ? { ...d, estado: 'pagado' } : d));
         } else {
           await pagarMulta(modalPago.multa.id_multa);
@@ -256,6 +276,7 @@ export default function PaginaMultas() {
           for (const id of modalPago.idsMultas) {
             await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${id}/pagar`, datos: {} });
           }
+          await actualizarPendientes();
           setMultas((prev) => prev.map((d) => modalPago.idsMultas.includes(d.id_multa) ? { ...d, estado: 'pagado' } : d));
         } else {
           await pagarMultasMasivo(modalPago.idsMultas);
@@ -315,21 +336,7 @@ export default function PaginaMultas() {
         </button>
       </div>
 
-      {modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 flex items-center gap-3">
-          <div className="text-amber-700 font-medium">Modo sin conexi&oacute;n</div>
-          <div className="flex-1 text-sm text-amber-700">
-            Las acciones se guardar&aacute;n localmente. {pendientes > 0 && `(${pendientes} operaciones pendientes)`}
-          </div>
-          <button type="button" onClick={cargarDatos} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg text-sm transition-colors">Reintentar</button>
-        </div>
-      )}
 
-      {!isOnline && !modoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 text-amber-700 text-sm">
-          Sin conexi&oacute;n a internet. Las acciones se guardar&aacute;n localmente.
-        </div>
-      )}
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
