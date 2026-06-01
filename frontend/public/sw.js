@@ -19,7 +19,9 @@ const PRECACHE = self.__WB_MANIFEST || [];
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_STATIC).then((cache) => {
-      return cache.addAll(PRECACHE.map((entry) => entry.url || entry));
+      // Filtrar duplicados para evitar error de duplicate requests en Cache.addAll
+      const urlsUnicas = [...new Set(PRECACHE.map((entry) => entry.url || entry))];
+      return cache.addAll(urlsUnicas);
     })
   );
   self.skipWaiting();
@@ -152,8 +154,8 @@ self.addEventListener('push', (event) => {
   let titulo = 'SIGIREC';
   let opciones = {
     body: 'Nueva notificación',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-192x192.png',
+    icon: '/web-app-manifest-192x192.png',
+    badge: '/web-app-manifest-192x192.png',
     vibrate: [200, 100, 200],
     data: { url: '/' },
     actions: [

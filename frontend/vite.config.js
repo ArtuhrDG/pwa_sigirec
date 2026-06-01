@@ -32,17 +32,17 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: 'icons/icon-192x192.png',
+            src: 'web-app-manifest-192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: 'icons/icon-512x512.png',
+            src: 'web-app-manifest-512x512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: 'icons/icon-512x512.png',
+            src: 'web-app-manifest-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -58,5 +58,9 @@ export default defineConfig({
   server: {
     host: true,  // Permite acceso desde red local (celular)
     port: 5173,
+  },
+  preview: {
+    host: true,  // Permite acceso en modo preview desde red local (celular)
+    port: 4173,
   },
 })

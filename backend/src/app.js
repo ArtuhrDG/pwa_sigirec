@@ -20,10 +20,22 @@ const app = express();
 // Headers de seguridad HTTP
 app.use(helmet());
 
-// CORS - Permitir peticiones desde el frontend
+// CORS - Permitir peticiones desde el frontend de forma flexible en desarrollo
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: (origin, callback) => {
+      // En desarrollo, permitir cualquier origen para facilitar localtunnel, IPs locales y el puerto de preview (4173)
+      if (!origin || env.NODE_ENV === 'development') {
+        callback(null, true);
+      } else {
+        // En producción, restringir al dominio oficial del frontend
+        if (origin === env.FRONTEND_URL) {
+          callback(null, true);
+        } else {
+          callback(new Error('No permitido por CORS'));
+        }
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
