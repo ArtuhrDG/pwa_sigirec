@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useAuthStore from '../context/authStore';
 import { obtenerGruposAccesibles } from '../utils/permisos';
-import { IconoHome, IconoUsuario, IconoMenu, IconoSalir, IconoCerrar } from '../utils/iconos';
+import { IconoHome, IconoUsuario, IconoMenu, IconoSalir, IconoCerrar, IconoChevron } from '../utils/iconos';
 
 const iconos = {
   home: IconoHome,
@@ -24,8 +24,17 @@ const generarRolLabel = (roles, cargo) => {
 export default function Sidebar({ onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const [gruposExpandidos, setGruposExpandidos] = useState({});
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar-collapsed') === 'true');
   const location = useLocation();
   const usuario = useAuthStore((s) => s.usuario);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem('sidebar-collapsed', next);
+      return next;
+    });
+  };
 
   const grupos = usuario ? obtenerGruposAccesibles(usuario.roles, usuario.cargo) : [];
 
@@ -61,32 +70,39 @@ export default function Sidebar({ onLogout }) {
 
       {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" role="button" tabIndex={0} aria-label="Cerrar menú" onClick={() => setIsOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setIsOpen(false)} />}
 
-      <aside className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg z-40 transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} w-72`}>
+      <aside className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg z-40 transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} ${collapsed ? 'w-16' : 'w-72'}`}>
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-gray-200">
             <div className="flex items-center gap-3">
-              <div className="size-10 bg-purple-700 rounded-lg flex items-center justify-center">
+              <div className="size-10 bg-purple-700 rounded-lg flex items-center justify-center flex-shrink-0">
                 <span className="text-white font-bold">S</span>
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-gray-800">SIGIREC</h2>
-                <p className="text-xs text-gray-500">Menú</p>
-              </div>
+              {!collapsed && (
+                <div>
+                  <h2 className="text-lg font-bold text-gray-800">SIGIREC</h2>
+                  <p className="text-xs text-gray-500">Menú</p>
+                </div>
+              )}
             </div>
             <button type="button" onClick={() => setIsOpen(false)} className="lg:hidden p-2.5 rounded-lg hover:bg-gray-100 min-h-[44px] min-w-[44px]" aria-label="Cerrar menú">
               <IconoCerrar size={20} />
             </button>
+            <button type="button" onClick={toggleCollapsed} className="hidden lg:flex p-2 rounded-lg hover:bg-gray-100 min-h-[44px] min-w-[44px] items-center justify-center" aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'} title={collapsed ? 'Expandir menú' : 'Colapsar menú'}>
+              <IconoChevron size={18} className={`text-gray-400 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
+            </button>
           </div>
 
           <div className="p-4 border-b border-gray-200 bg-purple-50">
-            <div className="flex items-center gap-3">
-              <div className="size-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
+              <div className="size-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0" title={usuario?.nombres || usuario?.nombre_usuario}>
                 <span className="text-purple-700 font-bold text-lg">{((usuario?.nombres || usuario?.nombre_usuario) || 'U').charAt(0).toUpperCase()}</span>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-800 truncate">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</p>
-                <p className="text-xs text-purple-600 truncate">{generarRolLabel(usuario?.roles, usuario?.cargo)}</p>
-              </div>
+              {!collapsed && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-800 truncate">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</p>
+                  <p className="text-xs text-purple-600 truncate">{generarRolLabel(usuario?.roles, usuario?.cargo)}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -95,18 +111,24 @@ export default function Sidebar({ onLogout }) {
               const expandido = gruposFinales[grupo.id] ?? false;
               return (
                 <div key={grupo.id} className="mb-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleGrupo(grupo.id)}
-                    className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-gray-100 transition-colors min-h-[44px]"
-                  >
-                    <span>{grupo.label}</span>
-                    <svg className={`w-4 h-4 transition-transform ${expandido ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
+                  {collapsed ? (
+                    <div className="w-full px-3 py-2.5 flex justify-center" title={grupo.label}>
+                      <div className="w-1 h-6 bg-gray-300 rounded-full" />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => toggleGrupo(grupo.id)}
+                      className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-semibold text-gray-500 uppercase tracking-wider hover:bg-gray-100 transition-colors min-h-[44px]"
+                    >
+                      <span>{grupo.label}</span>
+                      <svg className={`w-4 h-4 transition-transform ${expandido ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  )}
 
-                  {expandido && (
+                  {expandido && !collapsed && (
                     <ul className="mt-1 space-y-1">
                       {grupo.modulos.map((modulo) => {
                         const active = isActive(modulo.path);
@@ -129,16 +151,37 @@ export default function Sidebar({ onLogout }) {
                 </div>
               );
             })}
+            {collapsed && (
+              <div className="mt-4 space-y-1">
+                {grupos.flatMap((g) => g.modulos).map((modulo) => {
+                  const active = isActive(modulo.path);
+                  const Icono = iconos[modulo.icon] || IconoHome;
+                  return (
+                    <div key={modulo.id} className="flex justify-center">
+                      <Link
+                        to={modulo.path}
+                        onClick={() => setIsOpen(false)}
+                        className={`flex items-center justify-center size-10 rounded-lg transition-all ${active ? 'bg-purple-700 text-white shadow-md' : 'text-gray-500 hover:bg-purple-50 hover:text-purple-700'}`}
+                        title={modulo.label}
+                      >
+                        <Icono size={20} />
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </nav>
 
           <div className="p-4 border-t border-gray-200">
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors min-h-[44px]"
+              className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors min-h-[44px] ${collapsed ? 'justify-center' : ''}`}
+              title={collapsed ? 'Cerrar Sesión' : ''}
             >
               <IconoSalir size={20} />
-              <span className="font-medium">Cerrar Sesión</span>
+              {!collapsed && <span className="font-medium">Cerrar Sesión</span>}
             </button>
           </div>
         </div>
