@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { obtenerDirectiva, listarHistorialPeriodos, listarCandidatosReemplazo, reemplazarMiembro, asignarRoles, cerrarPeriodoAdministrativo } from '../services/servicioDirectiva';
 import { IconoCerrar, IconoEditar } from '../utils/iconos';
+import { useOfflineLock } from '../hooks/useOfflineLock';
 
 const CARGOS_DIRECTIVA = [
   { cargo: 'presidente', label: 'Presidente' },
@@ -38,6 +39,7 @@ export default function PaginaDirectiva() {
 
   // Cerrar Periodo Administrativo
   const [modalCerrarPeriodo, setModalCerrarPeriodo] = useState(false);
+  const bloqueadoOffline = useOfflineLock('directiva');
   const [cargosNuevoPeriodo, setCargosNuevoPeriodo] = useState(CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' })));
   const [vocalesNuevoPeriodo, setVocalesNuevoPeriodo] = useState([{ id_usuario: '' }]);
   const [fechaInicio, setFechaInicio] = useState('');
@@ -233,6 +235,16 @@ export default function PaginaDirectiva() {
 
   return (
     <div className="container mx-auto px-4 py-6">
+
+      {bloqueadoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <span>Modo offline — solo consulta disponible en este módulo</span>
+        </div>
+      )}
+
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Gestión Directivas</h1>
@@ -240,7 +252,7 @@ export default function PaginaDirectiva() {
         </div>
         <div className="flex gap-2 flex-wrap">
           {tieneMiembros && (
-            <button type="button" onClick={abrirCerrarPeriodo} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm">Cerrar Periodo Administrativo</button>
+            <button type="button" onClick={abrirCerrarPeriodo} disabled={bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed">Cerrar Periodo Administrativo</button>
           )}
         </div>
       </div>
@@ -257,7 +269,7 @@ export default function PaginaDirectiva() {
               <div className="flex justify-between items-start mb-3">
                 <h3 className="text-lg font-semibold text-gray-800">{c.label}</h3>
                 {tieneMiembros && miembro && (
-                  <button type="button" onClick={() => abrirReemplazar(miembro)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-colors" title="Reemplazar directivo">
+                  <button type="button" onClick={() => abrirReemplazar(miembro)} disabled={bloqueadoOffline} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title={bloqueadoOffline ? 'No disponible sin conexión' : 'Reemplazar directivo'}>
                     <IconoEditar size={16} />
                   </button>
                 )}
@@ -289,7 +301,7 @@ export default function PaginaDirectiva() {
                   <p className="font-medium text-gray-900">{v.usuario?.comunero?.nombres} {v.usuario?.comunero?.apellidos}</p>
                   <p className="text-sm text-gray-500">@{v.usuario?.nombre_usuario}{v.usuario?.comunero?.sector ? ` · Sector: ${v.usuario.comunero.sector.nombre_sector}` : ''}</p>
                 </div>
-                <button type="button" onClick={() => abrirReemplazar(v)} className="text-blue-600 hover:bg-blue-100 p-1.5 rounded-lg transition-colors" title="Reemplazar vocal">
+                <button type="button" onClick={() => abrirReemplazar(v)} disabled={bloqueadoOffline} className="text-blue-600 hover:bg-blue-100 p-1.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title={bloqueadoOffline ? 'No disponible sin conexión' : 'Reemplazar vocal'}>
                   <IconoEditar size={16} />
                 </button>
               </div>
@@ -335,7 +347,7 @@ export default function PaginaDirectiva() {
             </div>
             <div className="flex gap-3 mt-6">
               <button type="button" onClick={() => setModalReemplazar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button type="button" onClick={handleReemplazar} disabled={loading || !nuevoIdReemplazo || !motivoReemplazo} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={handleReemplazar} disabled={loading || bloqueadoOffline || !nuevoIdReemplazo || !motivoReemplazo} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Procesando...' : 'Reemplazar'}
               </button>
             </div>
@@ -390,7 +402,7 @@ export default function PaginaDirectiva() {
               </div>
               <div className="flex gap-3 mt-6">
                 <button type="button" onClick={() => setModalAsignar(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button type="button" onClick={handleAsignar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
+                <button type="button" onClick={handleAsignar} disabled={loading || bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Guardando...' : 'Guardar Directiva'}
                 </button>
               </div>
@@ -464,7 +476,7 @@ export default function PaginaDirectiva() {
 
               <div className="flex gap-3 mt-6">
                 <button type="button" onClick={() => setModalCerrarPeriodo(false)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button type="button" onClick={handleCerrarPeriodo} disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+                <button type="button" onClick={handleCerrarPeriodo} disabled={loading || bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Procesando...' : 'Cerrar Periodo'}
                 </button>
               </div>

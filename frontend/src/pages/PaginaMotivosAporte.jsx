@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { listarMotivos, listarTiposAporte, crearMotivo, actualizarMotivo, eliminarMotivo } from '../services/servicioAportes';
 import { listarComuneros } from '../services/servicioComuneros';
 import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoBusqueda } from '../utils/iconos';
+import { useOfflineLock } from '../hooks/useOfflineLock';
 
 const formVacio = {
   id_tipo_aporte: '',
@@ -29,6 +30,7 @@ export default function PaginaMotivosAporte() {
   const [form, setForm] = useState({ ...formVacio });
 
   const [modalEliminar, setModalEliminar] = useState(null);
+  const bloqueadoOffline = useOfflineLock('motivos');
   const [mostrarExcluir, setMostrarExcluir] = useState(false);
   const [busquedaComuneros, setBusquedaComuneros] = useState('');
 
@@ -168,12 +170,22 @@ export default function PaginaMotivosAporte() {
 
   return (
     <div className="container mx-auto px-4 py-6">
+
+      {bloqueadoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <span>Modo offline — solo consulta disponible en este módulo</span>
+        </div>
+      )}
+
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Motivos de Aporte</h1>
           <p className="text-gray-600">Crea y administra los motivos de aporte para la comunidad</p>
         </div>
-        <button type="button" onClick={abrirModalCrear} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors">
+        <button type="button" onClick={abrirModalCrear} disabled={bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           <IconoAgregar size={20} /> Nuevo Motivo
         </button>
       </div>
@@ -260,10 +272,10 @@ export default function PaginaMotivosAporte() {
                   {/* Solo mostrar botones si no hay pagos registrados */}
                   {(!m.resumen || m.resumen.pagados === 0) && (
                     <>
-                      <button type="button" onClick={() => abrirModalEditar(m)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Editar">
+                      <button type="button" onClick={() => abrirModalEditar(m)} disabled={bloqueadoOffline} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title={bloqueadoOffline ? 'No disponible sin conexión' : 'Editar'}>
                         <IconoEditar size={20} />
                       </button>
-                      <button type="button" onClick={() => setModalEliminar(m.id_motivo_aporte)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Eliminar">
+                      <button type="button" onClick={() => setModalEliminar(m.id_motivo_aporte)} disabled={bloqueadoOffline} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title={bloqueadoOffline ? 'No disponible sin conexión' : 'Eliminar'}>
                         <IconoEliminar size={20} />
                       </button>
                     </>
@@ -375,7 +387,7 @@ export default function PaginaMotivosAporte() {
 
               <div className="flex gap-3 mt-6">
                 <button type="button" onClick={() => setModal(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
-                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
+                <button type="submit" disabled={loading || bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
                   {loading ? 'Guardando...' : modal === 'crear' ? 'Crear Motivo' : 'Actualizar Motivo'}
                 </button>
               </div>
@@ -392,7 +404,7 @@ export default function PaginaMotivosAporte() {
             <p className="text-gray-600 mb-6">¿Está seguro que desea eliminar este motivo? No se puede eliminar si ya tiene pagos registrados.</p>
             <div className="flex gap-3">
               <button type="button" onClick={() => setModalEliminar(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancelar</button>
-              <button type="button" onClick={handleEliminar} disabled={loading} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
+              <button type="button" onClick={handleEliminar} disabled={loading || bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400">
                 {loading ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>

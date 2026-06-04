@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarPendientesConsolidacion, consolidarMultas, consolidarAportes } from '../services/servicioConsolidacion';
 import { IconoCerrar } from '../utils/iconos';
+import { useOfflineLock } from '../hooks/useOfflineLock';
 
 function ChevronDown() {
   return (
@@ -27,7 +28,7 @@ function BadgeTipo({ valor }) {
   );
 }
 
-function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
+function GrupoCard({ grupo, onConsolidar, mostrarConsolidar, bloqueadoOffline }) {
   const [expandido, setExpandido] = useState(false);
   const esMulta = grupo.tipo === 'multa';
 
@@ -57,7 +58,7 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar }) {
           </button>
           <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0 border-t pt-3 sm:border-t-0 sm:pt-0 border-gray-100">
             {mostrarConsolidar ? (
-              <button type="button" onClick={() => onConsolidar(grupo)} className="w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors text-center">
+              <button type="button" onClick={() => onConsolidar(grupo)} disabled={bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="w-full sm:w-auto px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors text-center disabled:opacity-50 disabled:cursor-not-allowed">
                 Consolidar
               </button>
             ) : (
@@ -147,6 +148,7 @@ export default function PaginaConsolidacion() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [modalConfirm, setModalConfirm] = useState(null);
+  const bloqueadoOffline = useOfflineLock('consolidacion');
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -189,6 +191,16 @@ export default function PaginaConsolidacion() {
 
   return (
     <div className="container mx-auto px-4 py-6">
+
+      {bloqueadoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <span>Modo offline — solo consulta disponible en este módulo</span>
+        </div>
+      )}
+
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-800 mb-2">Consolidación de Ingresos</h1>
         <p className="text-gray-600">Agrupa pagos de multas y aportes, y regístralos como ingresos en los movimientos de la comunidad</p>
@@ -218,7 +230,7 @@ export default function PaginaConsolidacion() {
               </h2>
               <div className="space-y-3">
                 {multas.map((g, i) => (
-                  <GrupoCard key={`m-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} />
+                  <GrupoCard key={`m-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} bloqueadoOffline={bloqueadoOffline} />
                 ))}
               </div>
             </section>
@@ -232,7 +244,7 @@ export default function PaginaConsolidacion() {
               </h2>
               <div className="space-y-3">
                 {aportes.map((g, i) => (
-                  <GrupoCard key={`a-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} />
+                  <GrupoCard key={`a-${i}`} grupo={g} onConsolidar={(g) => setModalConfirm(g)} mostrarConsolidar={mostrarConsolidar} bloqueadoOffline={bloqueadoOffline} />
                 ))}
               </div>
             </section>
@@ -268,7 +280,7 @@ export default function PaginaConsolidacion() {
             </p>
             <div className="flex gap-3 mt-6">
               <button type="button" onClick={() => setModalConfirm(null)} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-              <button type="button" onClick={handleConsolidar} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
+              <button type="button" onClick={handleConsolidar} disabled={loading || bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
                 {loading ? 'Consolidando...' : 'Confirmar'}
               </button>
             </div>

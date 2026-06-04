@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useOfflineLock } from '../hooks/useOfflineLock';
 import {
   listarComuneros,
   listarSectores,
@@ -136,7 +137,7 @@ function DropdownEstado({ comunero, onCambiar, disabled }) {
 }
 
 // ── Formulario de comunero (crear / editar) ───────────────────────────────────
-function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, loading, error, onSubmit, onCancelar, editando }) {
+function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, loading, error, onSubmit, onCancelar, editando, bloqueadoOffline }) {
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
@@ -245,7 +246,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
               Cancelar
             </button>
-            <button type="submit" disabled={loading}
+            <button type="submit" disabled={loading || bloqueadoOffline}
               className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
               {loading ? 'Guardando...' : editando ? 'Actualizar' : 'Crear Comunero'}
             </button>
@@ -279,6 +280,7 @@ export default function PaginaComuneros() {
 
   // Modal eliminar — guarda el objeto comunero completo para mostrar el nombre
   const [modalEliminar, setModalEliminar] = useState(null);
+  const bloqueadoOffline = useOfflineLock('comuneros');
 
   // Modal fallecido
   const [modalFallecido, setModalFallecido] = useState(null); // comunero a marcar
@@ -470,6 +472,15 @@ export default function PaginaComuneros() {
   return (
     <div className="container mx-auto px-4 py-6">
 
+      {bloqueadoOffline && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+          <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
+          <span>Modo offline — solo consulta disponible en este módulo</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -479,7 +490,9 @@ export default function PaginaComuneros() {
         <button
           type="button"
           onClick={abrirModalCrear}
-          className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm shadow-sm"
+          disabled={bloqueadoOffline}
+          title={bloqueadoOffline ? 'No disponible sin conexión' : ''}
+          className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-5 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <IconoAgregar size={18} />
           Nuevo Comunero
@@ -611,22 +624,23 @@ export default function PaginaComuneros() {
                   <button
                     type="button"
                     onClick={() => abrirModalEditar(c)}
-                    disabled={c.estado === 'fallecido'}
+                    disabled={c.estado === 'fallecido' || bloqueadoOffline}
                     className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:text-gray-300 disabled:cursor-not-allowed"
-                    title={c.estado === 'fallecido' ? 'No se puede editar un comunero fallecido' : 'Editar'}
+                    title={c.estado === 'fallecido' ? 'No se puede editar un comunero fallecido' : bloqueadoOffline ? 'No disponible sin conexión' : 'Editar'}
                   >
                     <IconoEditar size={18} />
                   </button>
 
                   {/* Dropdown de estado */}
-                  <DropdownEstado comunero={c} onCambiar={handleCambiarEstado} disabled={loading} />
+                  <DropdownEstado comunero={c} onCambiar={handleCambiarEstado} disabled={loading || bloqueadoOffline} />
 
                   {/* Eliminar */}
                   <button
                     type="button"
                     onClick={() => setModalEliminar(c)}
-                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Eliminar"
+                    disabled={bloqueadoOffline}
+                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    title={bloqueadoOffline ? 'No disponible sin conexión' : 'Eliminar'}
                   >
                     <IconoEliminar size={18} />
                   </button>
@@ -650,6 +664,7 @@ export default function PaginaComuneros() {
           onSubmit={handleSubmit}
           onCancelar={cerrarModalForm}
           editando={editando}
+          bloqueadoOffline={bloqueadoOffline}
         />
       )}
 
@@ -691,7 +706,7 @@ export default function PaginaComuneros() {
                 <button
                   type="button"
                   onClick={confirmarFallecido}
-                  disabled={loading}
+                  disabled={loading || bloqueadoOffline}
                   className="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-lg font-medium transition-colors disabled:bg-gray-400 text-sm"
                 >
                   {loading ? 'Procesando...' : 'Confirmar — Registrar como Fallecido'}
@@ -700,7 +715,8 @@ export default function PaginaComuneros() {
                 <button
                   type="button"
                   onClick={abrirModalCrearSucesor}
-                  disabled={loading}
+                  disabled={loading || bloqueadoOffline}
+                  title={bloqueadoOffline ? 'No disponible sin conexión' : ''}
                   className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:bg-gray-400 text-sm"
                 >
                   ✚ Registrar Fallecimiento y Agregar Sucesor/Familiar
@@ -745,7 +761,7 @@ export default function PaginaComuneros() {
                 className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
                 Cancelar
               </button>
-              <button type="button" onClick={handleEliminar} disabled={loading}
+              <button type="button" onClick={handleEliminar} disabled={loading || bloqueadoOffline}
                 className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
                 {loading ? 'Eliminando...' : 'Eliminar'}
               </button>
