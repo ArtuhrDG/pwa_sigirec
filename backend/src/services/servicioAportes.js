@@ -78,9 +78,15 @@ async listarMotivos() {
         },
       });
 
-      // Crear registros para cada comunero activo
+      // Crear registros según el tipo de aporte:
+      // - aplica_por_medidor=true: incluye activos, jubilados y ausentes (todos usan el servicio de agua)
+      // - aplica_por_medidor=false: solo comuneros activos
+      const estadosIncluidos = aplica_por_medidor
+        ? ['activo', 'jubilado', 'ausente']
+        : ['activo'];
+
       const comuneros = await tx.comunero.findMany({
-        where: { estado: 'activo' },
+        where: { estado: { in: estadosIncluidos } },
       });
 
       const idsExcluidos = new Set((exceptuados || []).map((id) => parseInt(id)));
@@ -95,7 +101,7 @@ async listarMotivos() {
         await tx.registroAporte.createMany({ data: registrosData });
       }
 
-      const totalComuneros = await tx.comunero.count({ where: { estado: 'activo' } });
+      const totalComuneros = await tx.comunero.count({ where: { estado: { in: estadosIncluidos } } });
       return { motivo, comunerosAfectados: comuneros.filter(c => !idsExcluidos.has(c.id_comunero)) };
     }).then(async ({ motivo, comunerosAfectados }) => {
       const montoTexto = monto_base ? ` $${parseFloat(monto_base).toFixed(2)}` : '';

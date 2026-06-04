@@ -46,8 +46,22 @@ const controladorComuneros = {
     try {
       const { estado } = req.body;
       if (!estado) return res.status(400).json({ ok: false, mensaje: 'El estado es requerido' });
-      const comunero = await servicioComuneros.cambiarEstado(req.params.id, estado);
-      res.json({ ok: true, mensaje: `Comunero ${estado === 'activo' ? 'activado' : 'inactivado'} exitosamente`, datos: comunero });
+
+      const mensajes = {
+        activo: 'Comunero activado exitosamente',
+        jubilado: 'Comunero registrado como jubilado',
+        ausente: 'Comunero registrado como ausente',
+        inactivo: 'Comunero desactivado exitosamente',
+        fallecido: 'Comunero registrado como fallecido',
+      };
+
+      const resultado = await servicioComuneros.cambiarEstado(req.params.id, estado);
+      res.json({
+        ok: true,
+        mensaje: mensajes[estado] || `Estado actualizado a ${estado}`,
+        advertencia: resultado.advertencia || null,
+        datos: resultado,
+      });
     } catch (error) {
       const status = error.message === 'Comunero no encontrado' ? 404 : 400;
       res.status(status).json({ ok: false, mensaje: error.message });

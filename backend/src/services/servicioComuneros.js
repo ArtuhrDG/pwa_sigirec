@@ -5,7 +5,9 @@ const servicioComuneros = {
     const { estado, id_sector, busqueda } = filtros;
     const where = {};
 
-    if (estado && ['activo', 'inactivo'].includes(estado)) {
+    // Estados válidos del comunero
+    const estadosValidos = ['activo', 'jubilado', 'ausente', 'inactivo', 'fallecido'];
+    if (estado && estadosValidos.includes(estado)) {
       where.estado = estado;
     }
     if (id_sector) {
@@ -165,17 +167,37 @@ const servicioComuneros = {
   },
 
   async cambiarEstado(id, estado) {
-    if (!['activo', 'inactivo'].includes(estado)) {
-      throw new Error('Estado inválido. Debe ser "activo" o "inactivo"');
+    const estadosValidos = ['activo', 'jubilado', 'ausente', 'inactivo', 'fallecido'];
+    if (!estadosValidos.includes(estado)) {
+      throw new Error(`Estado inválido. Debe ser uno de: ${estadosValidos.join(', ')}`);
     }
 
     const comunero = await prisma.comunero.findUnique({
       where: { id_comunero: parseInt(id) },
-      include: { usuario: true },
+      include: {
+        usuario: true,
+        t_multas: { where: { estado: 'pendiente' }, take: 1 },
+        registros_aporte: { where: { estado: 'pendiente' }, take: 1 },
+      },
     });
 
     if (!comunero) throw new Error('Comunero no encontrado');
-    if (comunero.estado === estado) throw new Error(`El comunero ya está ${estado}`);
+    if (comunero.estado === estado) throw new Error(`El comunero ya está en estado ${estado}`);
+
+    // El estado 'fallecido' es irreversible
+    if (comunero.estado === 'fallecido') {
+      throw new Error('No se puede modificar el estado de un comunero registrado como fallecido');
+    }
+
+    // Verificar pendientes y construir advertencia
+    const tienePendientes =
+      comunero.t_multas.length > 0 || comunero.registros_aporte.length > 0;
+    const advertencia = tienePendientes
+      ? 'El comunero tiene aportes o multas pendientes. Revise su situación financiera.'
+      : null;
+
+    // Calcular nuevo estado para el usuario: solo activo/inactivo
+    const estadoUsuario = estado === 'activo' ? 'activo' : 'inactivo';
 
     const actualizado = await prisma.comunero.update({
       where: { id_comunero: parseInt(id) },
@@ -183,14 +205,15 @@ const servicioComuneros = {
       include: { sector: true },
     });
 
+    // Sincronizar estado del usuario asociado
     if (comunero.usuario) {
       await prisma.usuario.update({
         where: { id_usuario: comunero.usuario.id_usuario },
-        data: { estado },
+        data: { estado: estadoUsuario },
       });
     }
 
-    return actualizado;
+    return { ...actualizado, advertencia };
   },
 
   async eliminarComunero(id) {
@@ -198,15 +221,33 @@ const servicioComuneros = {
       where: { id_comunero: parseInt(id) },
       include: {
         usuario: true,
-        registros_aporte: { take: 1 },
-        deudas: { take: 1 },
+        // FIX: el campo correcto en Prisma es t_multas (no 'deudas')
+        t_multas: { where: { estado: 'pendiente' }, take: 1 },
+        registros_aporte: { where: { estado: 'pendiente' }, take: 1 },
       },
     });
 
     if (!comunero) throw new Error('Comunero no encontrado');
 
-    if (comunero.registros_aporte.length > 0 || comunero.deudas.length > 0) {
-      throw new Error('No se puede eliminar el comunero porque tiene registros asociados. Considere inactivarlo.');
+    // Bloquear eliminación si hay aportes o multas pendientes
+    if (comunero.registros_aporte.length > 0) {
+      throw new Error('No se puede eliminar el comunero porque tiene aportes pendientes de pago. Primero resuelva las deudas o inactívelo.');
+    }
+    if (comunero.t_multas.length > 0) {
+      throw new Error('No se puede eliminar el comunero porque tiene multas pendientes de pago. Primero resuelva las multas o inactívelo.');
+    }
+
+    // Verificar si tiene registros históricos (aportes o multas pagados)
+    const tieneHistorial = await prisma.comunero.findUnique({
+      where: { id_comunero: parseInt(id) },
+      include: {
+        t_multas: { take: 1 },
+        registros_aporte: { take: 1 },
+      },
+    });
+
+    if (tieneHistorial && (tieneHistorial.t_multas.length > 0 || tieneHistorial.registros_aporte.length > 0)) {
+      throw new Error('No se puede eliminar el comunero porque tiene historial de registros asociados. Considere marcarlo como inactivo o fallecido.');
     }
 
     if (comunero.usuario) {
