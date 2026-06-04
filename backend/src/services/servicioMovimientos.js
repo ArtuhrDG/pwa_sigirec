@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import { validarFechaPeriodoActivo } from '../utils/validadorFecha.js';
 
 function buildWhereBase(filtros = {}) {
   const { tipo, fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
@@ -101,6 +102,9 @@ const servicioMovimientos = {
 
     const tipo = await prisma.tipoMovimiento.findUnique({ where: { id_tipo_movimiento: parseInt(id_tipo_movimiento) } });
     if (!tipo) throw new Error('Tipo de movimiento no encontrado');
+
+    // Validar que la fecha pertenece al año del periodo activo
+    await validarFechaPeriodoActivo(fecha_movimiento, 'La fecha del movimiento');
 
     let periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
     if (!periodo) {

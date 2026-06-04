@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma.js';
 import notificaciones from './servicioNotificaciones.js';
+import { validarFechaPeriodoActivo } from '../utils/validadorFecha.js';
 
 const servicioMultas = {
   async listarTiposMulta() {
@@ -64,6 +65,9 @@ const servicioMultas = {
     const comunero = await prisma.comunero.findUnique({ where: { id_comunero: parseInt(id_comunero) } });
     if (!comunero) throw new Error('Comunero no encontrado');
 
+    // Validar que la fecha pertenece al año del periodo activo
+    await validarFechaPeriodoActivo(fecha_multa, 'La fecha de la multa');
+
     const multaCreada = await prisma.t_multas.create({
       data: {
         id_tipo_multa: parseInt(id_tipo_multa),
@@ -105,6 +109,9 @@ const servicioMultas = {
         throw new Error('El secretario solo puede registrar multas por inasistencia a reuniones');
       }
     }
+
+    // Validar que la fecha pertenece al año del periodo activo (masivo)
+    await validarFechaPeriodoActivo(fecha_multa, 'La fecha de la multa');
 
     const data = [];
     for (const idComunero of ids_comuneros) {

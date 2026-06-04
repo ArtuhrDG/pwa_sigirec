@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
+import { obtenerPeriodoActivo } from '../services/servicioPeriodo';
 import { obtenerDatosReporteEconomico } from '../services/servicioReporteEconomico';
 import generarReporteEconomicoPDF from '../utils/generarReporteEconomicoPDF';
 import syncQueueService from '../services/syncQueueService';
@@ -69,6 +70,7 @@ export default function PaginaMovimientos() {
   const [form, setForm] = useState({ ...formVacio });
   const [naturalezaMov, setNaturalezaMov] = useState('ingreso');
   const [eliminarTarget, setEliminarTarget] = useState(null);
+  const [periodoAnio, setPeriodoAnio] = useState(null); // año del periodo activo para validación de fechas
 
   const paramsFiltro = {};
   if (filtroTipo) paramsFiltro.tipo = filtroTipo;
@@ -127,6 +129,17 @@ export default function PaginaMovimientos() {
   }, [busqueda]);
 
   useEffect(() => { cargarDatos(); }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, cargarDatos]);
+
+  // Cargar año del periodo activo para validar fechas en el formulario
+  useEffect(() => {
+    obtenerPeriodoActivo()
+      .then((res) => { if (res?.datos?.anio) setPeriodoAnio(res.datos.anio); })
+      .catch(() => {});
+  }, []);
+
+  // Calcular min/max del año del periodo activo
+  const fechaMinPeriodo = periodoAnio ? `${periodoAnio}-01-01` : undefined;
+  const fechaMaxPeriodo = periodoAnio ? `${periodoAnio}-12-31` : undefined;
 
   useEffect(() => {
     const intervalo = setInterval(() => cargarDatos(), 30000);
@@ -488,8 +501,21 @@ export default function PaginaMovimientos() {
                   <textarea value={form.detalle} onChange={(e) => setForm({ ...form, detalle: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" rows={2} placeholder="Detalle del movimiento" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Fecha</label>
-                  <input type="date" value={form.fecha_movimiento} onChange={(e) => setForm({ ...form, fecha_movimiento: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Fecha
+                    {periodoAnio && <span className="text-xs text-gray-400 ml-1">(Periodo {periodoAnio})</span>}
+                  </label>
+                  <input
+                    type="date"
+                    value={form.fecha_movimiento}
+                    onChange={(e) => setForm({ ...form, fecha_movimiento: e.target.value })}
+                    min={fechaMinPeriodo}
+                    max={fechaMaxPeriodo}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                  {periodoAnio && (
+                    <p className="text-xs text-amber-600 mt-1">Solo se permiten fechas del año {periodoAnio}</p>
+                  )}
                 </div>
               </div>
               <div className="flex gap-3 mt-6">

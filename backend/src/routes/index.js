@@ -79,6 +79,20 @@ import rutasDashboard from './rutasDashboard.js';
 
 router.use('/dashboard', rutasDashboard);
 
+// Endpoint pública (autenticada) para obtener el periodo de gestión activo
+import prisma from '../utils/prisma.js';
+router.get('/periodo-activo', async (req, res) => {
+  try {
+    const periodo = await prisma.periodoGestion.findFirst({
+      where: { estado: 'activo' },
+      select: { id_periodo_gestion: true, anio: true, fecha_inicio: true, fecha_fin: true, estado: true },
+    });
+    res.json({ ok: true, datos: periodo || null });
+  } catch (e) {
+    res.status(500).json({ ok: false, mensaje: 'Error al obtener el periodo activo' });
+  }
+});
+
 // =============================================================================
 // Módulo de Mis Cuentas y Notificaciones (Sprint 8)
 // =============================================================================
