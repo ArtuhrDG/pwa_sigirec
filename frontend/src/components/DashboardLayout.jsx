@@ -4,6 +4,7 @@ import Sidebar from './Sidebar';
 import OfflineBanner from './OfflineBanner';
 import NotificacionesDropdown from './NotificacionesDropdown';
 import PerfilModal from './PerfilModal';
+import ScrollToTop from './ScrollToTop';
 import useAuthStore from '../context/authStore';
 import useOfflineStore from '../context/offlineStore';
 import { IconoPerfil, IconoSalir } from '../utils/iconos';
@@ -42,7 +43,7 @@ export default function DashboardLayout() {
     <div className="flex min-h-dvh bg-gray-100 overflow-hidden">
       <Sidebar onLogout={handleLogout} />
       <main className="flex-1 overflow-y-auto flex flex-col">
-        <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3">
+        <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 shadow-sm">
           <div className="flex justify-end items-center gap-3">
             <NotificacionesDropdown />
             <div ref={menuRef} className="relative">
@@ -83,7 +84,7 @@ export default function DashboardLayout() {
               )}
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Banner de estado offline / sincronización */}
         <OfflineBanner />
@@ -92,6 +93,7 @@ export default function DashboardLayout() {
           <Outlet />
         </div>
       </main>
+      <ScrollToTop />
       <PerfilModal abierto={perfilAbierto} onCerrar={() => setPerfilAbierto(false)} />
     </div>
   );
