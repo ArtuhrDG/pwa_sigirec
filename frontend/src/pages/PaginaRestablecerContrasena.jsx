@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
+import BarraFortalezaContrasena from '../components/BarraFortalezaContrasena';
 
 export default function PaginaRestablecerContrasena() {
   const { token } = useParams();
@@ -106,15 +107,7 @@ export default function PaginaRestablecerContrasena() {
                   <input type={mostrarContrasena ? 'text' : 'password'} id="confirmar_nueva" value={confirmarContrasena} onChange={(e) => setConfirmarContrasena(e.target.value)} className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Repite tu contraseña" required disabled={cargando} />
                 </div>
               </div>
-              <div className="bg-purple-50 border-l-4 border-purple-500 p-4 rounded">
-                <p className="text-purple-800 text-xs font-semibold mb-2">📋 Requisitos:</p>
-                <ul className="text-purple-700 text-xs space-y-1">
-                  <li><span className={nuevaContrasena.length >= 8 ? 'text-green-600' : ''}>{nuevaContrasena.length >= 8 ? '✓' : '○'} Mínimo 8 caracteres</span></li>
-                  <li><span className={/[a-zA-Z]/.test(nuevaContrasena) ? 'text-green-600' : ''}>{/[a-zA-Z]/.test(nuevaContrasena) ? '✓' : '○'} Al menos una letra</span></li>
-                  <li><span className={/\d/.test(nuevaContrasena) ? 'text-green-600' : ''}>{/\d/.test(nuevaContrasena) ? '✓' : '○'} Al menos un número</span></li>
-                  <li><span className={nuevaContrasena === confirmarContrasena && nuevaContrasena.length > 0 ? 'text-green-600' : ''}>{nuevaContrasena === confirmarContrasena && nuevaContrasena.length > 0 ? '✓' : '○'} Contraseñas coinciden</span></li>
-                </ul>
-              </div>
+              <BarraFortalezaContrasena contrasena={nuevaContrasena} />
               <button type="submit" disabled={cargando} className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
                 {cargando ? 'Restableciendo...' : 'Restablecer Contraseña'}
               </button>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarMultas, listarTiposMulta, crearMulta, crearMultaMasiva, actualizarMulta, eliminarMulta, pagarMulta, pagarMultasMasivo } from '../services/servicioMultas';
 import { listarComuneros } from '../services/servicioComuneros';
-import { obtenerPeriodoActivo } from '../services/servicioPeriodo';
+import SelectorPeriodo from '../components/SelectorPeriodo';
 import useAuthStore from '../context/authStore';
 import syncQueueService from '../services/syncQueueService';
 import useOfflineStore from '../context/offlineStore';
@@ -178,12 +178,9 @@ export default function PaginaMultas() {
 
   useEffect(() => { cargarDatos(); }, [filtroEstado, filtroTipo, cargarDatos]);
 
-  // Cargar año del periodo activo para validar fechas
-  useEffect(() => {
-    obtenerPeriodoActivo()
-      .then((res) => { if (res?.datos?.anio) setPeriodoAnio(res.datos.anio); })
-      .catch(() => {});
-  }, []);
+  const handlePeriodoChange = (periodo) => {
+    setPeriodoAnio(periodo?.anio || null);
+  };
 
   const fechaMinPeriodo = periodoAnio ? `${periodoAnio}-01-01` : undefined;
   const fechaMaxPeriodo = periodoAnio ? `${periodoAnio}-12-31` : undefined;
@@ -366,6 +363,9 @@ export default function PaginaMultas() {
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Gesti&oacute;n de Multas</h1>
           <p className="text-gray-600">Registra y administra las multas de los comuneros</p>
+          <div className="mt-2">
+            <SelectorPeriodo onChange={handlePeriodoChange} />
+          </div>
         </div>
         <button type="button" onClick={abrirModalCrear} className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
           <IconoAgregar size={20} /> Nueva Multa

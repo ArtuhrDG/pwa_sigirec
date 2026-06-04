@@ -6,6 +6,74 @@ import servicioRecuperacion from '../services/servicioRecuperacion.js';
 
 const controladorRecuperacion = {
   /**
+   * GET /api/recuperacion/obtener-correo/:nombreUsuario
+   * Obtener correo enmascarado de un usuario por su nombre de usuario.
+   */
+  async obtenerCorreoPorUsuario(req, res) {
+    try {
+      const { nombreUsuario } = req.params;
+
+      if (!nombreUsuario || !nombreUsuario.trim()) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El nombre de usuario es requerido.',
+        });
+      }
+
+      const resultado = await servicioRecuperacion.obtenerCorreoPorUsuario(nombreUsuario.trim());
+
+      if (resultado.encontrado) {
+        return res.status(200).json({
+          ok: true,
+          correoEnmascarado: resultado.correoEnmascarado,
+          mensaje: resultado.mensaje,
+        });
+      }
+
+      return res.status(404).json({
+        ok: false,
+        mensaje: resultado.mensaje,
+      });
+    } catch (error) {
+      console.error('❌ Error en obtenerCorreoPorUsuario:', error.message);
+      return res.status(500).json({
+        ok: false,
+        mensaje: 'Error en el servidor. Intenta nuevamente.',
+      });
+    }
+  },
+
+  /**
+   * POST /api/recuperacion/solicitar-por-usuario
+   * Solicitar enlace de recuperación usando el nombre de usuario.
+   */
+  async solicitarPorUsuario(req, res) {
+    try {
+      const { nombreUsuario } = req.body;
+
+      if (!nombreUsuario || !nombreUsuario.trim()) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El nombre de usuario es requerido.',
+        });
+      }
+
+      const resultado = await servicioRecuperacion.solicitarRecuperacionPorUsuario(nombreUsuario.trim());
+
+      return res.status(200).json({
+        ok: resultado.exito,
+        mensaje: resultado.mensaje,
+      });
+    } catch (error) {
+      console.error('❌ Error en solicitarPorUsuario:', error.message);
+      return res.status(500).json({
+        ok: false,
+        mensaje: 'Error en el servidor. Intenta nuevamente.',
+      });
+    }
+  },
+
+  /**
    * POST /api/recuperacion/solicitar
    * Solicitar enlace de recuperación por email.
    */

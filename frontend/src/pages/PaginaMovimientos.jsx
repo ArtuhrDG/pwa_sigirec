@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
-import { obtenerPeriodoActivo } from '../services/servicioPeriodo';
+import SelectorPeriodo from '../components/SelectorPeriodo';
 import { obtenerDatosReporteEconomico } from '../services/servicioReporteEconomico';
 import generarReporteEconomicoPDF from '../utils/generarReporteEconomicoPDF';
 import syncQueueService from '../services/syncQueueService';
@@ -130,14 +130,10 @@ export default function PaginaMovimientos() {
 
   useEffect(() => { cargarDatos(); }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, cargarDatos]);
 
-  // Cargar año del periodo activo para validar fechas en el formulario
-  useEffect(() => {
-    obtenerPeriodoActivo()
-      .then((res) => { if (res?.datos?.anio) setPeriodoAnio(res.datos.anio); })
-      .catch(() => {});
-  }, []);
+  const handlePeriodoChange = (periodo) => {
+    setPeriodoAnio(periodo?.anio || null);
+  };
 
-  // Calcular min/max del año del periodo activo
   const fechaMinPeriodo = periodoAnio ? `${periodoAnio}-01-01` : undefined;
   const fechaMaxPeriodo = periodoAnio ? `${periodoAnio}-12-31` : undefined;
 
@@ -240,7 +236,7 @@ export default function PaginaMovimientos() {
     try {
       setGenerandoReporte(true);
       setError('');
-      const res = await obtenerDatosReporteEconomico({ anio: new Date().getFullYear() });
+      const res = await obtenerDatosReporteEconomico({ anio: periodoAnio || new Date().getFullYear() });
       if (res.ok && res.datos) {
         generarReporteEconomicoPDF(res.datos, usuario?.nombre_usuario || 'Sistema');
       } else {
@@ -254,11 +250,14 @@ export default function PaginaMovimientos() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto px-4 py-6">
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
           <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
+          <div className="mt-2">
+            <SelectorPeriodo onChange={handlePeriodoChange} />
+          </div>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button type="button" onClick={() => abrirModalCrear('ingreso')} className="flex-1 sm:flex-none justify-center bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">

@@ -81,7 +81,7 @@ import rutasDashboard from './rutasDashboard.js';
 
 router.use('/dashboard', rutasDashboard);
 
-// Endpoint pública (autenticada) para obtener el periodo de gestión activo
+// Endpoints de Periodo de Gestión
 import prisma from '../utils/prisma.js';
 router.get('/periodo-activo', async (req, res) => {
   try {
@@ -92,6 +92,18 @@ router.get('/periodo-activo', async (req, res) => {
     res.json({ ok: true, datos: periodo || null });
   } catch (e) {
     res.status(500).json({ ok: false, mensaje: 'Error al obtener el periodo activo' });
+  }
+});
+
+router.get('/periodos', async (req, res) => {
+  try {
+    const periodos = await prisma.periodoGestion.findMany({
+      orderBy: { anio: 'desc' },
+      select: { id_periodo_gestion: true, anio: true, estado: true, fecha_inicio: true, fecha_fin: true },
+    });
+    res.json({ ok: true, datos: periodos });
+  } catch (e) {
+    res.status(500).json({ ok: false, mensaje: 'Error al listar periodos' });
   }
 });
 
