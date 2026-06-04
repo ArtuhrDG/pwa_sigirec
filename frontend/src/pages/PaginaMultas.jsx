@@ -8,11 +8,11 @@ import useOfflineStore from '../context/offlineStore';
 import cacheService from '../services/cacheService';
 import { IconoAgregar, IconoBusqueda, IconoCheck, IconoEditar, IconoEliminar, IconoCerrar, IconoChevronDown, IconoChevronUp } from '../utils/iconos';
 
-function ConfirmarPagoModal({ multa, idsMultas, comunero, total, onConfirm, onCancel, loading }) {
+function ConfirmarPagoModal({ multa, idsMultas, comunero, total, metodo_pago, onMetodoPagoChange, onConfirm, onCancel, loading }) {
   const esIndividual = !!multa;
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Confirmar Pago</h2>
           <button type="button" onClick={onCancel} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
@@ -36,7 +36,29 @@ function ConfirmarPagoModal({ multa, idsMultas, comunero, total, onConfirm, onCa
             <p className="text-lg font-bold text-gray-800">Total: ${(total || 0).toFixed(2)}</p>
           </div>
         )}
-        <div className="flex gap-3 mt-6">
+
+        {/* Selector de método de pago */}
+        <div className="mt-4">
+          <label className="block text-sm font-medium text-gray-700 mb-2">Método de pago</label>
+          <div className="grid grid-cols-3 gap-2">
+            {['efectivo', 'transferencia', 'deposito'].map((metodo) => (
+              <button
+                key={metodo}
+                type="button"
+                onClick={() => onMetodoPagoChange(metodo)}
+                className={`py-2 px-3 rounded-lg text-sm font-medium border-2 transition-all capitalize ${
+                  metodo_pago === metodo
+                    ? 'border-green-500 bg-green-50 text-green-700'
+                    : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                }`}
+              >
+                {metodo === 'efectivo' ? '💵' : metodo === 'transferencia' ? '📱' : '🏦'} {metodo}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-3 mt-5">
           <button type="button" onClick={onCancel} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
           <button type="button" onClick={onConfirm} disabled={loading} className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:bg-gray-400">
             {loading ? 'Pagando...' : 'Confirmar'}
@@ -91,7 +113,7 @@ export default function PaginaMultas() {
   const [success, setSuccess] = useState('');
   const [modoOffline, setModoOffline] = useState(false);
 
-  const [filtroEstado, setFiltroEstado] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('pendiente');
   const [filtroTipo, setFiltroTipo] = useState('');
   const [busqueda, setBusqueda] = useState('');
 
@@ -100,6 +122,7 @@ export default function PaginaMultas() {
   const [modalPago, setModalPago] = useState(null);
   const [modalEliminar, setModalEliminar] = useState(null);
   const [form, setForm] = useState({ id_tipo_multa: '', ids_comuneros: [], monto: '', motivo: '', fecha_multa: new Date().toISOString().split('T')[0] });
+  const [metodoPagoMulta, setMetodoPagoMulta] = useState('efectivo'); // para el modal de pago de multas
   const [comuneros, setComuneros] = useState([]);
   const [busquedaComuneros, setBusquedaComuneros] = useState('');
   const [expandidos, setExpandidos] = useState(new Set());
@@ -277,16 +300,16 @@ export default function PaginaMultas() {
       setLoading(true);
       if (modalPago.multa) {
         if (!navigator.onLine) {
-          await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${modalPago.multa.id_multa}/pagar`, datos: {} });
+          await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${modalPago.multa.id_multa}/pagar`, datos: { metodo_pago: metodoPagoMulta } });
           await actualizarPendientes();
           setMultas((prev) => prev.map((d) => d.id_multa === modalPago.multa.id_multa ? { ...d, estado: 'pagado' } : d));
         } else {
-          await pagarMulta(modalPago.multa.id_multa);
+          await pagarMulta(modalPago.multa.id_multa, metodoPagoMulta);
         }
       } else if (modalPago.idsMultas?.length) {
         if (!navigator.onLine) {
           for (const id of modalPago.idsMultas) {
-            await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${id}/pagar`, datos: {} });
+            await syncQueueService.encolar({ accion: 'PATCH', modulo: 'multas', url: `/multas/${id}/pagar`, datos: { metodo_pago: metodoPagoMulta } });
           }
           await actualizarPendientes();
           setMultas((prev) => prev.map((d) => modalPago.idsMultas.includes(d.id_multa) ? { ...d, estado: 'pagado' } : d));
@@ -296,6 +319,7 @@ export default function PaginaMultas() {
       }
       setSuccess(modalPago.multa ? 'Multa pagada exitosamente' : 'Multas pagadas exitosamente');
       setModalPago(null);
+      setMetodoPagoMulta('efectivo'); // reset
       cargarDatos();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
@@ -531,8 +555,10 @@ export default function PaginaMultas() {
           idsMultas={modalPago.idsMultas || null}
           comunero={modalPago.comunero || null}
           total={modalPago.total || null}
+          metodo_pago={metodoPagoMulta}
+          onMetodoPagoChange={setMetodoPagoMulta}
           onConfirm={handlePagar}
-          onCancel={() => setModalPago(null)}
+          onCancel={() => { setModalPago(null); setMetodoPagoMulta('efectivo'); }}
           loading={loading}
         />
       )}

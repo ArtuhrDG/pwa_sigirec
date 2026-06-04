@@ -38,18 +38,18 @@ export const obtenerRequisitosContrasena = (contrasena) => [
 export const obtenerRequisitosUsuario = (nombreUsuario) => [
   {
     id: 'longitud',
-    etiqueta: 'Mínimo 4 caracteres',
-    cumplido: nombreUsuario.length >= 4,
+    etiqueta: 'Mínimo 5 caracteres',
+    cumplido: nombreUsuario.length >= 5,
   },
   {
     id: 'formato',
-    etiqueta: 'Solo minúsculas, números y signos (. _ -)',
-    cumplido: /^[a-z0-9._-]+$/.test(nombreUsuario),
+    etiqueta: 'Letras, números y signos (. _ - @)',
+    cumplido: /^[a-zA-Z0-9._@-]+$/.test(nombreUsuario),
   },
   {
     id: 'tiene-letra',
     etiqueta: 'Al menos una letra',
-    cumplido: /[a-z]/.test(nombreUsuario),
+    cumplido: /[a-zA-Z]/.test(nombreUsuario),
   },
   {
     id: 'no-solo-numeros',
@@ -100,6 +100,15 @@ export const obtenerColorFortaleza = (fortaleza) => {
   if (fortaleza < 70) return 'amarillo';
   return 'verde';
 };
+
+/**
+ * Verificar que el nombre de usuario y la contraseña no sean iguales.
+ * @param {string} nombreUsuario
+ * @param {string} contrasena
+ * @returns {boolean}
+ */
+export const esUsuarioDiferenteContrasena = (nombreUsuario, contrasena) =>
+  nombreUsuario.toLowerCase() !== contrasena.toLowerCase();
 
 /**
  * Obtener el texto de la fortaleza.

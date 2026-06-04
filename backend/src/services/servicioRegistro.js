@@ -75,6 +75,11 @@ const servicioRegistro = {
       throw new Error(verificacion.mensaje);
     }
 
+    // Validar que usuario y contraseña no sean iguales
+    if (nombreUsuario.toLowerCase() === contrasena.toLowerCase()) {
+      throw new Error('La contraseña no puede ser igual al nombre de usuario');
+    }
+
     // Verificar que el nombre de usuario no esté en uso
     const usuarioExistente = await prisma.usuario.findUnique({
       where: { nombre_usuario: nombreUsuario },

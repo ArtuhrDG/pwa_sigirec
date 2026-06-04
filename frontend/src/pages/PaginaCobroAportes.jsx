@@ -16,7 +16,7 @@ export default function PaginaCobroAportes() {
   const [modalPago, setModalPago] = useState(null);
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [busquedaComunero, setBusquedaComunero] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroEstado, setFiltroEstado] = useState('pendientes');
   const [detalleExceptuar, setDetalleExceptuar] = useState('');
   const [tipoContribucion, setTipoContribucion] = useState('economico');
   const [detalleMaterial, setDetalleMaterial] = useState('');
@@ -288,6 +288,7 @@ export default function PaginaCobroAportes() {
                       {motivo.es_voluntario && <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Voluntario</span>}
                       {motivo.aplica_por_medidor && <span className="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Por medidor</span>}
                       {motivo.monto_base && <span className="text-[10px] sm:text-xs text-gray-500 font-medium">${Number(motivo.monto_base).toFixed(2)}</span>}
+                      {motivo.fecha_creacion && <span className="text-[10px] sm:text-xs text-gray-400">Creado: {new Date(motivo.fecha_creacion).toLocaleDateString('es-EC', { year: 'numeric', month: 'short', day: 'numeric' })}</span>}
                     </div>
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-4 border-t pt-3 sm:border-t-0 sm:pt-0 border-gray-100 flex-shrink-0">

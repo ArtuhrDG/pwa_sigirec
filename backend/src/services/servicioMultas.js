@@ -156,7 +156,7 @@ const servicioMultas = {
     return { mensaje: 'Multa eliminada exitosamente' };
   },
 
-  async pagarMulta(idMulta, usuarioId, cargoUsuario) {
+  async pagarMulta(idMulta, usuarioId, cargoUsuario, metodo_pago = 'efectivo') {
     const multa = await prisma.t_multas.findUnique({
       where: { id_multa: parseInt(idMulta) },
       include: { t_tipos_multa: true },
@@ -169,9 +169,12 @@ const servicioMultas = {
       throw new Error('El secretario solo puede cobrar multas por inasistencia a reuniones');
     }
 
+    const metodosValidos = ['efectivo', 'transferencia', 'deposito'];
+    const metodoPagoFinal = metodosValidos.includes(metodo_pago) ? metodo_pago : 'efectivo';
+
     const multaPagada = await prisma.t_multas.update({
       where: { id_multa: parseInt(idMulta) },
-      data: { estado: 'pagado' },
+      data: { estado: 'pagado', metodo_pago: metodoPagoFinal },
       include: {
         t_tipos_multa: true,
         t_comuneros: { include: { sector: true } },
