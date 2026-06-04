@@ -112,7 +112,7 @@ export default function PaginaParametros() {
                         </span>
                       </div>
 
-                      <p className="text-sm text-gray-500 mb-3 leading-relaxed">{descripciones[p.clave] || ''}</p>
+                      <p className="text-sm text-gray-500 mb-3 leading-relaxed">{p.descripcion || descripciones[p.clave] || ''}</p>
 
                       {editandoActual ? (
                         <div className="flex items-center gap-2">
