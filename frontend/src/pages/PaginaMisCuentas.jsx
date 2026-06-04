@@ -288,7 +288,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-6 py-4 text-center">
                             {ap.estado === 'pagado' ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>
@@ -349,7 +349,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-6 py-4 text-center">
                             {['pagado', 'consolidado'].includes(m.estado) ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>

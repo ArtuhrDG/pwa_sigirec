@@ -81,10 +81,10 @@ export default function Sidebar({ onLogout }) {
           <div className="p-4 border-b border-gray-200 bg-purple-50">
             <div className="flex items-center gap-3">
               <div className="size-12 bg-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
-                <span className="text-purple-700 font-bold text-lg">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
+                <span className="text-purple-700 font-bold text-lg">{((usuario?.nombres || usuario?.nombre_usuario) || 'U').charAt(0).toUpperCase()}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-800 truncate">{usuario?.nombre_usuario}</p>
+                <p className="text-sm font-semibold text-gray-800 truncate">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</p>
                 <p className="text-xs text-purple-600 truncate">{generarRolLabel(usuario?.roles, usuario?.cargo)}</p>
               </div>
             </div>

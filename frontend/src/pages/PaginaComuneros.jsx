@@ -37,11 +37,11 @@ function validarCedula(cedula) {
 
 // ── Configuración de estados ──────────────────────────────────────────────────
 const ESTADOS_CONFIG = {
-  activo:    { label: 'Activo',    color: 'bg-green-100 text-green-800',   dot: 'bg-green-500' },
-  jubilado:  { label: 'Jubilado',  color: 'bg-blue-100 text-blue-800',     dot: 'bg-blue-500'  },
-  ausente:   { label: 'Ausente',   color: 'bg-amber-100 text-amber-800',   dot: 'bg-amber-500' },
-  inactivo:  { label: 'Inactivo',  color: 'bg-gray-100 text-gray-600',     dot: 'bg-gray-400'  },
-  fallecido: { label: 'Fallecido', color: 'bg-red-100 text-red-800',       dot: 'bg-red-700'   },
+  activo:    { label: 'Activo',    color: 'bg-green-50 text-green-700',     dot: 'bg-green-500' },
+  jubilado:  { label: 'Jubilado',  color: 'bg-indigo-50 text-indigo-700',   dot: 'bg-indigo-500' },
+  ausente:   { label: 'Ausente',   color: 'bg-amber-50 text-amber-700',     dot: 'bg-amber-500' },
+  inactivo:  { label: 'Inactivo',  color: 'bg-gray-100 text-gray-600',      dot: 'bg-gray-400'  },
+  fallecido: { label: 'Fallecido', color: 'bg-gray-200 text-gray-700',      dot: 'bg-gray-500'  },
 };
 
 // Transiciones de estado permitidas (fallecido es estado final)
@@ -510,10 +510,10 @@ export default function PaginaComuneros() {
         {[
           { label: 'Total',      value: stats.total,     bg: 'from-blue-500 to-blue-600',     text: 'text-blue-100' },
           { label: 'Activos',    value: stats.activos,   bg: 'from-green-500 to-green-600',   text: 'text-green-100' },
-          { label: 'Jubilados',  value: stats.jubilados, bg: 'from-blue-400 to-indigo-500',   text: 'text-indigo-100' },
+          { label: 'Jubilados',  value: stats.jubilados, bg: 'from-indigo-400 to-indigo-600',   text: 'text-indigo-100' },
           { label: 'Ausentes',   value: stats.ausentes,  bg: 'from-amber-400 to-amber-500',   text: 'text-amber-100' },
           { label: 'Inactivos',  value: stats.inactivos, bg: 'from-gray-500 to-gray-600',     text: 'text-gray-200' },
-          { label: 'Fallecidos', value: stats.fallecidos,bg: 'from-red-700 to-red-800',       text: 'text-red-200' },
+          { label: 'Fallecidos', value: stats.fallecidos,bg: 'from-gray-500 to-gray-600',       text: 'text-gray-200' },
           { label: 'Con Usuario',value: stats.conUsuario,bg: 'from-purple-500 to-purple-600', text: 'text-purple-100' },
         ].map((s) => (
           <div key={s.label} className={`bg-gradient-to-br ${s.bg} rounded-xl shadow p-3 text-white`}>

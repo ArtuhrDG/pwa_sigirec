@@ -378,8 +378,8 @@ export default function PaginaMultas() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
-          <p className="text-red-100 text-xs sm:text-sm font-medium mb-1 truncate">Pendiente</p>
+        <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
+          <p className="text-amber-100 text-xs sm:text-sm font-medium mb-1 truncate">Pendiente</p>
           <p className="text-lg sm:text-2xl font-bold">${stats.pendientes.toFixed(2)}</p>
           <p className="text-red-100 text-[10px] sm:text-xs truncate">{stats.cantidadPendientes} multas</p>
         </div>
@@ -452,7 +452,7 @@ export default function PaginaMultas() {
                       <div className="text-right">
                         {grupo.totalPendiente > 0 && (
                           <>
-                            <p className="text-2xl font-bold text-red-600">${grupo.totalPendiente.toFixed(2)}</p>
+                            <p className="text-2xl font-bold text-amber-600">${grupo.totalPendiente.toFixed(2)}</p>
                             <p className="text-xs text-gray-500">pendiente</p>
                           </>
                         )}
@@ -467,14 +467,14 @@ export default function PaginaMultas() {
                         <div
                           key={m.id_multa}
                           className={`bg-white rounded-xl shadow-sm p-4 border-l-4 flex flex-col gap-3 transition-shadow ${
-                            m.estado === 'pendiente' ? 'border-red-500' : 'border-green-500'
+                            m.estado === 'pendiente' ? 'border-amber-500' : 'border-green-500'
                           }`}
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 flex-wrap mb-1.5">
                                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
-                                  m.estado === 'pendiente' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
+                                  m.estado === 'pendiente' ? 'bg-amber-50 text-amber-700' : 'bg-green-50 text-green-700'
                                 }`}>
                                   {m.estado}
                                 </span>
@@ -492,7 +492,7 @@ export default function PaginaMultas() {
                             </div>
 
                             <div className="text-right shrink-0">
-                              <p className={`text-lg font-bold ${m.estado === 'pendiente' ? 'text-red-600' : 'text-green-600'}`}>
+                              <p className={`text-lg font-bold ${m.estado === 'pendiente' ? 'text-amber-600' : 'text-green-600'}`}>
                                 ${Number(m.monto).toFixed(2)}
                               </p>
                               {m.fecha_multa && (

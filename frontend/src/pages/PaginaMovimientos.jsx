@@ -360,11 +360,11 @@ export default function PaginaMovimientos() {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-1">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
                             {m.tipo_movimiento?.nombre_tipo_movimiento}
                           </span>
                           {esConsolidado && <span className="px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-700">consolidado</span>}
-                          {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-200 text-gray-600">anulado</span>}
+                          {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600">anulado</span>}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>

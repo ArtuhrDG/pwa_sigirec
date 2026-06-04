@@ -125,6 +125,8 @@ const servicioAuth = {
 
     const respuestaUsuario = {
       ...usuarioSinContrasena,
+      nombres: usuario.comunero?.nombres,
+      apellidos: usuario.comunero?.apellidos,
       cargo: cargoActivo, // ya en minúsculas
       roles: usuario.usuarios_roles
         .filter((ur) => ur.activo)

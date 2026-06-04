@@ -52,9 +52,9 @@ export default function DashboardLayout() {
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
               >
                 <div className="size-8 bg-purple-200 rounded-full flex items-center justify-center">
-                  <span className="text-purple-700 font-bold text-sm">{(usuario?.nombre_usuario || 'U').charAt(0).toUpperCase()}</span>
+                  <span className="text-purple-700 font-bold text-sm">{((usuario?.nombres || usuario?.nombre_usuario) || 'U').charAt(0).toUpperCase()}</span>
                 </div>
-                <span className="hidden sm:inline font-medium">{usuario?.nombre_usuario}</span>
+                <span className="hidden sm:inline font-medium">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</span>
                 <svg className={`w-4 h-4 text-gray-400 transition-transform ${menuAbierto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
