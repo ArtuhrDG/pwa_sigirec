@@ -1,7 +1,8 @@
 import prisma from '../utils/prisma.js';
 
 const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
-  const where = {};
+  // Solo incluir movimientos activos — excluir los anulados del dashboard
+  const where = { estado: 'activo' };
   if (fecha_inicio || fecha_fin) {
     where.fecha_movimiento = {};
     if (fecha_inicio) where.fecha_movimiento.gte = new Date(fecha_inicio);
@@ -12,6 +13,7 @@ const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
   }
   return where;
 };
+
 
 const servicioDashboard = {
   async obtenerDashboard(filtros = {}) {
@@ -91,7 +93,10 @@ const servicioDashboard = {
   },
 
   async obtenerDistribucion(filtros = {}, naturaleza) {
-    const where = { tipo_movimiento: { naturaleza: { contains: naturaleza, mode: 'insensitive' } } };
+    const where = {
+      estado: 'activo', // Excluir movimientos anulados
+      tipo_movimiento: { naturaleza: { contains: naturaleza, mode: 'insensitive' } },
+    };
     if (filtros.fecha_inicio) where.fecha_movimiento = { ...where.fecha_movimiento, gte: new Date(filtros.fecha_inicio) };
     if (filtros.fecha_fin) where.fecha_movimiento = { ...where.fecha_movimiento, lte: new Date(filtros.fecha_fin + 'T23:59:59') };
 
