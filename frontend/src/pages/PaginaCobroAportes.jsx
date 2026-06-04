@@ -17,6 +17,7 @@ export default function PaginaCobroAportes() {
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [busquedaComunero, setBusquedaComunero] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('pendientes');
+  const [filtroTipoAporte, setFiltroTipoAporte] = useState('');
   const [detalleExceptuar, setDetalleExceptuar] = useState('');
   const [tipoContribucion, setTipoContribucion] = useState('economico');
   const [detalleMaterial, setDetalleMaterial] = useState('');
@@ -242,6 +243,14 @@ export default function PaginaCobroAportes() {
               <option value="completados">Completados</option>
             </select>
           </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroTipoAporte} onChange={(e) => setFiltroTipoAporte(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los tipos</option>
+              {[...new Set(motivos.map((m) => m.tipo_aporte).filter(Boolean))].sort().map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -270,6 +279,7 @@ export default function PaginaCobroAportes() {
               }
               return true;
             });
+            if (filtroTipoAporte && motivo.tipo_aporte !== filtroTipoAporte) return null;
             if (filtroEstado === 'pendientes' && pendientesFiltrados.length === 0) return null;
             if (filtroEstado === 'completados' && registradosFiltrados.length === 0) return null;
 

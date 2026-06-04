@@ -197,7 +197,7 @@ const servicioAuth = {
    * @param {string} nombreUsuario
    * @returns {Promise<{bloqueado: boolean, intentosFallidos: number, bloqueadoHasta?: Date}>}
    */
-  async registrarIntentoFallido(idUsuario, nombreUsuario, MAX_INTENTOS = 5, TIEMPO_BLOQUEO_MS = 15 * 60 * 1000) {
+  async registrarIntentoFallido(idUsuario, nombreUsuario, MAX_INTENTOS, TIEMPO_BLOQUEO_MS) {
     const usuario = await prisma.usuario.findUnique({
       where: { id_usuario: idUsuario },
       select: { intentos_fallidos: true },

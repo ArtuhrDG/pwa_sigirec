@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import servicioParametros from './servicioParametros.js';
 
 const CARGOS = ['presidente', 'tesorero', 'secretario'];
 
@@ -24,13 +25,6 @@ async function _revocarDirectivo(idUsuario, usuarioActualId, tx) {
     data: { activo: false, fecha_revocacion: new Date(), motivo_revocacion: 'Fin de periodo directivo', revocado_por: usuarioActualId },
   });
 }
-
-const MONTO_MULTA_INCUMPLIMIENTO = {
-  presidente: 25.00,
-  tesorero: 20.00,
-  secretario: 15.00,
-  vocal: 10.00,
-};
 
 const servicioDirectiva = {
   async obtenerPeriodoActivo() {
@@ -142,7 +136,7 @@ const servicioDirectiva = {
 
       // Si motivo es renuncia_voluntaria o decision_comunidad → generar multa
       if (motivo === 'renuncia_voluntaria' || motivo === 'decision_comunidad') {
-        const monto = MONTO_MULTA_INCUMPLIMIENTO[directiva.cargo] || 10.00;
+        const monto = await servicioParametros.obtenerNumero('multa.valor_incumplimiento_directivo', 10);
         const tipoMulta = await tx.t_tipos_multa.findFirst({
           where: { nombre_tipo_multa: { contains: 'incumplimiento', mode: 'insensitive' } },
         });

@@ -1,18 +1,7 @@
 import cron from 'node-cron';
 import prisma from '../utils/prisma.js';
 import servicioNotificaciones from '../services/servicioNotificaciones.js';
-
-const INTERVALO_DEFAULT = 3;
-const UMBRAL_DEFAULT = 3;
-
-async function leerParametro(clave, defecto) {
-  try {
-    const p = await prisma.t_parametros_sistema.findUnique({ where: { clave } });
-    return p ? parseInt(p.valor, 10) : defecto;
-  } catch {
-    return defecto;
-  }
-}
+import servicioParametros from '../services/servicioParametros.js';
 
 async function notificarPendientes() {
   try {
@@ -46,7 +35,7 @@ async function notificarPendientes() {
 
 async function notificarUmbralDeudas() {
   try {
-    const umbral = await leerParametro('notif.umbral_deudas', UMBRAL_DEFAULT);
+    const umbral = await servicioParametros.obtenerNumero('notif.umbral_deudas', 3);
 
     const comunerosConDeudas = await prisma.comunero.findMany({
       where: { estado: 'activo' },
