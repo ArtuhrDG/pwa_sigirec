@@ -51,6 +51,7 @@ const GRUPOS = [
     modulos: [
       { id: 'admin-directiva', label: 'Gestión Directivas', path: '/admin/directiva', icon: 'home', roles: ['administrador'] },
       { id: 'admin-datos', label: 'Datos Comunitarios', path: '/admin/datos-comunitarios', icon: 'home', roles: ['administrador'] },
+      { id: 'admin-parametros', label: 'Parámetros del Sistema', path: '/admin/parametros', icon: 'home', roles: ['administrador'] },
     ],
   },
 ];

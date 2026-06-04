@@ -71,6 +71,8 @@ import rutasCatalogosAdmin from './rutasCatalogosAdmin.js';
 
 router.use('/directiva', rutasDirectiva);
 router.use('/admin-catalogos', rutasCatalogosAdmin);
+import rutasParametros from './rutasParametros.js';
+router.use('/parametros', rutasParametros);
 
 // =============================================================================
 // Módulo de Dashboard

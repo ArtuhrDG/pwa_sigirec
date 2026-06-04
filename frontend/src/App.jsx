@@ -28,6 +28,7 @@ const PaginaNotificaciones = lazy(() => import('./pages/PaginaNotificaciones'))
 const PaginaDirectiva = lazy(() => import('./pages/PaginaDirectiva'))
 const PaginaDatosComunitarios = lazy(() => import('./pages/PaginaDatosComunitarios'))
 const PaginaPerfil = lazy(() => import('./pages/PaginaPerfil'))
+const PaginaParametros = lazy(() => import('./pages/PaginaParametros'))
 
 // Spinner de carga para Suspense
 function LoadingFallback() {
@@ -114,6 +115,7 @@ function App() {
           <Route path="perfil" element={<PaginaPerfil />} />
           <Route path="admin/directiva" element={<PaginaDirectiva />} />
           <Route path="admin/datos-comunitarios" element={<PaginaDatosComunitarios />} />
+          <Route path="admin/parametros" element={<PaginaParametros />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
