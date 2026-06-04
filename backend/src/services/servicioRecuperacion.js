@@ -38,26 +38,13 @@ const servicioRecuperacion = {
       if (!correo) {
         return {
           encontrado: false,
-          mensaje: 'La cuenta no tiene un correo electrónico registrado. Contacta al administrador.',
+          mensaje: 'La cuenta no tiene un correo electrónico registrado.',
         };
       }
 
-      // Enmascarar correo: ju**@gm***.com
-      const [local, dominio] = correo.split('@');
-      const [domNombre, ...domExt] = dominio.split('.');
-      const localEnmascarado =
-        local.length <= 2
-          ? local[0] + '*'
-          : local.substring(0, 2) + '*'.repeat(Math.min(local.length - 2, 4));
-      const domEnmascarado =
-        domNombre.length <= 2
-          ? domNombre[0] + '*'
-          : domNombre.substring(0, 2) + '*'.repeat(Math.min(domNombre.length - 2, 3));
-      const correoEnmascarado = `${localEnmascarado}@${domEnmascarado}.${domExt.join('.')}`;
-
       return {
         encontrado: true,
-        correoEnmascarado,
+        correoEnmascarado: this._enmascararCorreo(correo),
         mensaje: 'Correo encontrado.',
       };
     } catch (error) {
@@ -70,10 +57,27 @@ const servicioRecuperacion = {
   },
 
   /**
+   * Enmascarar correo: ju**@gm***.com
+   */
+  _enmascararCorreo(correo) {
+    const [local, dominio] = correo.split('@');
+    const [domNombre, ...domExt] = dominio.split('.');
+    const localEnmascarado =
+      local.length <= 2
+        ? local[0] + '*'
+        : local.substring(0, 2) + '*'.repeat(Math.min(local.length - 2, 4));
+    const domEnmascarado =
+      domNombre.length <= 2
+        ? domNombre[0] + '*'
+        : domNombre.substring(0, 2) + '*'.repeat(Math.min(domNombre.length - 2, 3));
+    return `${localEnmascarado}@${domEnmascarado}.${domExt.join('.')}`;
+  },
+
+  /**
    * Solicitar recuperación usando el nombre de usuario.
-   * Busca el email del comunero vinculado y envía el enlace.
+   * Busca el email del comunero y envía el enlace.
    * @param {string} nombreUsuario
-   * @returns {Promise<{exito: boolean, mensaje: string}>}
+   * @returns {Promise<{exito: boolean, mensaje: string, correoEnmascarado?: string, sinCorreo?: boolean}>}
    */
   async solicitarRecuperacionPorUsuario(nombreUsuario) {
     try {
@@ -89,14 +93,23 @@ const servicioRecuperacion = {
         },
       });
 
-      if (!usuario || usuario.estado !== 'activo' || !usuario.comunero?.correo_electronico) {
+      if (!usuario || usuario.estado !== 'activo') {
         return {
-          exito: false,
-          mensaje: 'No se pudo procesar la solicitud. Verifica tu nombre de usuario.',
+          exito: true,
+          mensaje: 'Si el usuario existe, recibirás instrucciones en tu correo.',
+        };
+      }
+
+      if (!usuario.comunero?.correo_electronico) {
+        return {
+          exito: true,
+          sinCorreo: true,
+          mensaje: 'Tu cuenta no tiene un correo electrónico registrado. Ingresa uno alternativo.',
         };
       }
 
       const email = usuario.comunero.correo_electronico;
+      const correoEnmascarado = this._enmascararCorreo(email);
 
       // Invalidar tokens anteriores
       await prisma.tokenRecuperacion.updateMany({
@@ -132,10 +145,91 @@ const servicioRecuperacion = {
 
       return {
         exito: true,
+        correoEnmascarado,
         mensaje: 'Se ha enviado un enlace de recuperación a tu correo electrónico.',
       };
     } catch (error) {
       console.error('❌ Error en solicitarRecuperacionPorUsuario:', error.message);
+      return {
+        exito: false,
+        mensaje: 'Hubo un error al procesar tu solicitud. Intenta nuevamente.',
+      };
+    }
+  },
+
+  /**
+   * Solicitar recuperación enviando el enlace a un correo alternativo.
+   * No modifica el correo registrado del comunero.
+   * @param {string} nombreUsuario
+   * @param {string} correoAlternativo
+   * @returns {Promise<{exito: boolean, mensaje: string}>}
+   */
+  async solicitarRecuperacionCorreoAlternativo(nombreUsuario, correoAlternativo) {
+    try {
+      const usuario = await prisma.usuario.findUnique({
+        where: { nombre_usuario: nombreUsuario },
+        select: {
+          id_usuario: true,
+          nombre_usuario: true,
+          estado: true,
+        },
+      });
+
+      if (!usuario || usuario.estado !== 'activo') {
+        return {
+          exito: true,
+          mensaje: 'Si el usuario existe, recibirás instrucciones en el correo proporcionado.',
+        };
+      }
+
+      const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!regexEmail.test(correoAlternativo)) {
+        return {
+          exito: false,
+          mensaje: 'El formato del correo electrónico no es válido.',
+        };
+      }
+
+      // Invalidar tokens anteriores
+      await prisma.tokenRecuperacion.updateMany({
+        where: {
+          id_usuario: usuario.id_usuario,
+          usado: false,
+          fecha_expiracion: { gt: new Date() },
+        },
+        data: { usado: true },
+      });
+
+      const token = crypto.randomBytes(32).toString('hex');
+      const fechaExpiracion = new Date();
+      fechaExpiracion.setMinutes(fechaExpiracion.getMinutes() + 10);
+
+      await prisma.tokenRecuperacion.create({
+        data: {
+          id_usuario: usuario.id_usuario,
+          token,
+          fecha_expiracion: fechaExpiracion,
+          usado: false,
+        },
+      });
+
+      console.log(`🔑 Token alternativo para: ${usuario.nombre_usuario} → ${correoAlternativo}`);
+
+      await servicioEmail.enviarCorreoRecuperacion(
+        correoAlternativo,
+        usuario.nombre_usuario,
+        token
+      );
+
+      const correoEnmascarado = this._enmascararCorreo(correoAlternativo);
+
+      return {
+        exito: true,
+        correoEnmascarado,
+        mensaje: 'Se ha enviado un enlace de recuperación al correo alternativo.',
+      };
+    } catch (error) {
+      console.error('❌ Error en solicitarRecuperacionCorreoAlternativo:', error.message);
       return {
         exito: false,
         mensaje: 'Hubo un error al procesar tu solicitud. Intenta nuevamente.',

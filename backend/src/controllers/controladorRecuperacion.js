@@ -63,9 +63,60 @@ const controladorRecuperacion = {
       return res.status(200).json({
         ok: resultado.exito,
         mensaje: resultado.mensaje,
+        correoEnmascarado: resultado.correoEnmascarado || null,
+        sinCorreo: resultado.sinCorreo || false,
       });
     } catch (error) {
       console.error('❌ Error en solicitarPorUsuario:', error.message);
+      return res.status(500).json({
+        ok: false,
+        mensaje: 'Error en el servidor. Intenta nuevamente.',
+      });
+    }
+  },
+
+  /**
+   * POST /api/recuperacion/solicitar-correo-alternativo
+   * Solicitar enlace de recuperación a un correo alternativo.
+   */
+  async solicitarCorreoAlternativo(req, res) {
+    try {
+      const { nombreUsuario, correoAlternativo } = req.body;
+
+      if (!nombreUsuario || !nombreUsuario.trim()) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El nombre de usuario es requerido.',
+        });
+      }
+
+      if (!correoAlternativo || !correoAlternativo.trim()) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El correo alternativo es requerido.',
+        });
+      }
+
+      const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!regexEmail.test(correoAlternativo)) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El formato del correo electrónico no es válido.',
+        });
+      }
+
+      const resultado = await servicioRecuperacion.solicitarRecuperacionCorreoAlternativo(
+        nombreUsuario.trim(),
+        correoAlternativo.trim()
+      );
+
+      return res.status(200).json({
+        ok: resultado.exito,
+        mensaje: resultado.mensaje,
+        correoEnmascarado: resultado.correoEnmascarado || null,
+      });
+    } catch (error) {
+      console.error('❌ Error en solicitarCorreoAlternativo:', error.message);
       return res.status(500).json({
         ok: false,
         mensaje: 'Error en el servidor. Intenta nuevamente.',

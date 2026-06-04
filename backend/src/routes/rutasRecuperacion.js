@@ -16,6 +16,9 @@ router.post('/solicitar', controladorRecuperacion.solicitarRecuperacion);
 // POST /api/recuperacion/solicitar-por-usuario - Solicitar por nombre de usuario (público)
 router.post('/solicitar-por-usuario', controladorRecuperacion.solicitarPorUsuario);
 
+// POST /api/recuperacion/solicitar-correo-alternativo - Solicitar a correo alternativo (público)
+router.post('/solicitar-correo-alternativo', controladorRecuperacion.solicitarCorreoAlternativo);
+
 // GET /api/recuperacion/validar/:token - Validar token (público)
 router.get('/validar/:token', controladorRecuperacion.validarToken);
 
