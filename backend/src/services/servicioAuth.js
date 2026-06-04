@@ -6,9 +6,13 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../utils/prisma.js';
 import env from '../config/env.js';
+import servicioParametros from './servicioParametros.js';
 
-const MAX_INTENTOS = 5;
-const TIEMPO_BLOQUEO_MS = 15 * 60 * 1000; // 15 minutos
+async function getMaxIntentos() { return servicioParametros.obtenerNumero('login.max_intentos', 5); }
+async function getTiempoBloqueoMs() {
+  const minutos = await servicioParametros.obtenerNumero('login.minutos_bloqueo', 15);
+  return minutos * 60 * 1000;
+}
 
 const servicioAuth = {
   /**
@@ -60,8 +64,10 @@ const servicioAuth = {
       throw new Error('USUARIO_INACTIVO');
     }
 
+    const MAX_INTENTOS = await getMaxIntentos();
+    const TIEMPO_BLOQUEO_MS = await getTiempoBloqueoMs();
+
     // Verificar contraseña
-    const contrasenaValida = await bcrypt.compare(
       contrasena,
       usuario.contrasena_hash
     );
@@ -69,7 +75,9 @@ const servicioAuth = {
     if (!contrasenaValida) {
       const resultado = await this.registrarIntentoFallido(
         usuario.id_usuario,
-        nombreUsuario
+        nombreUsuario,
+        MAX_INTENTOS,
+        TIEMPO_BLOQUEO_MS
       );
       if (resultado.bloqueado) {
         const minutosRestantes = Math.ceil(
@@ -188,7 +196,7 @@ const servicioAuth = {
    * @param {string} nombreUsuario
    * @returns {Promise<{bloqueado: boolean, intentosFallidos: number, bloqueadoHasta?: Date}>}
    */
-  async registrarIntentoFallido(idUsuario, nombreUsuario) {
+  async registrarIntentoFallido(idUsuario, nombreUsuario, MAX_INTENTOS = 5, TIEMPO_BLOQUEO_MS = 15 * 60 * 1000) {
     const usuario = await prisma.usuario.findUnique({
       where: { id_usuario: idUsuario },
       select: { intentos_fallidos: true },
