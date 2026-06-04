@@ -259,7 +259,6 @@ model t_multas {
   t_tipos_multa  t_tipos_multa @relation(fields: [id_tipo_multa], references: [id_tipo_multa], onDelete: NoAction, onUpdate: NoAction)
   t_usuarios     Usuario?      @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([id_comunero, id_tipo_multa, fecha_multa])
   @@index([id_comunero], map: "idx_multas_comunero")
 }
 

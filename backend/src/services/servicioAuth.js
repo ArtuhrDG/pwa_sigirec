@@ -68,6 +68,7 @@ const servicioAuth = {
     const TIEMPO_BLOQUEO_MS = await getTiempoBloqueoMs();
 
     // Verificar contraseña
+    const contrasenaValida = await bcrypt.compare(
       contrasena,
       usuario.contrasena_hash
     );
