@@ -5,12 +5,16 @@
 import app from './app.js';
 import env from './config/env.js';
 import prisma from './utils/prisma.js';
+import { iniciarTrabajos } from './jobs/trabajoNotificaciones.js';
 
 const iniciarServidor = async () => {
   try {
     // Verificar conexión a la base de datos
     await prisma.$connect();
     console.log('✅ Conexión a la base de datos establecida.');
+
+    // Iniciar trabajos programados
+    iniciarTrabajos();
 
     // Iniciar servidor HTTP
     app.listen(env.PORT, () => {
