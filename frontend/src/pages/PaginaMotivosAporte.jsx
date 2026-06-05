@@ -3,6 +3,7 @@ import { listarMotivos, listarTiposAporte, crearMotivo, actualizarMotivo, elimin
 import { listarComuneros } from '../services/servicioComuneros';
 import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoBusqueda } from '../utils/iconos';
 import { useOfflineLock } from '../hooks/useOfflineLock';
+import { normalizarTexto } from '../utils/validadores';
 
 const formVacio = {
   id_tipo_aporte: '',
@@ -148,16 +149,16 @@ export default function PaginaMotivosAporte() {
 
   const comunerosFiltrados = comuneros.filter((c) => {
     if (!busquedaComuneros) return true;
-    const q = busquedaComuneros.toLowerCase();
+    const q = normalizarTexto(busquedaComuneros);
     return (
-      c.nombres?.toLowerCase().includes(q) ||
-      c.apellidos?.toLowerCase().includes(q) ||
-      c.cedula?.includes(q)
+      normalizarTexto(c.nombres).includes(q) ||
+      normalizarTexto(c.apellidos).includes(q) ||
+      normalizarTexto(c.cedula).includes(q)
     );
   });
 
   const motivosFiltrados = motivos.filter((m) => {
-    if (busqueda && !m.descripcion.toLowerCase().includes(busqueda.toLowerCase()) && !m.tipo_aporte?.nombre_tipo_aporte?.toLowerCase().includes(busqueda.toLowerCase())) return false;
+    if (busqueda && !normalizarTexto(m.descripcion).includes(normalizarTexto(busqueda)) && !normalizarTexto(m.tipo_aporte?.nombre_tipo_aporte).includes(normalizarTexto(busqueda))) return false;
     if (filtroTipo && String(m.id_tipo_aporte) !== filtroTipo) return false;
     return true;
   });

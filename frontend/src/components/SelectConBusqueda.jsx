@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { normalizarTexto } from '../utils/validadores';
 
 export default function SelectConBusqueda({ value, onChange, opciones, placeholder, disabled }) {
   const [abierto, setAbierto] = useState(false);
@@ -9,8 +10,8 @@ export default function SelectConBusqueda({ value, onChange, opciones, placehold
 
   const filtradas = busqueda
     ? opciones.filter((o) => {
-        const q = busqueda.toLowerCase();
-        return o.label.toLowerCase().includes(q) || (o.busqueda || '').toLowerCase().includes(q);
+        const q = normalizarTexto(busqueda);
+        return normalizarTexto(o.label).includes(q) || normalizarTexto(o.busqueda || '').includes(q);
       })
     : opciones;
 

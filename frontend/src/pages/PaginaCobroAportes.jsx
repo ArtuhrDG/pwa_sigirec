@@ -5,6 +5,7 @@ import { listarPendientes, registrarPagoAporte, exceptuarRegistro } from '../ser
 import syncQueueService from '../services/syncQueueService';
 import cacheService from '../services/cacheService';
 import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
+import { normalizarTexto } from '../utils/validadores';
 
 export default function PaginaCobroAportes() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -267,15 +268,15 @@ export default function PaginaCobroAportes() {
           {motivos.map((motivo, idx) => {
             const pendientesFiltrados = (motivo.pendientes || []).filter((p) => {
               if (busquedaComunero) {
-                const q = busquedaComunero.toLowerCase();
-                if (!`${p.nombres} ${p.apellidos} ${p.cedula}`.toLowerCase().includes(q)) return false;
+                const q = normalizarTexto(busquedaComunero);
+                if (!normalizarTexto(`${p.nombres} ${p.apellidos} ${p.cedula}`).includes(q)) return false;
               }
               return true;
             });
             const registradosFiltrados = (motivo.registrados || []).filter((p) => {
               if (busquedaComunero) {
-                const q = busquedaComunero.toLowerCase();
-                if (!`${p.nombres} ${p.apellidos} ${p.cedula}`.toLowerCase().includes(q)) return false;
+                const q = normalizarTexto(busquedaComunero);
+                if (!normalizarTexto(`${p.nombres} ${p.apellidos} ${p.cedula}`).includes(q)) return false;
               }
               return true;
             });

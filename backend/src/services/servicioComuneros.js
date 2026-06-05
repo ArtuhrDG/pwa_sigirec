@@ -1,5 +1,15 @@
 import prisma from '../utils/prisma.js';
 
+// Normaliza un texto: quita tildes, convierte a minúsculas, elimina diacríticos
+function normalizar(texto) {
+  if (!texto) return '';
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // elimina diacríticos (tildes, etc.)
+    .toLowerCase()
+    .trim();
+}
+
 const servicioComuneros = {
   async listarComuneros(filtros = {}) {
     const { estado, id_sector, busqueda } = filtros;
@@ -13,11 +23,25 @@ const servicioComuneros = {
     if (id_sector) {
       where.id_sector = parseInt(id_sector);
     }
-    if (busqueda && busqueda.trim()) {
+
+    // Primera capa: búsqueda parcial en BD (case-insensitive, sin tildes)
+    // Usamos el término normalizado para ampliar resultados; el filtrado exacto
+    // se hace en memoria para manejar variantes con/sin tilde correctamente.
+    const terminoBusqueda = busqueda?.trim();
+    if (terminoBusqueda) {
+      // Estrategia: buscar sin acentos en la BD simplificando el término
+      // + filtrado en memoria que maneja ambos lados normalizados
+      const terminoNorm = normalizar(terminoBusqueda);
       where.OR = [
-        { nombres: { contains: busqueda.trim(), mode: 'insensitive' } },
-        { apellidos: { contains: busqueda.trim(), mode: 'insensitive' } },
-        { cedula: { contains: busqueda.trim(), mode: 'insensitive' } },
+        { nombres: { contains: terminoBusqueda, mode: 'insensitive' } },
+        { apellidos: { contains: terminoBusqueda, mode: 'insensitive' } },
+        { cedula: { contains: terminoBusqueda, mode: 'insensitive' } },
+        // También buscar por el término normalizado (sin tildes) para capturar
+        // búsquedas donde el usuario escribe sin tildes y el dato tiene tildes
+        ...(terminoNorm !== terminoBusqueda.toLowerCase() ? [
+          { nombres: { contains: terminoNorm, mode: 'insensitive' } },
+          { apellidos: { contains: terminoNorm, mode: 'insensitive' } },
+        ] : []),
       ];
     }
 
@@ -37,7 +61,20 @@ const servicioComuneros = {
       orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
     });
 
-    return comuneros.map((c) => ({
+    // Segunda capa: filtrado en memoria con normalización de tildes completa
+    // Esto asegura que "jose" encuentre "José" y viceversa
+    let resultado = comuneros;
+    if (terminoBusqueda) {
+      const busqNorm = normalizar(terminoBusqueda);
+      resultado = comuneros.filter((c) =>
+        normalizar(c.nombres).includes(busqNorm) ||
+        normalizar(c.apellidos).includes(busqNorm) ||
+        normalizar(c.cedula).includes(busqNorm) ||
+        normalizar(`${c.nombres} ${c.apellidos}`).includes(busqNorm)
+      );
+    }
+
+    return resultado.map((c) => ({
       ...c,
       usuario: c.usuario
         ? {

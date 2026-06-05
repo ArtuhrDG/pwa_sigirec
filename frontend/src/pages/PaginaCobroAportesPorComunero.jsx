@@ -5,6 +5,7 @@ import { listarPorComunero, registrarPagoAporte, exceptuarRegistro } from '../se
 import syncQueueService from '../services/syncQueueService';
 import cacheService from '../services/cacheService';
 import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
+import { normalizarTexto } from '../utils/validadores';
 
 export default function PaginaCobroAportesPorComunero() {
   const usuario = useAuthStore((s) => s.usuario);
@@ -171,8 +172,8 @@ export default function PaginaCobroAportesPorComunero() {
   const filtrados = useMemo(() => {
     return comuneros.filter((item) => {
       if (busqueda) {
-        const q = busqueda.toLowerCase();
-        if (!`${item.comunero.nombres} ${item.comunero.apellidos} ${item.comunero.cedula}`.toLowerCase().includes(q)) return false;
+        const q = normalizarTexto(busqueda);
+        if (!normalizarTexto(`${item.comunero.nombres} ${item.comunero.apellidos} ${item.comunero.cedula}`).includes(q)) return false;
       }
       if (filtroEstado === 'pendientes' && item.resumen.pendientes === 0) return false;
       if (filtroEstado === 'completados' && item.resumen.pagados === 0 && item.resumen.exceptuados === 0) return false;

@@ -120,3 +120,17 @@ export const obtenerTextoFortaleza = (fortaleza) => {
   if (fortaleza < 70) return 'Media';
   return 'Fuerte';
 };
+
+/**
+ * Normaliza un texto eliminando tildes, diacríticos y convirtiendo a minúsculas.
+ * @param {string} texto
+ * @returns {string}
+ */
+export const normalizarTexto = (texto) => {
+  if (!texto) return '';
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+};

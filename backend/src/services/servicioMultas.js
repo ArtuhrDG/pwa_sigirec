@@ -2,6 +2,15 @@ import prisma from '../utils/prisma.js';
 import notificaciones from './servicioNotificaciones.js';
 import { validarFechaPeriodoActivo } from '../utils/validadorFecha.js';
 
+function normalizar(texto) {
+  if (!texto) return '';
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 const servicioMultas = {
   async listarTiposMulta() {
     return prisma.t_tipos_multa.findMany({ orderBy: { nombre_tipo_multa: 'asc' } });
@@ -15,15 +24,23 @@ const servicioMultas = {
     if (id_comunero) where.id_comunero = parseInt(id_comunero);
     if (id_sector) where.t_comuneros = { id_sector: parseInt(id_sector) };
     if (id_tipo_multa) where.id_tipo_multa = parseInt(id_tipo_multa);
-    if (busqueda) {
+
+    const terminoBusqueda = busqueda?.trim();
+    if (terminoBusqueda) {
+      const terminoNorm = normalizar(terminoBusqueda);
       where.OR = [
-        { motivo: { contains: busqueda, mode: 'insensitive' } },
-        { t_comuneros: { nombres: { contains: busqueda, mode: 'insensitive' } } },
-        { t_comuneros: { apellidos: { contains: busqueda, mode: 'insensitive' } } },
+        { motivo: { contains: terminoBusqueda, mode: 'insensitive' } },
+        { t_comuneros: { nombres: { contains: terminoBusqueda, mode: 'insensitive' } } },
+        { t_comuneros: { apellidos: { contains: terminoBusqueda, mode: 'insensitive' } } },
+        ...(terminoNorm !== terminoBusqueda.toLowerCase() ? [
+          { motivo: { contains: terminoNorm, mode: 'insensitive' } },
+          { t_comuneros: { nombres: { contains: terminoNorm, mode: 'insensitive' } } },
+          { t_comuneros: { apellidos: { contains: terminoNorm, mode: 'insensitive' } } },
+        ] : []),
       ];
     }
 
-    return prisma.t_multas.findMany({
+    const multas = await prisma.t_multas.findMany({
       where,
       include: {
         t_tipos_multa: true,
@@ -32,6 +49,18 @@ const servicioMultas = {
       },
       orderBy: { fecha_multa: 'desc' },
     });
+
+    if (terminoBusqueda) {
+      const busqNorm = normalizar(terminoBusqueda);
+      return multas.filter((m) =>
+        normalizar(m.motivo).includes(busqNorm) ||
+        normalizar(m.t_comuneros?.nombres).includes(busqNorm) ||
+        normalizar(m.t_comuneros?.apellidos).includes(busqNorm) ||
+        normalizar(`${m.t_comuneros?.nombres} ${m.t_comuneros?.apellidos}`).includes(busqNorm)
+      );
+    }
+
+    return multas;
   },
 
   async obtenerMulta(id) {
