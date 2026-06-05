@@ -136,7 +136,7 @@ const servicioDirectiva = {
 
       // Si motivo es renuncia_voluntaria o decision_comunidad → generar multa
       if (motivo === 'renuncia_voluntaria' || motivo === 'decision_comunidad') {
-        const monto = await servicioParametros.obtenerNumero('multa.valor_incumplimiento_directivo', 10);
+        const monto = await servicioParametros.obtenerNumero('multa_incumplimiento_directivo', 10);
         const tipoMulta = await tx.t_tipos_multa.findFirst({
           where: { nombre_tipo_multa: { contains: 'incumplimiento', mode: 'insensitive' } },
         });

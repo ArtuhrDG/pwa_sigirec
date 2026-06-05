@@ -20,6 +20,7 @@ export default function PaginaCobroAportesPorComunero() {
   const [expandido, setExpandido] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroTipoAporte, setFiltroTipoAporte] = useState('');
   const [modalPago, setModalPago] = useState(null);
   const [metodoPago, setMetodoPago] = useState('efectivo');
   const [detalleExceptuar, setDetalleExceptuar] = useState('');
@@ -170,16 +171,30 @@ export default function PaginaCobroAportesPorComunero() {
   };
 
   const filtrados = useMemo(() => {
-    return comuneros.filter((item) => {
+    return comuneros.map((item) => {
+      const registrosFiltrados = filtroTipoAporte
+        ? item.registros.filter((r) => r.tipo_aporte === filtroTipoAporte)
+        : item.registros;
+      return {
+        ...item,
+        registros: registrosFiltrados,
+      };
+    }).filter((item) => {
+      if (filtroTipoAporte && item.registros.length === 0) return false;
       if (busqueda) {
         const q = normalizarTexto(busqueda);
         if (!normalizarTexto(`${item.comunero.nombres} ${item.comunero.apellidos} ${item.comunero.cedula}`).includes(q)) return false;
       }
-      if (filtroEstado === 'pendientes' && item.resumen.pendientes === 0) return false;
-      if (filtroEstado === 'completados' && item.resumen.pagados === 0 && item.resumen.exceptuados === 0) return false;
+      
+      const pendientes = item.registros.filter((r) => r.estado === 'pendiente').length;
+      const pagados = item.registros.filter((r) => r.estado === 'pagado').length;
+      const exceptuados = item.registros.filter((r) => r.estado === 'exceptuado').length;
+      
+      if (filtroEstado === 'pendientes' && pendientes === 0) return false;
+      if (filtroEstado === 'completados' && pagados === 0 && exceptuados === 0) return false;
       return true;
     });
-  }, [comuneros, busqueda, filtroEstado]);
+  }, [comuneros, busqueda, filtroEstado, filtroTipoAporte]);
 
   const totalStats = useMemo(() => ({
     comuneros: comuneros.length,
@@ -188,6 +203,16 @@ export default function PaginaCobroAportesPorComunero() {
     exceptuados: comuneros.reduce((s, c) => s + c.resumen.exceptuados, 0),
     total_recaudado: comuneros.reduce((s, c) => s + c.resumen.total_pagado, 0),
   }), [comuneros]);
+
+  const tiposAporte = useMemo(() => {
+    const todosTipos = [];
+    comuneros.forEach((item) => {
+      item.registros.forEach((r) => {
+        if (r.tipo_aporte) todosTipos.push(r.tipo_aporte);
+      });
+    });
+    return [...new Set(todosTipos)].sort();
+  }, [comuneros]);
 
   if (!idSector) {
     return <div className="text-center py-12 text-gray-600">No tienes un sector asignado</div>;
@@ -233,16 +258,24 @@ export default function PaginaCobroAportesPorComunero() {
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
         <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
-        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
           <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input type="text" placeholder="Buscar comunero..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
           </div>
           <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
             <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
-              <option value="todos">Todos</option>
+              <option value="todos">Todos los estados</option>
               <option value="pendientes">Con pendientes</option>
               <option value="completados">Completados</option>
+            </select>
+          </div>
+          <div className="min-w-[150px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroTipoAporte} onChange={(e) => setFiltroTipoAporte(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="">Todos los tipos</option>
+              {tiposAporte.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
             </select>
           </div>
         </div>

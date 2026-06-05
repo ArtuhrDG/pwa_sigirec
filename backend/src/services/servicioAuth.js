@@ -8,9 +8,9 @@ import prisma from '../utils/prisma.js';
 import env from '../config/env.js';
 import servicioParametros from './servicioParametros.js';
 
-async function getMaxIntentos() { return servicioParametros.obtenerNumero('login.max_intentos', 5); }
+async function getMaxIntentos() { return servicioParametros.obtenerNumero('max_intentos_login', 5); }
 async function getTiempoBloqueoMs() {
-  const minutos = await servicioParametros.obtenerNumero('login.minutos_bloqueo', 15);
+  const minutos = await servicioParametros.obtenerNumero('tiempo_bloqueo_minutos', 15);
   return minutos * 60 * 1000;
 }
 

@@ -35,7 +35,7 @@ async function notificarPendientes() {
 
 async function notificarUmbralDeudas() {
   try {
-    const umbral = await servicioParametros.obtenerNumero('notif.umbral_deudas', 3);
+    const umbral = await servicioParametros.obtenerNumero('umbral_deudas', 3);
 
     const comunerosConDeudas = await prisma.comunero.findMany({
       where: { estado: 'activo' },

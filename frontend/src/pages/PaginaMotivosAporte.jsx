@@ -25,6 +25,7 @@ export default function PaginaMotivosAporte() {
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('activos');
 
   const [modal, setModal] = useState(null);
   const [editando, setEditando] = useState(null);
@@ -160,6 +161,12 @@ export default function PaginaMotivosAporte() {
   const motivosFiltrados = motivos.filter((m) => {
     if (busqueda && !normalizarTexto(m.descripcion).includes(normalizarTexto(busqueda)) && !normalizarTexto(m.tipo_aporte?.nombre_tipo_aporte).includes(normalizarTexto(busqueda))) return false;
     if (filtroTipo && String(m.id_tipo_aporte) !== filtroTipo) return false;
+    
+    // Filtro por estado
+    const esPendiente = (m.resumen?.pendientes || 0) > 0;
+    if (filtroEstado === 'activos' && !esPendiente) return false;
+    if (filtroEstado === 'finalizados' && esPendiente) return false;
+    
     return true;
   });
 
@@ -213,7 +220,7 @@ export default function PaginaMotivosAporte() {
       {/* Filtros */}
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
         <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
-        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
           <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input type="text" placeholder="Buscar por descripción o tipo..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
@@ -222,6 +229,13 @@ export default function PaginaMotivosAporte() {
             <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
               <option value="">Todos los tipos</option>
               {tipos.map((t) => <option key={t.id_tipo_aporte} value={t.id_tipo_aporte}>{t.nombre_tipo_aporte}</option>)}
+            </select>
+          </div>
+          <div className="min-w-[160px] md:min-w-0 flex-shrink-0 snap-start w-full">
+            <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+              <option value="activos">Solo activos (con pendientes)</option>
+              <option value="finalizados">Finalizados (sin pendientes)</option>
+              <option value="todos">Todos los motivos</option>
             </select>
           </div>
         </div>
