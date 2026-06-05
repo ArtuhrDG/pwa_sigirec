@@ -49,7 +49,7 @@ const controladorRecuperacion = {
    */
   async solicitarPorUsuario(req, res) {
     try {
-      const { nombreUsuario } = req.body;
+      const { nombreUsuario, emailConfirmacion } = req.body;
 
       if (!nombreUsuario || !nombreUsuario.trim()) {
         return res.status(400).json({
@@ -58,12 +58,29 @@ const controladorRecuperacion = {
         });
       }
 
-      const resultado = await servicioRecuperacion.solicitarRecuperacionPorUsuario(nombreUsuario.trim());
+      if (!emailConfirmacion || !emailConfirmacion.trim()) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: 'El correo electrónico de confirmación es requerido.',
+        });
+      }
 
-      return res.status(200).json({
-        ok: resultado.exito,
+      const resultado = await servicioRecuperacion.solicitarRecuperacionPorUsuario(
+        nombreUsuario.trim(),
+        emailConfirmacion.trim()
+      );
+
+      if (resultado.exito) {
+        return res.status(200).json({
+          ok: true,
+          mensaje: resultado.mensaje,
+          correoEnmascarado: resultado.correoEnmascarado || null,
+        });
+      }
+
+      return res.status(400).json({
+        ok: false,
         mensaje: resultado.mensaje,
-        correoEnmascarado: resultado.correoEnmascarado || null,
         sinCorreo: resultado.sinCorreo || false,
       });
     } catch (error) {

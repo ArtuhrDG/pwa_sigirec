@@ -79,7 +79,7 @@ const servicioRecuperacion = {
    * @param {string} nombreUsuario
    * @returns {Promise<{exito: boolean, mensaje: string, correoEnmascarado?: string, sinCorreo?: boolean}>}
    */
-  async solicitarRecuperacionPorUsuario(nombreUsuario) {
+  async solicitarRecuperacionPorUsuario(nombreUsuario, emailConfirmacion) {
     try {
       const usuario = await prisma.usuario.findUnique({
         where: { nombre_usuario: nombreUsuario },
@@ -95,20 +95,28 @@ const servicioRecuperacion = {
 
       if (!usuario || usuario.estado !== 'activo') {
         return {
-          exito: true,
-          mensaje: 'Si el usuario existe, recibirás instrucciones en tu correo.',
+          exito: false,
+          mensaje: 'No se encontró una cuenta activa con ese nombre de usuario.',
         };
       }
 
       if (!usuario.comunero?.correo_electronico) {
         return {
-          exito: true,
+          exito: false,
           sinCorreo: true,
-          mensaje: 'Tu cuenta no tiene un correo electrónico registrado. Ingresa uno alternativo.',
+          mensaje: 'La cuenta no tiene un correo electrónico registrado.',
         };
       }
 
       const email = usuario.comunero.correo_electronico;
+
+      if (!emailConfirmacion || emailConfirmacion.trim().toLowerCase() !== email.toLowerCase()) {
+        return {
+          exito: false,
+          mensaje: 'El correo electrónico ingresado no coincide con el registrado.',
+        };
+      }
+
       const correoEnmascarado = this._enmascararCorreo(email);
 
       // Invalidar tokens anteriores

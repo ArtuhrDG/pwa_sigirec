@@ -1,74 +1,92 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../services/api';
 
-// Pasos: 'formulario' | 'confirmar-correo' | 'sin-correo' | 'enviado'
 export default function PaginaRecuperarContrasena() {
-  const [tab, setTab] = useState('usuario'); // 'usuario' | 'email'
-  const [paso, setPaso] = useState('formulario');
-
+  const location = useLocation();
+  
+  // Pasos: 'usuario' | 'confirmar-correo' | 'correo-alternativo' | 'enviado'
+  const [paso, setPaso] = useState('usuario');
   const [nombreUsuario, setNombreUsuario] = useState('');
-  const [email, setEmail] = useState('');
-  const [correoAlternativo, setCorreoAlternativo] = useState('');
-
+  
   const [correoEnmascarado, setCorreoEnmascarado] = useState('');
+  const [emailConfirmacion, setEmailConfirmacion] = useState('');
+  const [correoAlternativo, setCorreoAlternativo] = useState('');
   const [mensajeEnviado, setMensajeEnviado] = useState('');
+  
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
   const limpiarError = () => setError('');
 
-  // Paso 1a: verificar usuario y obtener correo enmascarado (sin enviar)
-  const verificarUsuario = async (e) => {
-    e.preventDefault(); limpiarError();
-    if (!nombreUsuario.trim()) { setError('Ingresa tu nombre de usuario.'); return; }
+  // Cargar nombre de usuario desde el login si fue proporcionado
+  useEffect(() => {
+    const usuarioLog = location.state?.nombreUsuario;
+    if (usuarioLog && usuarioLog.trim()) {
+      setNombreUsuario(usuarioLog.trim());
+      obtenerCorreo(usuarioLog.trim());
+    }
+  }, [location.state]);
+
+  const obtenerCorreo = async (username) => {
+    limpiarError();
     setCargando(true);
     try {
-      const resp = await api.get(`/recuperacion/obtener-correo/${encodeURIComponent(nombreUsuario.trim())}`);
+      const resp = await api.get(`/recuperacion/obtener-correo/${encodeURIComponent(username)}`);
       setCorreoEnmascarado(resp.data.correoEnmascarado || '');
       setPaso('confirmar-correo');
     } catch (err) {
       const msg = err.response?.data?.mensaje || 'Usuario no encontrado o sin correo asociado.';
-      // Si es 404 y el mensaje indica sin correo, ir al flujo de correo alternativo
       if (err.response?.status === 404 && msg.toLowerCase().includes('correo')) {
-        setPaso('sin-correo');
+        setPaso('correo-alternativo');
       } else if (err.response?.status === 404) {
         setError('No existe una cuenta activa con ese nombre de usuario.');
       } else {
         setError(msg);
       }
-    } finally { setCargando(false); }
+    } finally {
+      setCargando(false);
+    }
   };
 
-  // Paso 1b: enviar por correo directo
-  const enviarPorEmail = async (e) => {
-    e.preventDefault(); limpiarError(); setCargando(true);
+  const manejarBuscarUsuario = (e) => {
+    e.preventDefault();
+    if (!nombreUsuario.trim()) {
+      setError('Por favor, ingresa tu nombre de usuario.');
+      return;
+    }
+    obtenerCorreo(nombreUsuario.trim());
+  };
+
+  const manejarConfirmarEmail = async (e) => {
+    e.preventDefault();
+    limpiarError();
+    if (!emailConfirmacion.trim()) {
+      setError('Por favor, escribe tu correo electrónico completo.');
+      return;
+    }
+    setCargando(true);
     try {
-      const resp = await api.post('/recuperacion/solicitar', { email });
+      const resp = await api.post('/recuperacion/solicitar-por-usuario', {
+        nombreUsuario: nombreUsuario.trim(),
+        emailConfirmacion: emailConfirmacion.trim(),
+      });
       setMensajeEnviado(resp.data.mensaje);
-      setCorreoEnmascarado('');
       setPaso('enviado');
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al procesar la solicitud.');
-    } finally { setCargando(false); }
+      setError(err.response?.data?.mensaje || 'El correo electrónico no coincide o hubo un error.');
+    } finally {
+      setCargando(false);
+    }
   };
 
-  // Paso 2: el usuario confirma que tiene acceso al correo registrado → enviar
-  const confirmarEnvioAlCorreoRegistrado = async () => {
-    limpiarError(); setCargando(true);
-    try {
-      const resp = await api.post('/recuperacion/solicitar-por-usuario', { nombreUsuario: nombreUsuario.trim() });
-      setMensajeEnviado(resp.data.mensaje);
-      setPaso('enviado');
-    } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al enviar el correo. Intenta nuevamente.');
-    } finally { setCargando(false); }
-  };
-
-  // Paso 2 alternativo: usar correo alternativo
-  const enviarACorreoAlternativo = async (e) => {
-    e.preventDefault(); limpiarError();
-    if (!correoAlternativo.trim()) { setError('Ingresa un correo alternativo válido.'); return; }
+  const manejarCorreoAlternativo = async (e) => {
+    e.preventDefault();
+    limpiarError();
+    if (!correoAlternativo.trim()) {
+      setError('Por favor, ingresa un correo electrónico alternativo.');
+      return;
+    }
     setCargando(true);
     try {
       const resp = await api.post('/recuperacion/solicitar-correo-alternativo', {
@@ -79,13 +97,20 @@ export default function PaginaRecuperarContrasena() {
       setMensajeEnviado(resp.data.mensaje);
       setPaso('enviado');
     } catch (err) {
-      setError(err.response?.data?.mensaje || 'Error al enviar al correo alternativo.');
-    } finally { setCargando(false); }
+      setError(err.response?.data?.mensaje || 'Error al enviar enlace al correo alternativo.');
+    } finally {
+      setCargando(false);
+    }
   };
 
   const reiniciar = () => {
-    setPaso('formulario'); setNombreUsuario(''); setEmail('');
-    setCorreoAlternativo(''); setCorreoEnmascarado(''); setMensajeEnviado(''); setError('');
+    setPaso('usuario');
+    setNombreUsuario('');
+    setCorreoEnmascarado('');
+    setEmailConfirmacion('');
+    setCorreoAlternativo('');
+    setMensajeEnviado('');
+    limpiarError();
   };
 
   return (
@@ -103,134 +128,180 @@ export default function PaginaRecuperarContrasena() {
             </div>
             <h1 className="text-2xl font-bold text-white text-center">Recuperar Contraseña</h1>
             <p className="text-purple-200 text-center text-sm mt-2">
-              {paso === 'formulario' && 'Ingresa tus datos para recibir instrucciones'}
-              {paso === 'confirmar-correo' && 'Confirma tu acceso al correo registrado'}
-              {paso === 'sin-correo' && 'Ingresa un correo alternativo'}
+              {paso === 'usuario' && 'Ingresa tu usuario para comenzar'}
+              {paso === 'confirmar-correo' && 'Confirma tu correo registrado'}
+              {paso === 'correo-alternativo' && 'Ingresa un correo alternativo'}
               {paso === 'enviado' && 'Enlace enviado exitosamente'}
             </p>
           </div>
 
           <div className="px-8 py-6">
-            {/* ─── PASO 1: Formulario inicial ─── */}
-            {paso === 'formulario' && (
-              <>
-                {/* Tabs */}
-                <div className="flex mb-6 bg-gray-100 rounded-lg p-1">
-                  <button type="button" onClick={() => { setTab('usuario'); limpiarError(); }} className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${tab === 'usuario' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                    Nombre de Usuario
-                  </button>
-                  <button type="button" onClick={() => { setTab('email'); limpiarError(); }} className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${tab === 'email' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                    Correo Electrónico
-                  </button>
-                </div>
-
-                {error && <div className="mb-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg"><p className="text-red-700 text-sm">{error}</p></div>}
-
-                {tab === 'usuario' ? (
-                  <form onSubmit={verificarUsuario} className="space-y-5">
-                    <div>
-                      <label htmlFor="usuario_recuperar" className="block text-sm font-medium text-gray-700 mb-2">Nombre de Usuario</label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                        </div>
-                        <input type="text" id="usuario_recuperar" value={nombreUsuario} onChange={(e) => setNombreUsuario(e.target.value)} className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Tu nombre de usuario" required disabled={cargando} autoComplete="username" />
-                      </div>
-                    </div>
-                    <button type="submit" disabled={cargando} className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                      {cargando ? 'Verificando...' : 'Verificar Usuario'}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={enviarPorEmail} className="space-y-5">
-                    <div>
-                      <label htmlFor="email_recuperar" className="block text-sm font-medium text-gray-700 mb-2">Correo Electrónico</label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" /></svg>
-                        </div>
-                        <input type="email" id="email_recuperar" value={email} onChange={(e) => setEmail(e.target.value)} className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="tu_correo@ejemplo.com" required disabled={cargando} />
-                      </div>
-                    </div>
-                    <button type="submit" disabled={cargando} className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                      {cargando ? 'Enviando...' : 'Enviar Enlace de Recuperación'}
-                    </button>
-                  </form>
-                )}
-              </>
-            )}
-
-            {/* ─── PASO 2: Confirmar correo registrado ─── */}
-            {paso === 'confirmar-correo' && (
-              <div className="space-y-5">
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 text-center">
-                  <p className="text-sm text-blue-700 mb-2">Encontramos el correo registrado para <strong>{nombreUsuario}</strong>:</p>
-                  <p className="text-2xl font-bold text-blue-900 tracking-widest">{correoEnmascarado}</p>
-                </div>
-                <p className="text-sm text-gray-600 text-center">¿Tienes acceso a este correo electrónico?</p>
-                {error && <div className="p-3 bg-red-50 border-l-4 border-red-500 rounded-lg"><p className="text-red-700 text-sm">{error}</p></div>}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={confirmarEnvioAlCorreoRegistrado}
-                    disabled={cargando}
-                    className="py-3 px-4 bg-purple-700 hover:bg-purple-800 text-white font-semibold rounded-lg transition-all disabled:opacity-50 text-sm"
-                  >
-                    {cargando ? 'Enviando...' : 'Sí, enviar enlace'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { limpiarError(); setPaso('sin-correo'); }}
-                    className="py-3 px-4 border-2 border-gray-300 text-gray-700 hover:border-gray-400 font-semibold rounded-lg transition-all text-sm"
-                  >
-                    No tengo acceso
-                  </button>
-                </div>
-                <button type="button" onClick={reiniciar} className="w-full text-gray-400 hover:text-gray-600 text-xs text-center">← Volver</button>
+            {error && (
+              <div className="mb-4 p-4 bg-red-50 border-l-4 border-red-500 rounded-lg">
+                <p className="text-red-700 text-sm font-semibold">Error</p>
+                <p className="text-red-600 text-sm mt-1">{error}</p>
               </div>
             )}
 
-            {/* ─── PASO 3: Sin correo o sin acceso — correo alternativo ─── */}
-            {paso === 'sin-correo' && (
-              <div className="space-y-5">
-                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg">
-                  <p className="text-sm text-yellow-800 font-semibold mb-1">Ingresa un correo alternativo</p>
-                  <p className="text-sm text-yellow-700">
-                    {correoEnmascarado
-                      ? `No tienes acceso a ${correoEnmascarado}. Ingresa otro correo donde recibirás el enlace.`
-                      : 'Tu cuenta no tiene un correo registrado. Ingresa uno para recibir el enlace de recuperación.'}
+            {/* Paso 1: Ingresar Usuario */}
+            {paso === 'usuario' && (
+              <form onSubmit={manejarBuscarUsuario} className="space-y-5">
+                <p className="text-sm text-gray-600">
+                  Para restablecer tu contraseña, ingresa tu nombre de usuario. Te ayudaremos a confirmar tu identidad.
+                </p>
+                <div>
+                  <label htmlFor="usuario_recuperar" className="block text-sm font-medium text-gray-700 mb-2">Nombre de Usuario</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                    </div>
+                    <input
+                      type="text"
+                      id="usuario_recuperar"
+                      value={nombreUsuario}
+                      onChange={(e) => setNombreUsuario(e.target.value)}
+                      className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      placeholder="Tu nombre de usuario"
+                      required
+                      disabled={cargando}
+                      autoComplete="username"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={cargando}
+                  className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {cargando ? 'Verificando...' : 'Buscar Cuenta'}
+                </button>
+              </form>
+            )}
+
+            {/* Paso 2: Confirmar Correo Registrado */}
+            {paso === 'confirmar-correo' && (
+              <form onSubmit={manejarConfirmarEmail} className="space-y-5">
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 text-center">
+                  <p className="text-sm text-blue-700 mb-2">
+                    Tu cuenta tiene un correo electrónico asociado:
+                  </p>
+                  <p className="text-xl font-bold text-blue-900 tracking-wider">
+                    {correoEnmascarado}
                   </p>
                 </div>
-                <form onSubmit={enviarACorreoAlternativo} className="space-y-4">
-                  <div>
-                    <label htmlFor="correo_alt" className="block text-sm font-medium text-gray-700 mb-2">Correo Alternativo</label>
-                    <input type="email" id="correo_alt" value={correoAlternativo} onChange={(e) => setCorreoAlternativo(e.target.value)} className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="mi_correo@ejemplo.com" required disabled={cargando} />
-                    <p className="text-xs text-gray-500 mt-1">El enlace de recuperación se enviará a este correo.</p>
-                  </div>
-                  {error && <div className="p-3 bg-red-50 border-l-4 border-red-500 rounded-lg"><p className="text-red-700 text-sm">{error}</p></div>}
-                  <button type="submit" disabled={cargando} className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50">
-                    {cargando ? 'Enviando...' : 'Enviar a Correo Alternativo'}
+                <p className="text-sm text-gray-600">
+                  Para confirmar que es tu cuenta, ingresa tu correo electrónico completo abajo:
+                </p>
+                <div>
+                  <label htmlFor="email_confirmacion" className="block text-sm font-medium text-gray-700 mb-2">
+                    Correo Electrónico Completo
+                  </label>
+                  <input
+                    type="email"
+                    id="email_confirmacion"
+                    value={emailConfirmacion}
+                    onChange={(e) => setEmailConfirmacion(e.target.value)}
+                    className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    placeholder="ejemplo@correo.com"
+                    required
+                    disabled={cargando}
+                  />
+                </div>
+                
+                <div className="space-y-3">
+                  <button
+                    type="submit"
+                    disabled={cargando}
+                    className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50"
+                  >
+                    {cargando ? 'Enviando...' : 'Verificar y Enviar Enlace'}
                   </button>
-                </form>
-                <button type="button" onClick={() => { limpiarError(); setPaso(correoEnmascarado ? 'confirmar-correo' : 'formulario'); }} className="w-full text-gray-400 hover:text-gray-600 text-xs text-center">← Volver</button>
-              </div>
+                  
+                  <button
+                    type="button"
+                    onClick={() => { limpiarError(); setPaso('correo-alternativo'); }}
+                    className="w-full py-2.5 border-2 border-gray-300 text-gray-700 hover:border-gray-400 font-semibold rounded-lg transition-all text-sm"
+                  >
+                    No tengo acceso / Usar correo alternativo
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={reiniciar}
+                    className="w-full text-gray-400 hover:text-gray-600 text-xs text-center block"
+                  >
+                    ← Volver a ingresar usuario
+                  </button>
+                </div>
+              </form>
             )}
 
-            {/* ─── PASO 4: Enviado exitosamente ─── */}
+            {/* Paso 3: Correo Alternativo */}
+            {paso === 'correo-alternativo' && (
+              <form onSubmit={manejarCorreoAlternativo} className="space-y-5">
+                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg">
+                  <p className="text-sm text-yellow-800 font-semibold mb-1">
+                    Correo electrónico alternativo
+                  </p>
+                  <p className="text-sm text-yellow-700">
+                    Ingresa un correo electrónico actual al cual tengas acceso para recibir las instrucciones de recuperación.
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="correo_alternativo" className="block text-sm font-medium text-gray-700 mb-2">
+                    Correo Alternativo
+                  </label>
+                  <input
+                    type="email"
+                    id="correo_alternativo"
+                    value={correoAlternativo}
+                    onChange={(e) => setCorreoAlternativo(e.target.value)}
+                    className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    placeholder="mi_otro_correo@ejemplo.com"
+                    required
+                    disabled={cargando}
+                  />
+                </div>
+                
+                <div className="space-y-3">
+                  <button
+                    type="submit"
+                    disabled={cargando}
+                    className="w-full bg-purple-700 hover:bg-purple-800 text-white font-semibold py-3 px-4 rounded-lg transition-all disabled:opacity-50"
+                  >
+                    {cargando ? 'Enviando...' : 'Enviar a Correo Alternativo'}
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={() => { limpiarError(); setPaso(correoEnmascarado ? 'confirmar-correo' : 'usuario'); }}
+                    className="w-full text-gray-400 hover:text-gray-600 text-xs text-center block"
+                  >
+                    ← Volver
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Paso 4: Enviado */}
             {paso === 'enviado' && (
               <div className="text-center py-6">
                 <div className="mb-5 flex justify-center">
                   <div className="bg-green-100 rounded-full p-4">
-                    <svg className="w-14 h-14 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <svg className="w-14 h-14 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                   </div>
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-3">¡Correo Enviado!</h3>
-                {correoEnmascarado && (
-                  <div className="bg-purple-50 border-l-4 border-purple-500 p-4 mb-4 text-left rounded-lg">
-                    <p className="text-purple-800 text-sm font-semibold">Enviamos el enlace a:</p>
-                    <p className="text-lg font-bold text-purple-900 tracking-wide mt-1">{correoEnmascarado}</p>
-                  </div>
-                )}
+                <div className="bg-purple-50 border-l-4 border-purple-500 p-4 mb-4 text-left rounded-lg">
+                  <p className="text-purple-800 text-sm font-semibold">Enviamos el enlace a:</p>
+                  <p className="text-lg font-bold text-purple-900 tracking-wide mt-1 truncate">
+                    {correoEnmascarado}
+                  </p>
+                </div>
                 {mensajeEnviado && (
                   <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mb-4 text-left rounded-lg">
                     <p className="text-blue-700 text-sm">{mensajeEnviado}</p>
@@ -244,17 +315,29 @@ export default function PaginaRecuperarContrasena() {
                     <li>Solo puedes usar el enlace una vez</li>
                   </ul>
                 </div>
-                <button type="button" onClick={reiniciar} className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline">← Volver a intentar</button>
+                <button
+                  type="button"
+                  onClick={reiniciar}
+                  className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline"
+                >
+                  ← Volver a intentar
+                </button>
               </div>
             )}
 
             {/* Link volver al login */}
-            <div className="mt-6 pt-6 border-t border-gray-200 text-center">
-              <Link to="/login" className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline">← Volver al inicio de sesión</Link>
-            </div>
+            {paso !== 'enviado' && (
+              <div className="mt-6 pt-6 border-t border-gray-200 text-center">
+                <Link to="/login" className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline">
+                  ← Volver al inicio de sesión
+                </Link>
+              </div>
+            )}
           </div>
         </div>
-        <div className="mt-6 text-center"><p className="text-xs text-gray-600">© 2025 SIGIREC. Todos los derechos reservados.</p></div>
+        <div className="mt-6 text-center">
+          <p className="text-xs text-gray-600">© 2025 SIGIREC. Todos los derechos reservados.</p>
+        </div>
       </div>
     </div>
   );

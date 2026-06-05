@@ -284,6 +284,7 @@ export default function PaginaLogin() {
               <div className="text-center animate-fade-in">
                 <Link
                   to="/recuperar-contrasena"
+                  state={{ nombreUsuario }}
                   className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline"
                 >
                   ¿Olvidaste tu contraseña?
