@@ -4,8 +4,8 @@ const GRUPOS = [
     label: 'Tablero de Control',
     roles: ['comunero', 'directivo', 'administrador'],
     modulos: [
-      { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: 'home', roles: ['comunero', 'directivo', 'administrador'] },
-      { id: 'mis-cuentas', label: 'Mis Contribuciones', path: '/mis-cuentas', icon: 'home', roles: ['comunero', 'directivo'] },
+      { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: 'grafico', roles: ['comunero', 'directivo', 'administrador'] },
+      { id: 'mis-cuentas', label: 'Mis Contribuciones', path: '/mis-cuentas', icon: 'wallet', roles: ['comunero', 'directivo'] },
     ],
   },
   {
@@ -14,7 +14,7 @@ const GRUPOS = [
     roles: ['directivo'],
     cargos: ['presidente'],
     modulos: [
-      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'usuarios', roles: ['directivo'], cargos: ['presidente'] },
+      { id: 'comuneros', label: 'Comuneros', path: '/comuneros', icon: 'comunidad', roles: ['directivo'], cargos: ['presidente'] },
     ],
   },
   {
@@ -22,9 +22,9 @@ const GRUPOS = [
     label: 'Gestión de Aportes',
     roles: ['directivo'],
     modulos: [
-      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'home', roles: ['directivo'], cargos: ['presidente'] },
-      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'home', roles: ['directivo'], cargos: ['vocal'] },
-      { id: 'cobro-aportes-comunero', label: 'Aportes por Comunero', path: '/cobro-aportes/comunero', icon: 'home', roles: ['directivo'], cargos: ['vocal'] },
+      { id: 'motivos-aporte', label: 'Motivos de Aporte', path: '/motivos-aporte', icon: 'motivo', roles: ['directivo'], cargos: ['presidente'] },
+      { id: 'cobro-aportes', label: 'Cobro de Aportes', path: '/cobro-aportes', icon: 'cobro', roles: ['directivo'], cargos: ['vocal'] },
+      { id: 'cobro-aportes-comunero', label: 'Aportes por Comunero', path: '/cobro-aportes/comunero', icon: 'cobro', roles: ['directivo'], cargos: ['vocal'] },
     ],
   },
   {
@@ -32,7 +32,7 @@ const GRUPOS = [
     label: 'Gestión de Multas',
     roles: ['directivo'],
     modulos: [
-      { id: 'multas', label: 'Multas', path: '/multas', icon: 'home', roles: ['directivo'], cargos: ['vocal', 'secretario'] },
+      { id: 'multas', label: 'Multas', path: '/multas', icon: 'multa', roles: ['directivo'], cargos: ['vocal', 'secretario'] },
     ],
   },
   {
@@ -40,8 +40,8 @@ const GRUPOS = [
     label: 'Ingresos y Gastos',
     roles: ['directivo'],
     modulos: [
-      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'home', roles: ['directivo'], cargos: ['tesorero'] },
-      { id: 'consolidacion', label: 'Consolidar Ingresos', path: '/consolidacion', icon: 'home', roles: ['directivo'], cargos: ['tesorero'] },
+      { id: 'movimientos', label: 'Movimientos', path: '/movimientos', icon: 'movimiento', roles: ['directivo'], cargos: ['tesorero'] },
+      { id: 'consolidacion', label: 'Consolidar Ingresos', path: '/consolidacion', icon: 'consolidar', roles: ['directivo'], cargos: ['tesorero'] },
     ],
   },
   {
@@ -49,9 +49,9 @@ const GRUPOS = [
     label: 'Administración del Sistema',
     roles: ['administrador'],
     modulos: [
-      { id: 'admin-directiva', label: 'Gestión Directivas', path: '/admin/directiva', icon: 'home', roles: ['administrador'] },
-      { id: 'admin-datos', label: 'Datos Comunitarios', path: '/admin/datos-comunitarios', icon: 'home', roles: ['administrador'] },
-      { id: 'admin-parametros', label: 'Parámetros del Sistema', path: '/admin/parametros', icon: 'home', roles: ['administrador'] },
+      { id: 'admin-directiva', label: 'Gestión Directivas', path: '/admin/directiva', icon: 'admindir', roles: ['administrador'] },
+      { id: 'admin-datos', label: 'Datos Comunitarios', path: '/admin/datos-comunitarios', icon: 'datos', roles: ['administrador'] },
+      { id: 'admin-parametros', label: 'Parámetros del Sistema', path: '/admin/parametros', icon: 'config', roles: ['administrador'] },
     ],
   },
 ];

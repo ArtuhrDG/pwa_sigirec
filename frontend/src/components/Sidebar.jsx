@@ -2,11 +2,26 @@ import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useAuthStore from '../context/authStore';
 import { obtenerGruposAccesibles } from '../utils/permisos';
-import { IconoHome, IconoUsuario, IconoMenu, IconoSalir, IconoCerrar, IconoChevron } from '../utils/iconos';
+import {
+  IconoHome, IconoUsuario, IconoMenu, IconoSalir, IconoCerrar, IconoChevron,
+  IconoGrafico, IconoWallet, IconoComunidad, IconoMotivo, IconoCobroAporte,
+  IconoMulta, IconoMovimiento, IconoConsolidar, IconoAdminDir, IconoConfig, IconoDatos,
+} from '../utils/iconos';
 
 const iconos = {
   home: IconoHome,
   usuarios: IconoUsuario,
+  grafico: IconoGrafico,
+  wallet: IconoWallet,
+  comunidad: IconoComunidad,
+  motivo: IconoMotivo,
+  cobro: IconoCobroAporte,
+  multa: IconoMulta,
+  movimiento: IconoMovimiento,
+  consolidar: IconoConsolidar,
+  admindir: IconoAdminDir,
+  config: IconoConfig,
+  datos: IconoDatos,
 };
 
 const generarRolLabel = (roles, cargo) => {
@@ -70,7 +85,9 @@ export default function Sidebar({ onLogout }) {
 
       {isOpen && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" role="button" tabIndex={0} aria-label="Cerrar menú" onClick={() => setIsOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setIsOpen(false)} />}
 
-      <aside className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg z-40 transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} ${collapsed ? 'w-16' : 'w-72'}`}>
+      <aside className={`fixed lg:sticky top-0 left-0 h-screen bg-white shadow-lg transition-all duration-300 ease-in-out
+        ${isOpen ? 'translate-x-0 z-50' : '-translate-x-full z-50 lg:translate-x-0'}
+        ${collapsed ? 'lg:w-16 w-72' : 'w-72'}`}>
         <div className="flex flex-col h-full">
           {collapsed ? (
             <div className="flex justify-center p-2 border-b border-gray-200">

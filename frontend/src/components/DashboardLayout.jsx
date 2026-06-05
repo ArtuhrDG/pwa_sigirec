@@ -1,13 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import OfflineBanner from './OfflineBanner';
 import NotificacionesDropdown from './NotificacionesDropdown';
 import PerfilModal from './PerfilModal';
+import SelectorPeriodo from './SelectorPeriodo';
 import ScrollToTop from './ScrollToTop';
 import useAuthStore from '../context/authStore';
 import useOfflineStore from '../context/offlineStore';
 import { IconoPerfil, IconoSalir } from '../utils/iconos';
+
+// Mapa de rutas a nombres de página
+const NOMBRES_PAGINA = {
+  '/dashboard': 'Dashboard',
+  '/mis-cuentas': 'Mis Contribuciones',
+  '/comuneros': 'Comuneros',
+  '/motivos-aporte': 'Motivos de Aporte',
+  '/cobro-aportes': 'Cobro de Aportes',
+  '/cobro-aportes/comunero': 'Aportes por Comunero',
+  '/multas': 'Gestión de Multas',
+  '/movimientos': 'Movimientos',
+  '/consolidacion': 'Consolidar Ingresos',
+  '/admin/directiva': 'Gestión Directivas',
+  '/admin/datos-comunitarios': 'Datos Comunitarios',
+  '/admin/parametros': 'Parámetros del Sistema',
+  '/notificaciones': 'Notificaciones',
+};
 
 export default function DashboardLayout() {
   const [perfilAbierto, setPerfilAbierto] = useState(false);
@@ -15,6 +33,9 @@ export default function DashboardLayout() {
   const menuRef = useRef(null);
   const usuario = useAuthStore((s) => s.usuario);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const nombrePagina = NOMBRES_PAGINA[location.pathname] ?? 'SIGIREC';
 
   useEffect(() => {
     const handleClick = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuAbierto(false); };
@@ -42,21 +63,38 @@ export default function DashboardLayout() {
   return (
     <div className="flex min-h-dvh bg-gray-100 overflow-hidden">
       <Sidebar onLogout={handleLogout} />
-      <main className="flex-1 overflow-y-auto flex flex-col">
-        <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-3 shadow-sm">
-          <div className="flex justify-end items-center gap-3">
+      <main className="flex-1 overflow-y-auto flex flex-col min-w-0">
+        {/* Header sticky siempre visible */}
+        <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
+          <div className="px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
+            {/* Espacio para el botón hamburguesa en mobile */}
+            <div className="w-10 lg:hidden flex-shrink-0" />
+
+            {/* Nombre de la página */}
+            <h1 className="text-base sm:text-lg font-bold text-gray-800 flex-1 truncate">
+              {nombrePagina}
+            </h1>
+
+            {/* Selector de periodo — solo en desktop */}
+            <div className="hidden md:flex items-center">
+              <SelectorPeriodo label="Período" />
+            </div>
+
+            {/* Notificaciones */}
             <NotificacionesDropdown />
-            <div ref={menuRef} className="relative">
+
+            {/* Menú de usuario */}
+            <div ref={menuRef} className="relative flex-shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuAbierto(!menuAbierto)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
+                className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 transition-colors text-sm text-gray-700"
               >
                 <div className="size-8 bg-purple-200 rounded-full flex items-center justify-center">
                   <span className="text-purple-700 font-bold text-sm">{((usuario?.nombres || usuario?.nombre_usuario) || 'U').charAt(0).toUpperCase()}</span>
                 </div>
-                <span className="hidden sm:inline font-medium">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</span>
-                <svg className={`w-4 h-4 text-gray-400 transition-transform ${menuAbierto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <span className="hidden sm:inline font-medium truncate max-w-[120px]">{usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario}</span>
+                <svg className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${menuAbierto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
@@ -83,6 +121,11 @@ export default function DashboardLayout() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Selector de periodo en mobile — fila secundaria */}
+          <div className="md:hidden px-4 pb-2 flex items-center gap-2 border-t border-gray-100 pt-2">
+            <SelectorPeriodo label="Período" />
           </div>
         </header>
 
