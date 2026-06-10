@@ -23,7 +23,7 @@
     "react-hot-toast": "^2.6.0",
     "react-router-dom": "^7.15.0",
     "recharts": "^3.8.1",
-    "serve": "^14.2.4",
+    "serve": "^14.2.6",
     "tailwindcss": "^4.3.0",
     "workbox-background-sync": "^7.4.1",
     "workbox-precaching": "^7.4.1",

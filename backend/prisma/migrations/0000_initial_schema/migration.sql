@@ -17,7 +17,7 @@ CREATE TABLE "t_info_comunidad" (
 CREATE TABLE "t_parametros_sistema" (
     "id_parametro" SERIAL NOT NULL,
     "clave" VARCHAR(100) NOT NULL,
-    "valor" VARCHAR(255) NOT NULL,
+    "valor" VARCHAR(250) NOT NULL,
     "descripcion" TEXT,
     "fecha_actualizacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "t_parametros_sistema_pkey" PRIMARY KEY ("id_parametro")
@@ -37,7 +37,7 @@ CREATE TABLE "t_comuneros" (
     "cedula" VARCHAR(20) NOT NULL,
     "nombres" VARCHAR(100) NOT NULL,
     "apellidos" VARCHAR(100) NOT NULL,
-    "genero" CHAR(1),
+    "genero" VARCHAR(10),
     "telefono" VARCHAR(20),
     "correo_electronico" VARCHAR(150),
     "cantidad_medidores" INTEGER DEFAULT 1,
@@ -79,7 +79,7 @@ CREATE TABLE "t_usuarios_roles" (
     "activo" BOOLEAN DEFAULT true,
     "fecha_asignacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     "fecha_revocacion" TIMESTAMP(6),
-    "motivo_revocacion" VARCHAR(100),
+    "motivo_revocacion" VARCHAR(250),
     "revocado_por" INTEGER,
     CONSTRAINT "t_usuarios_roles_pkey" PRIMARY KEY ("id_usuario","id_rol")
 );
@@ -94,9 +94,6 @@ CREATE TABLE "t_periodos_gestion" (
     "saldo_final" DECIMAL(12,2),
     "estado" VARCHAR(20) DEFAULT 'activo',
     "cerrado_por" INTEGER,
-    "fecha_cierre" TIMESTAMP(6),
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    "fecha_actualizacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "t_periodos_gestion_pkey" PRIMARY KEY ("id_periodo_gestion")
 );
 
@@ -128,13 +125,14 @@ CREATE TABLE "t_movimientos" (
     "id_tipo_movimiento" INTEGER NOT NULL,
     "id_periodo_gestion" INTEGER NOT NULL,
     "monto" DECIMAL(12,2) NOT NULL,
-    "detalle" VARCHAR(400),
+    "detalle" VARCHAR(250),
     "fecha_movimiento" DATE DEFAULT CURRENT_DATE,
-    "eliminado" BOOLEAN DEFAULT false,
-    "origen" VARCHAR(20),
+    "estado" VARCHAR(10) DEFAULT 'activo',
+    "origen" VARCHAR(10),
+    "consolidado" BOOLEAN DEFAULT FALSE,
     "fecha_sincronizacion" TIMESTAMP(6),
     "registrado_por" INTEGER,
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
+    "fecha_creacion" DATE DEFAULT CURRENT_DATE,
     CONSTRAINT "t_movimientos_pkey" PRIMARY KEY ("id_movimiento")
 );
 
@@ -150,26 +148,15 @@ CREATE TABLE "t_tipos_aporte" (
 CREATE TABLE "t_motivos_aporte" (
     "id_motivo_aporte" SERIAL NOT NULL,
     "id_tipo_aporte" INTEGER NOT NULL,
-    "titulo" VARCHAR(200) NOT NULL,
-    "descripcion" VARCHAR(400),
+    "descripcion" VARCHAR(250),
     "monto_base" DECIMAL(12,2),
-    "es_voluntario" BOOLEAN DEFAULT false,
+    "aplica_por_medidor" BOOLEAN DEFAULT FALSE,
+    "es_voluntario" BOOLEAN DEFAULT FALSE,
     "estado" VARCHAR(20) DEFAULT 'activo',
     "creado_por" INTEGER,
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    "fecha_actualizacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    "aplica_por_medidor" BOOLEAN NOT NULL DEFAULT false,
+    "fecha_creacion" DATE DEFAULT CURRENT_DATE,
+    "fecha_actualizacion" DATE DEFAULT CURRENT_DATE,
     CONSTRAINT "t_motivos_aporte_pkey" PRIMARY KEY ("id_motivo_aporte")
-);
-
--- CreateTable
-CREATE TABLE "t_excepciones_aporte" (
-    "id_excepcion_aporte" SERIAL NOT NULL,
-    "id_motivo_aporte" INTEGER NOT NULL,
-    "id_comunero" INTEGER NOT NULL,
-    "motivo" VARCHAR(400),
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "t_excepciones_aporte_pkey" PRIMARY KEY ("id_excepcion_aporte")
 );
 
 -- CreateTable
@@ -177,50 +164,26 @@ CREATE TABLE "t_registros_aporte" (
     "id_registro_aporte" SERIAL NOT NULL,
     "id_motivo_aporte" INTEGER NOT NULL,
     "id_comunero" INTEGER NOT NULL,
-    "monto" DECIMAL(12,2),
     "tipo_contribucion" VARCHAR(20),
-    "detalle_contribucion" VARCHAR(500),
+    "monto" DECIMAL(12,2),
+    "estado" VARCHAR(20) DEFAULT 'pendiente',
     "metodo_pago" VARCHAR(20),
-    "referencia" VARCHAR(200),
-    "fecha_pago" DATE DEFAULT CURRENT_DATE,
-    "notificado" BOOLEAN DEFAULT false,
-    "id_movimiento" INTEGER,
+    "detalle" VARCHAR(250),
+    "fecha_registro" DATE,
     "origen" VARCHAR(20),
+    "consolidado" BOOLEAN DEFAULT FALSE,
+    "notificado" BOOLEAN DEFAULT FALSE,
     "fecha_sincronizacion" TIMESTAMP(6),
     "registrado_por" INTEGER,
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "t_registros_aporte_pkey" PRIMARY KEY ("id_registro_aporte")
-);
-
--- CreateTable
-CREATE TABLE "t_tipos_deuda" (
-    "id_tipo_deuda" SERIAL NOT NULL,
-    "nombre_tipo_deuda" VARCHAR(100) NOT NULL,
-    "descripcion" VARCHAR(300),
-    CONSTRAINT "t_tipos_deuda_pkey" PRIMARY KEY ("id_tipo_deuda")
-);
-
--- CreateTable
-CREATE TABLE "t_deudas" (
-    "id_deuda" SERIAL NOT NULL,
-    "id_tipo_deuda" INTEGER NOT NULL,
-    "id_comunero" INTEGER NOT NULL,
-    "monto_total" DECIMAL(12,2) NOT NULL,
-    "estado" VARCHAR(20) DEFAULT 'pendiente',
-    "motivo" VARCHAR(300),
-    "fecha_deuda" DATE DEFAULT CURRENT_DATE,
-    "id_movimiento" INTEGER,
-    "registrado_por" INTEGER,
-    "fecha_creacion" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT "t_deudas_pkey" PRIMARY KEY ("id_deuda")
 );
 
 -- CreateTable
 CREATE TABLE "t_notificaciones" (
     "id_notificacion" SERIAL NOT NULL,
     "id_usuario" INTEGER,
-    "titulo" VARCHAR(200) NOT NULL,
-    "mensaje" VARCHAR(1000) NOT NULL,
+    "titulo" VARCHAR(100) NOT NULL,
+    "mensaje" VARCHAR(250) NOT NULL,
     "leida" BOOLEAN DEFAULT false,
     "fecha_envio" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "t_notificaciones_pkey" PRIMARY KEY ("id_notificacion")
@@ -260,11 +223,8 @@ CREATE UNIQUE INDEX "t_periodos_gestion_anio_key" ON "t_periodos_gestion"("anio"
 CREATE UNIQUE INDEX "t_tipos_movimiento_nombre_tipo_movimiento_key" ON "t_tipos_movimiento"("nombre_tipo_movimiento");
 CREATE INDEX "idx_movimientos_periodo" ON "t_movimientos"("id_periodo_gestion");
 CREATE UNIQUE INDEX "t_tipos_aporte_nombre_tipo_aporte_key" ON "t_tipos_aporte"("nombre_tipo_aporte");
-CREATE UNIQUE INDEX "t_excepciones_aporte_id_motivo_aporte_id_comunero_key" ON "t_excepciones_aporte"("id_motivo_aporte", "id_comunero");
 CREATE INDEX "idx_registros_aporte_motivo" ON "t_registros_aporte"("id_motivo_aporte");
 CREATE UNIQUE INDEX "t_registros_aporte_id_motivo_aporte_id_comunero_key" ON "t_registros_aporte"("id_motivo_aporte", "id_comunero");
-CREATE UNIQUE INDEX "t_tipos_deuda_nombre_tipo_deuda_key" ON "t_tipos_deuda"("nombre_tipo_deuda");
-CREATE INDEX "idx_deudas_comunero" ON "t_deudas"("id_comunero");
 CREATE INDEX "idx_notificaciones_usuario" ON "t_notificaciones"("id_usuario");
 CREATE UNIQUE INDEX "t_tokens_recuperacion_token_key" ON "t_tokens_recuperacion"("token");
 
@@ -283,16 +243,9 @@ ALTER TABLE "t_movimientos" ADD CONSTRAINT "t_movimientos_id_tipo_movimiento_fke
 ALTER TABLE "t_movimientos" ADD CONSTRAINT "t_movimientos_registrado_por_fkey" FOREIGN KEY ("registrado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_motivos_aporte" ADD CONSTRAINT "t_motivos_aporte_creado_por_fkey" FOREIGN KEY ("creado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_motivos_aporte" ADD CONSTRAINT "t_motivos_aporte_id_tipo_aporte_fkey" FOREIGN KEY ("id_tipo_aporte") REFERENCES "t_tipos_aporte"("id_tipo_aporte") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_excepciones_aporte" ADD CONSTRAINT "t_excepciones_aporte_id_comunero_fkey" FOREIGN KEY ("id_comunero") REFERENCES "t_comuneros"("id_comunero") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_excepciones_aporte" ADD CONSTRAINT "t_excepciones_aporte_id_motivo_aporte_fkey" FOREIGN KEY ("id_motivo_aporte") REFERENCES "t_motivos_aporte"("id_motivo_aporte") ON DELETE CASCADE ON UPDATE NO ACTION;
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_id_comunero_fkey" FOREIGN KEY ("id_comunero") REFERENCES "t_comuneros"("id_comunero") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_id_motivo_aporte_fkey" FOREIGN KEY ("id_motivo_aporte") REFERENCES "t_motivos_aporte"("id_motivo_aporte") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_id_movimiento_fkey" FOREIGN KEY ("id_movimiento") REFERENCES "t_movimientos"("id_movimiento") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_registrado_por_fkey" FOREIGN KEY ("registrado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_deudas" ADD CONSTRAINT "t_deudas_id_comunero_fkey" FOREIGN KEY ("id_comunero") REFERENCES "t_comuneros"("id_comunero") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_deudas" ADD CONSTRAINT "t_deudas_id_movimiento_fkey" FOREIGN KEY ("id_movimiento") REFERENCES "t_movimientos"("id_movimiento") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_deudas" ADD CONSTRAINT "t_deudas_id_tipo_deuda_fkey" FOREIGN KEY ("id_tipo_deuda") REFERENCES "t_tipos_deuda"("id_tipo_deuda") ON DELETE NO ACTION ON UPDATE NO ACTION;
-ALTER TABLE "t_deudas" ADD CONSTRAINT "t_deudas_registrado_por_fkey" FOREIGN KEY ("registrado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_notificaciones" ADD CONSTRAINT "t_notificaciones_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
 ALTER TABLE "t_tokens_recuperacion" ADD CONSTRAINT "t_tokens_recuperacion_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
 ALTER TABLE "t_suscripciones_push" ADD CONSTRAINT "t_suscripciones_push_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
