@@ -25,17 +25,13 @@ app.use(
   cors({
     origin: (origin, callback) => {
       // En desarrollo, permitir cualquier origen para facilitar localtunnel, IPs locales y el puerto de preview (4173)
-      if (!origin || env.NODE_ENV === 'development') {
+      if (origin === env.FRONTEND_URL || !origin || env.isDev) {
         callback(null, true);
       } else {
-        // En producción, restringir al dominio oficial del frontend
-        if (origin === env.FRONTEND_URL) {
-          callback(null, true);
-        } else {
-          callback(new Error('No permitido por CORS'));
+        callback(new Error('No permitido por CORS'));
         }
-      }
-    },
+      },
+      
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
