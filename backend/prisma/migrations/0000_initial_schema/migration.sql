@@ -115,7 +115,7 @@ CREATE TABLE "t_directivas" (
 CREATE TABLE "t_tipos_movimiento" (
     "id_tipo_movimiento" SERIAL NOT NULL,
     "nombre_tipo_movimiento" VARCHAR(100) NOT NULL,
-    "naturaleza" CHAR(1) NOT NULL,
+    "naturaleza" VARCHAR(10) NOT NULL,
     CONSTRAINT "t_tipos_movimiento_pkey" PRIMARY KEY ("id_tipo_movimiento")
 );
 
@@ -179,6 +179,29 @@ CREATE TABLE "t_registros_aporte" (
 );
 
 -- CreateTable
+CREATE TABLE "t_tipos_multa" (
+    "id_tipo_multa" SERIAL NOT NULL,
+    "nombre_tipo_multa" VARCHAR(100) NOT NULL,
+    "descripcion" VARCHAR(250),
+    CONSTRAINT "t_tipos_multa_pkey" PRIMARY KEY ("id_tipo_multa")
+);
+
+-- CreateTable
+CREATE TABLE "t_multas" (
+    "id_multa" SERIAL NOT NULL,
+    "id_tipo_multa" INTEGER NOT NULL,
+    "id_comunero" INTEGER NOT NULL,
+    "monto" DECIMAL(12,2) NOT NULL,
+    "estado" VARCHAR(20) DEFAULT 'pendiente',
+    "motivo" VARCHAR(250),
+    "fecha_multa" DATE DEFAULT CURRENT_DATE,
+    "registrado_por" INTEGER,
+    "fecha_pago" DATE,
+    "metodo_pago" VARCHAR(20) DEFAULT 'efectivo',
+    CONSTRAINT "t_multas_pkey" PRIMARY KEY ("id_multa")
+);
+
+-- CreateTable
 CREATE TABLE "t_notificaciones" (
     "id_notificacion" SERIAL NOT NULL,
     "id_usuario" INTEGER,
@@ -225,6 +248,8 @@ CREATE INDEX "idx_movimientos_periodo" ON "t_movimientos"("id_periodo_gestion");
 CREATE UNIQUE INDEX "t_tipos_aporte_nombre_tipo_aporte_key" ON "t_tipos_aporte"("nombre_tipo_aporte");
 CREATE INDEX "idx_registros_aporte_motivo" ON "t_registros_aporte"("id_motivo_aporte");
 CREATE UNIQUE INDEX "t_registros_aporte_id_motivo_aporte_id_comunero_key" ON "t_registros_aporte"("id_motivo_aporte", "id_comunero");
+CREATE UNIQUE INDEX "t_tipos_multa_nombre_tipo_multa_key" ON "t_tipos_multa"("nombre_tipo_multa");
+CREATE INDEX "idx_multas_comunero" ON "t_multas"("id_comunero");
 CREATE INDEX "idx_notificaciones_usuario" ON "t_notificaciones"("id_usuario");
 CREATE UNIQUE INDEX "t_tokens_recuperacion_token_key" ON "t_tokens_recuperacion"("token");
 
@@ -246,6 +271,9 @@ ALTER TABLE "t_motivos_aporte" ADD CONSTRAINT "t_motivos_aporte_id_tipo_aporte_f
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_id_comunero_fkey" FOREIGN KEY ("id_comunero") REFERENCES "t_comuneros"("id_comunero") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_id_motivo_aporte_fkey" FOREIGN KEY ("id_motivo_aporte") REFERENCES "t_motivos_aporte"("id_motivo_aporte") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_registros_aporte" ADD CONSTRAINT "t_registros_aporte_registrado_por_fkey" FOREIGN KEY ("registrado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE "t_multas" ADD CONSTRAINT "t_multas_id_tipo_multa_fkey" FOREIGN KEY ("id_tipo_multa") REFERENCES "t_tipos_multa"("id_tipo_multa") ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE "t_multas" ADD CONSTRAINT "t_multas_id_comunero_fkey" FOREIGN KEY ("id_comunero") REFERENCES "t_comuneros"("id_comunero") ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE "t_multas" ADD CONSTRAINT "t_multas_registrado_por_fkey" FOREIGN KEY ("registrado_por") REFERENCES "t_usuarios"("id_usuario") ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE "t_notificaciones" ADD CONSTRAINT "t_notificaciones_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
 ALTER TABLE "t_tokens_recuperacion" ADD CONSTRAINT "t_tokens_recuperacion_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
 ALTER TABLE "t_suscripciones_push" ADD CONSTRAINT "t_suscripciones_push_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "t_usuarios"("id_usuario") ON DELETE CASCADE ON UPDATE NO ACTION;
