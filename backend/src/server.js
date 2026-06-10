@@ -17,7 +17,7 @@ const iniciarServidor = async () => {
     iniciarTrabajos();
 
     // Iniciar servidor HTTP
-    app.listen(env.PORT, () => {
+    app.listen(env.PORT, '0.0.0.0', () => {
       console.log(`🚀 SIGIREC API corriendo en http://localhost:${env.PORT}`);
       console.log(`📌 Entorno: ${env.NODE_ENV}`);
       console.log(`🌐 Frontend: ${env.FRONTEND_URL}`);
