@@ -2,7 +2,8 @@ import prisma from '../utils/prisma.js';
 import webpush from 'web-push';
 import env from '../config/env.js';
 
-webpush.setVapidDetails(env.VAPID_EMAIL, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+const vapidEmail = env.VAPID_EMAIL?.startsWith('mailto:') ? env.VAPID_EMAIL : `mailto:${env.VAPID_EMAIL}`;
+webpush.setVapidDetails(vapidEmail, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
 
 const servicioNotificaciones = {
   async listar(idUsuario) {
