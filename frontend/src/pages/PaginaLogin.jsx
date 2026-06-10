@@ -12,7 +12,6 @@ export default function PaginaLogin() {
   const [contrasena, setContrasena] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
-  const [mostrarRecuperacion, setMostrarRecuperacion] = useState(false);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
   const { isAuthenticated, login } = useAuthStore();
@@ -36,7 +35,6 @@ export default function PaginaLogin() {
     }
 
     setError('');
-    setMostrarRecuperacion(false);
     setCargando(true);
 
     try {
@@ -58,7 +56,6 @@ export default function PaginaLogin() {
         const mensaje =
           err.response.data.mensaje || 'Cuenta bloqueada temporalmente.';
         setError(mensaje);
-        setMostrarRecuperacion(true);
         setCargando(false);
         return;
       }
@@ -68,7 +65,6 @@ export default function PaginaLogin() {
         const mensaje =
           err.response.data.mensaje || 'Credenciales incorrectas.';
         setError(mensaje);
-        setMostrarRecuperacion(true);
         setCargando(false);
         return;
       }
@@ -85,7 +81,6 @@ export default function PaginaLogin() {
 
       // Error genérico
       setError(err.message || 'Error al iniciar sesión. Intente nuevamente.');
-      setMostrarRecuperacion(true);
     } finally {
       setCargando(false);
     }
@@ -93,7 +88,6 @@ export default function PaginaLogin() {
 
   const cerrarError = () => {
     setError('');
-    setMostrarRecuperacion(false);
   };
 
   return (
@@ -216,9 +210,18 @@ export default function PaginaLogin() {
 
             {/* Campo Contraseña */}
             <div>
-              <label htmlFor="contrasena" className="block text-sm font-medium text-gray-700 mb-2">
-                Contraseña
-              </label>
+              <div className="flex justify-between items-center mb-2">
+                <label htmlFor="contrasena" className="block text-sm font-medium text-gray-700">
+                  Contraseña
+                </label>
+                <Link
+                  to="/recuperar-contrasena"
+                  state={{ nombreUsuario }}
+                  className="text-purple-700 hover:text-purple-800 text-xs font-semibold hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -280,18 +283,6 @@ export default function PaginaLogin() {
 
           {/* Enlaces adicionales */}
           <div className="mt-6 space-y-3">
-            {mostrarRecuperacion && (
-              <div className="text-center animate-fade-in">
-                <Link
-                  to="/recuperar-contrasena"
-                  state={{ nombreUsuario }}
-                  className="text-purple-700 hover:text-purple-800 text-sm font-medium hover:underline"
-                >
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
-            )}
-
             <div className="text-center">
               <span className="text-gray-600 text-sm">¿No tienes cuenta? </span>
               <Link
