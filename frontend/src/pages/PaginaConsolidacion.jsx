@@ -33,8 +33,8 @@ function GrupoCard({ grupo, onConsolidar, mostrarConsolidar, bloqueadoOffline })
   const esMulta = grupo.tipo === 'multa';
 
   return (
-    <div className={`bg-white rounded-lg shadow-md overflow-hidden border ${mostrarConsolidar ? 'border-gray-200' : 'border-green-200'}`}>
-      <div className="p-4 sm:p-5">
+    <div className={`bg-white rounded-lg shadow-sm overflow-hidden border ${mostrarConsolidar ? 'border-gray-200' : 'border-green-200'}`}>
+      <div className="p-4 sm:p-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <button type="button" onClick={() => setExpandido(!expandido)} className="flex-1 text-left">
             <div className="flex flex-wrap items-center gap-2">
@@ -190,10 +190,10 @@ export default function PaginaConsolidacion() {
   const mostrarConsolidar = filtroEstado === 'pendientes';
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
 
       {bloqueadoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
           <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
           </svg>
@@ -202,12 +202,12 @@ export default function PaginaConsolidacion() {
       )}
 
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Consolidación de Ingresos</h1>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Consolidación de Ingresos</h1>
         <p className="text-gray-600">Agrupa pagos de multas y aportes, y regístralos como ingresos en los movimientos de la comunidad</p>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       <div className="flex gap-2 mb-6">
         <button type="button" onClick={() => setFiltroEstado('pendientes')} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filtroEstado === 'pendientes' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>

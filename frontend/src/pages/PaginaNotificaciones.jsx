@@ -37,10 +37,10 @@ export default function PaginaNotificaciones() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Notificaciones</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Notificaciones</h1>
           <p className="text-gray-600">{noLeidas > 0 ? `Tienes ${noLeidas} notificaciones sin leer` : 'No hay notificaciones nuevas'}</p>
         </div>
         <div className="flex gap-2">
@@ -72,7 +72,7 @@ export default function PaginaNotificaciones() {
         </div>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
 
       {loading ? (
         <div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
@@ -83,7 +83,7 @@ export default function PaginaNotificaciones() {
           {notificaciones.map((n) => (
             <div
               key={n.id_notificacion}
-              className={`bg-white rounded-lg shadow-md p-4 cursor-pointer transition-colors ${!n.leida ? 'border-l-4 border-blue-500 bg-blue-50' : 'hover:bg-gray-50'}`}
+              className={`bg-white rounded-lg shadow-sm p-3 cursor-pointer transition-colors ${!n.leida ? 'border-l-4 border-blue-500 bg-blue-50' : 'hover:bg-gray-50'}`}
               onClick={() => !n.leida && handleMarcarLeida(n.id_notificacion)}
             >
               <div className="flex justify-between items-start">

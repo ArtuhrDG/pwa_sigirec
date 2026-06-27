@@ -98,32 +98,32 @@ export default function PaginaDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
+    <div className="container mx-auto px-3 py-4 space-y-4">
       <div className="mb-2">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
-        <p className="text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.nombre_usuario}</p>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Dashboard</h1>
+        <p className="text-sm text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.nombre_usuario}</p>
       </div>
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
 
       {resumen && (
         <>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className={`rounded-lg shadow-md p-5 border-t-4 col-span-2 ${resumen.saldo >= 0 ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-500' : 'bg-gradient-to-br from-red-50 to-red-100 border-red-500'}`}>
+            <div className={`rounded-lg shadow-md p-3 border-t-4 col-span-2 ${resumen.saldo >= 0 ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-500' : 'bg-gradient-to-br from-red-50 to-red-100 border-red-500'}`}>
               <p className={`text-sm font-medium ${resumen.saldo >= 0 ? 'text-green-700' : 'text-red-700'}`}>Saldo Actual</p>
-              <p className={`text-3xl font-bold mt-1 ${resumen.saldo >= 0 ? 'text-green-900' : 'text-red-900'}`}>{formatearMoneda(resumen.saldo)}</p>
+              <p className={`text-xl font-bold mt-1 ${resumen.saldo >= 0 ? 'text-green-900' : 'text-red-900'}`}>{formatearMoneda(resumen.saldo)}</p>
             </div>
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-md p-5 border-t-4 border-blue-500">
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-md p-3 border-t-4 border-blue-500">
               <p className="text-sm font-medium text-blue-700">Total Ingresos</p>
-              <p className="text-3xl font-bold text-blue-900 mt-1">{formatearMoneda(resumen.total_ingresos)}</p>
+              <p className="text-xl font-bold text-blue-900 mt-1">{formatearMoneda(resumen.total_ingresos)}</p>
             </div>
-            <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-5 border-t-4 border-red-500">
+            <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-3 border-t-4 border-red-500">
               <p className="text-sm font-medium text-red-700">Total Gastos</p>
-              <p className="text-3xl font-bold text-red-900 mt-1">{formatearMoneda(resumen.total_gastos)}</p>
+              <p className="text-xl font-bold text-red-900 mt-1">{formatearMoneda(resumen.total_gastos)}</p>
             </div>
           </div>
 
           {data?.comunero && (
-            <div className="bg-white rounded-lg shadow-md p-5">
+            <div className="bg-white rounded-lg shadow-md p-3">
               <h3 className="font-semibold text-gray-800 mb-3">Mis Contribuciones</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div><p className="text-sm text-gray-500">Aportes Pagados</p><p className="text-2xl font-bold text-green-600">{data.comunero.aportes_pagados}</p></div>
@@ -196,7 +196,7 @@ export default function PaginaDashboard() {
           </div>
 
           <div className="bg-white rounded-lg shadow-md">
-            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <div className="px-3 py-2 border-b border-gray-200 flex justify-between items-center">
               <h3 className="text-lg font-semibold text-gray-800">Listado del Balance</h3>
               <div className="flex gap-2">
                 {['todas', 'ingreso', 'egreso'].map((n) => (
@@ -224,9 +224,9 @@ export default function PaginaDashboard() {
                       const esIngreso = nat === 'ingreso';
                       return (
                         <tr key={m.id_movimiento} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
-                          <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
-                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
+                          <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
+                          <td className="px-3 py-2 text-sm text-gray-600">{m.detalle || '-'}</td>
+                          <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
                             {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}
                           </td>
                         </tr>

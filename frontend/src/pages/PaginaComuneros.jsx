@@ -141,7 +141,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center rounded-t-2xl">
+        <div className="sticky top-0 bg-white border-b px-3 py-2 flex justify-between items-center rounded-t-2xl">
           <h2 className="text-xl font-bold text-gray-800">{titulo}</h2>
           <button type="button" onClick={onCancelar} className="text-gray-400 hover:text-gray-600 transition-colors">
             <IconoCerrar size={24} />
@@ -150,7 +150,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
 
         <form onSubmit={onSubmit} className="p-6">
           {error && (
-            <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
+            <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-sm">{error}</div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -161,7 +161,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
                 value={form.cedula}
                 onChange={(e) => setForm({ ...form, cedula: e.target.value.replace(/\D/g, '') })}
                 disabled={!!editando}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${editando ? 'bg-gray-100 cursor-not-allowed' : ''} ${erroresForm.cedula ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${editando ? 'bg-gray-100 cursor-not-allowed' : ''} ${erroresForm.cedula ? 'border-red-400' : 'border-gray-300'}`}
                 placeholder="0123456789"
               />
               {erroresForm.cedula && <p className="text-red-500 text-xs mt-1">{erroresForm.cedula}</p>}
@@ -170,7 +170,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Género *</label>
               <select required value={form.genero} onChange={(e) => setForm({ ...form, genero: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
                 <option value="masculino">Masculino</option>
                 <option value="femenino">Femenino</option>
               </select>
@@ -180,7 +180,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Nombres *</label>
               <input type="text" required value={form.nombres}
                 onChange={(e) => setForm({ ...form, nombres: e.target.value })}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.nombres ? 'border-red-400' : 'border-gray-300'}`} />
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.nombres ? 'border-red-400' : 'border-gray-300'}`} />
               {erroresForm.nombres && <p className="text-red-500 text-xs mt-1">{erroresForm.nombres}</p>}
             </div>
 
@@ -188,7 +188,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Apellidos *</label>
               <input type="text" required value={form.apellidos}
                 onChange={(e) => setForm({ ...form, apellidos: e.target.value })}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.apellidos ? 'border-red-400' : 'border-gray-300'}`} />
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.apellidos ? 'border-red-400' : 'border-gray-300'}`} />
               {erroresForm.apellidos && <p className="text-red-500 text-xs mt-1">{erroresForm.apellidos}</p>}
             </div>
 
@@ -196,7 +196,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Teléfono</label>
               <input type="tel" maxLength={10} value={form.telefono}
                 onChange={(e) => setForm({ ...form, telefono: e.target.value.replace(/\D/g, '') })}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.telefono ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.telefono ? 'border-red-400' : 'border-gray-300'}`}
                 placeholder="09XXXXXXXX" />
               {erroresForm.telefono && <p className="text-red-500 text-xs mt-1">{erroresForm.telefono}</p>}
             </div>
@@ -205,7 +205,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Correo Electrónico</label>
               <input type="email" value={form.correo_electronico}
                 onChange={(e) => setForm({ ...form, correo_electronico: e.target.value })}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.correo_electronico ? 'border-red-400' : 'border-gray-300'}`}
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${erroresForm.correo_electronico ? 'border-red-400' : 'border-gray-300'}`}
                 placeholder="ejemplo@correo.com" />
               {erroresForm.correo_electronico && <p className="text-red-500 text-xs mt-1">{erroresForm.correo_electronico}</p>}
             </div>
@@ -214,7 +214,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Sector *</label>
               <select required value={form.id_sector}
                 onChange={(e) => setForm({ ...form, id_sector: e.target.value })}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white ${erroresForm.id_sector ? 'border-red-400' : 'border-gray-300'}`}>
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white ${erroresForm.id_sector ? 'border-red-400' : 'border-gray-300'}`}>
                 <option value="">Seleccione un sector</option>
                 {sectores.map((s) => (
                   <option key={s.id_sector} value={s.id_sector}>{s.nombre_sector}</option>
@@ -227,7 +227,7 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Cantidad de Medidores</label>
               <input type="number" min="1" value={form.cantidad_medidores}
                 onChange={(e) => setForm({ ...form, cantidad_medidores: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
             </div>
 
             <div className="md:col-span-2">
@@ -237,17 +237,17 @@ function FormularioComunero({ titulo, form, setForm, erroresForm, sectores, load
               <input type="date" required value={form.fecha_ingreso}
                 onChange={(e) => setForm({ ...form, fecha_ingreso: e.target.value })}
                 disabled={!!editando}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${editando ? 'bg-gray-100 cursor-not-allowed' : 'border-gray-300'}`} />
+                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-sm ${editando ? 'bg-gray-100 cursor-not-allowed' : 'border-gray-300'}`} />
             </div>
           </div>
 
           <div className="flex gap-3 mt-6">
             <button type="button" onClick={onCancelar}
-              className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
+              className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
               Cancelar
             </button>
             <button type="submit" disabled={loading || bloqueadoOffline}
-              className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
+              className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
               {loading ? 'Guardando...' : editando ? 'Actualizar' : 'Crear Comunero'}
             </button>
           </div>
@@ -470,10 +470,10 @@ export default function PaginaComuneros() {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
 
       {bloqueadoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
           <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
           </svg>
@@ -484,7 +484,7 @@ export default function PaginaComuneros() {
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-1">Gestión de Comuneros</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-1">Gestión de Comuneros</h1>
           <p className="text-gray-500 text-sm">Administra los miembros de la comunidad</p>
         </div>
         <button
@@ -501,19 +501,19 @@ export default function PaginaComuneros() {
 
       {/* Alertas */}
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm flex items-start gap-2">
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-sm flex items-start gap-2">
           <IconoCerrar size={16} className="mt-0.5 flex-shrink-0" />
           {error}
         </div>
       )}
       {success && (
-        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm flex items-start gap-2">
+        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg text-sm flex items-start gap-2">
           <IconoCheck size={16} className="mt-0.5 flex-shrink-0" />
           {success}
         </div>
       )}
       {advertencia && (
-        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm">
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-sm">
           ⚠️ {advertencia}
         </div>
       )}
@@ -585,7 +585,7 @@ export default function PaginaComuneros() {
           {comuneros.map((c) => (
             <div
               key={c.id_comunero}
-              className={`bg-white rounded-xl shadow-sm border p-5 transition-all ${c.estado === 'fallecido' ? 'border-red-100 opacity-75' : c.estado === 'inactivo' ? 'border-gray-100 opacity-80' : 'border-gray-100 hover:shadow-md'}`}
+              className={`bg-white rounded-xl shadow-sm border p-3 transition-all ${c.estado === 'fallecido' ? 'border-red-100 opacity-75' : c.estado === 'inactivo' ? 'border-gray-100 opacity-80' : 'border-gray-100 hover:shadow-md'}`}
             >
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1 min-w-0">
@@ -687,12 +687,12 @@ export default function PaginaComuneros() {
               <p className="text-gray-700 mb-2">
                 Vas a registrar como fallecido a:
               </p>
-              <div className="bg-gray-50 rounded-xl px-4 py-3 mb-4 border border-gray-200">
+              <div className="bg-gray-50 rounded-xl px-3 py-2 mb-4 border border-gray-200">
                 <p className="font-bold text-gray-800 text-lg">{modalFallecido.apellidos}, {modalFallecido.nombres}</p>
                 <p className="text-sm text-gray-500">Cédula: {modalFallecido.cedula} · Sector: {modalFallecido.sector?.nombre_sector}</p>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-5 text-sm text-amber-800 space-y-1">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-5 text-sm text-amber-800 space-y-1">
                 <p className="font-semibold">⚠️ Consecuencias:</p>
                 <ul className="list-disc list-inside space-y-0.5 text-amber-700">
                   <li>Su historial (aportes y multas) se conserva para auditoría</li>
@@ -746,7 +746,7 @@ export default function PaginaComuneros() {
               <h2 className="text-xl font-bold text-gray-800">Confirmar Eliminación</h2>
             </div>
 
-            <div className="bg-gray-50 rounded-xl px-4 py-3 mb-4 border border-gray-200">
+            <div className="bg-gray-50 rounded-xl px-3 py-2 mb-4 border border-gray-200">
               <p className="font-bold text-gray-800">{modalEliminar.apellidos}, {modalEliminar.nombres}</p>
               <p className="text-sm text-gray-500">Cédula: {modalEliminar.cedula}</p>
             </div>
@@ -758,11 +758,11 @@ export default function PaginaComuneros() {
 
             <div className="flex gap-3">
               <button type="button" onClick={() => setModalEliminar(null)}
-                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
+                className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium">
                 Cancelar
               </button>
               <button type="button" onClick={handleEliminar} disabled={loading || bloqueadoOffline}
-                className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
+                className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:bg-gray-400 text-sm font-medium">
                 {loading ? 'Eliminando...' : 'Eliminar'}
               </button>
             </div>

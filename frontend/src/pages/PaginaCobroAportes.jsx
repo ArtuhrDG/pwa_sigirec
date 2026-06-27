@@ -203,10 +203,10 @@ export default function PaginaCobroAportes() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Cobro de Aportes</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Cobro de Aportes</h1>
           <p className="text-gray-600">Registra los pagos de los comuneros de tu sector</p>
         </div>
         <button type="button" onClick={cargarDatos} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors text-sm">
@@ -216,10 +216,10 @@ export default function PaginaCobroAportes() {
 
       
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-4 text-white">
           <p className="text-red-100 text-sm font-medium mb-1">Pendientes</p>
           <p className="text-2xl font-bold">{totalStats.pendientes}</p>
@@ -285,7 +285,7 @@ export default function PaginaCobroAportes() {
             if (filtroEstado === 'completados' && registradosFiltrados.length === 0) return null;
 
             return (
-              <div key={idx} className="bg-white rounded-lg shadow-md overflow-hidden">
+              <div key={idx} className="bg-white rounded-lg shadow-sm overflow-hidden">
                 <button type="button"
                   onClick={() => setMotivoExpandido(motivoExpandido === idx ? null : idx)}
                   className="w-full px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 hover:bg-gray-50 transition-colors text-left"
@@ -313,7 +313,7 @@ export default function PaginaCobroAportes() {
                 </button>
 
                 {motivoExpandido === idx && (
-                  <div className="border-t px-4 sm:px-6 py-4">
+                  <div className="border-t px-4 sm:px-3 py-2">
                     <div className="mb-4">
                       <label className="text-xs sm:text-sm font-bold text-gray-500 uppercase tracking-wider">Pendientes de cobro ({pendientesFiltrados.length})</label>
                       {pendientesFiltrados.length === 0 ? (

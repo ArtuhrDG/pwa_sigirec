@@ -141,7 +141,7 @@ export default function PaginaLogin() {
 
           {/* Título del formulario */}
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">
+            <h2 className="text-xl font-bold text-gray-800 mb-2">
               Bienvenido
             </h2>
             <p className="text-gray-600">Inicia sesión para continuar</p>

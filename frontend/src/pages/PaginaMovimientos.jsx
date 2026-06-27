@@ -250,10 +250,10 @@ export default function PaginaMovimientos() {
   };
 
   return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto px-3 py-4">
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
           <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
           <div className="mt-2">
             <SelectorPeriodo onChange={handlePeriodoChange} />
@@ -279,11 +279,11 @@ export default function PaginaMovimientos() {
 
 
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       {resumen && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
           <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
             <p className="text-green-100 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
               <span className="hidden xs:inline">Total </span>Ingresos
@@ -340,7 +340,7 @@ export default function PaginaMovimientos() {
       ) : (
         <>
           {/* Vista de Tabla para Pantallas Medianas/Grandes */}
-          <div className="hidden sm:block bg-white rounded-lg shadow-md overflow-hidden overflow-x-auto">
+          <div className="hidden sm:block bg-white rounded-lg shadow-sm overflow-hidden overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -356,8 +356,8 @@ export default function PaginaMovimientos() {
                   const esConsolidado = m.consolidado;
                   return (
                     <tr key={m.id_movimiento} className={`hover:bg-gray-50 ${m.estado !== 'activo' ? 'opacity-50' : ''}`}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
                         <div className="flex items-center gap-1">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${esIngreso(m) ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
                             {m.tipo_movimiento?.nombre_tipo_movimiento}
@@ -366,11 +366,11 @@ export default function PaginaMovimientos() {
                           {m.estado === 'anulado' && <span className="px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600">anulado</span>}
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
-                      <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso(m) ? 'text-green-600' : 'text-red-600'}`}>
+                      <td className="px-3 py-2 text-sm text-gray-600">{m.detalle || '-'}</td>
+                      <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${esIngreso(m) ? 'text-green-600' : 'text-red-600'}`}>
                         {m.estado === 'anulado' ? <span className="line-through">${Number(m.monto).toFixed(2)}</span> : `${esIngreso(m) ? '+' : '-'}$${Number(m.monto).toFixed(2)}`}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center space-x-1">
+                      <td className="px-3 py-2 whitespace-nowrap text-center space-x-1">
                         {m.estado === 'activo' && (
                           <>
                             <button type="button" onClick={() => abrirModalEditar(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Editar'}>
@@ -397,7 +397,7 @@ export default function PaginaMovimientos() {
               return (
                 <div
                   key={m.id_movimiento}
-                  className={`bg-white rounded-xl shadow-sm p-4 border-l-4 flex flex-col gap-3 transition-shadow ${
+                  className={`bg-white rounded-xl shadow-sm p-3 border-l-4 flex flex-col gap-2 transition-shadow ${
                     esIngresoMov ? 'border-green-500' : 'border-red-500'
                   } ${m.estado !== 'activo' ? 'opacity-60' : ''}`}
                 >
@@ -478,7 +478,7 @@ export default function PaginaMovimientos() {
       {modal === 'crear' && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
-            <div className="border-b px-6 py-4 flex justify-between items-center">
+            <div className="border-b px-3 py-2 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">{editando ? 'Editar' : 'Nuevo'} {naturalezaMov === 'ingreso' ? 'ingreso' : 'egreso'}</h2>
               <button type="button" onClick={() => { setModal(null); setEditando(null); }} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>

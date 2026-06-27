@@ -234,10 +234,10 @@ export default function PaginaDirectiva() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
 
       {bloqueadoOffline && (
-        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded-lg text-sm flex items-center gap-2">
           <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" />
           </svg>
@@ -247,7 +247,7 @@ export default function PaginaDirectiva() {
 
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Gestión Directivas</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Gestión Directivas</h1>
           <p className="text-gray-600">Periodo {directiva?.periodo || '—'} · {directiva?.estado || '—'} · Saldo inicial: ${Number(directiva?.saldo_inicial || 0).toFixed(2)}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -257,11 +257,11 @@ export default function PaginaDirectiva() {
         </div>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       {/* Directivos principales */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         {CARGOS_DIRECTIVA.map((c) => {
           const miembro = directiva?.[c.cargo];
           return (
@@ -359,7 +359,7 @@ export default function PaginaDirectiva() {
       {modalAsignar && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-lg shadow-xl max-w-xl w-full my-8">
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
+            <div className="sticky top-0 bg-white border-b px-3 py-2 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Configurar Directiva</h2>
               <button type="button" onClick={() => setModalAsignar(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
@@ -415,7 +415,7 @@ export default function PaginaDirectiva() {
       {modalCerrarPeriodo && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-lg shadow-xl max-w-xl w-full my-8">
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
+            <div className="sticky top-0 bg-white border-b px-3 py-2 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Cerrar Periodo Administrativo</h2>
               <button type="button" onClick={() => setModalCerrarPeriodo(false)} className="text-gray-500"><IconoCerrar size={24} /></button>
             </div>
@@ -426,7 +426,7 @@ export default function PaginaDirectiva() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Fecha inicio nuevo periodo *</label>
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
@@ -495,7 +495,7 @@ export default function PaginaDirectiva() {
               return (
                 <div key={p.id_periodo_gestion} className="border border-gray-200 rounded-lg overflow-hidden">
                   <button type="button" onClick={() => setHistorialExpandido(exp ? null : p.id_periodo_gestion)}
-                    className="w-full flex justify-between items-center px-4 py-3 hover:bg-gray-50 text-left">
+                    className="w-full flex justify-between items-center px-3 py-2 hover:bg-gray-50 text-left">
                     <div>
                       <p className="font-medium text-gray-800">Periodo {p.anio}</p>
                       <p className="text-xs text-gray-500">{new Date(p.fecha_inicio).toLocaleDateString()} - {new Date(p.fecha_fin).toLocaleDateString()}</p>
@@ -509,7 +509,7 @@ export default function PaginaDirectiva() {
                     </div>
                   </button>
                   {exp && (
-                    <div className="border-t px-4 py-3 bg-gray-50">
+                    <div className="border-t px-3 py-2 bg-gray-50">
                       <p className="text-xs text-gray-500 mb-2">
                         Saldo inicial: ${Number(p.saldo_inicial || 0).toFixed(2)}
                         {p.cerrado_por ? ` · Cerrado por: ${p.cerrado_por}` : ''}

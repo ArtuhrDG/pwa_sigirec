@@ -219,10 +219,10 @@ export default function PaginaCobroAportesPorComunero() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6 flex justify-between items-start flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Cobro de Aportes por Comunero</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Cobro de Aportes por Comunero</h1>
           <p className="text-gray-600">Vista general de aportes agrupados por comunero</p>
         </div>
         <button type="button" onClick={cargarDatos} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors text-sm">
@@ -230,8 +230,8 @@ export default function PaginaCobroAportesPorComunero() {
         </button>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-md p-3 text-white">
@@ -292,7 +292,7 @@ export default function PaginaCobroAportesPorComunero() {
       ) : (
         <div className="space-y-3">
           {filtrados.map((item, idx) => (
-            <div key={item.comunero.id_comunero} className="bg-white rounded-lg shadow-md overflow-hidden">
+            <div key={item.comunero.id_comunero} className="bg-white rounded-lg shadow-sm overflow-hidden">
               <button type="button"
                 onClick={() => setExpandido(expandido === idx ? null : idx)}
                 className="w-full px-4 sm:px-5 py-3.5 sm:py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 hover:bg-gray-50 transition-colors text-left"

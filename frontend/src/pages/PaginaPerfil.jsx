@@ -70,15 +70,15 @@ export default function PaginaPerfil() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Mi Perfil</h1>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Mi Perfil</h1>
         <p className="text-gray-600">Consulta y actualiza tu información personal</p>
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>
       )}
       {success && (
-        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>
+        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>
       )}
 
       <div className="bg-white rounded-lg shadow-md p-6">
@@ -112,7 +112,7 @@ export default function PaginaPerfil() {
         {editando ? (
           <form onSubmit={handleSubmit} className="border-t pt-6">
             <h3 className="text-lg font-semibold text-gray-800 mb-4">Editar Información de Contacto</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
                 <input

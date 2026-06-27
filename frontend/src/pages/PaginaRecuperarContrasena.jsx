@@ -183,7 +183,7 @@ export default function PaginaRecuperarContrasena() {
             {/* Paso 2: Confirmar Correo Registrado */}
             {paso === 'confirmar-correo' && (
               <form onSubmit={manejarConfirmarEmail} className="space-y-5">
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 text-center">
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
                   <p className="text-sm text-blue-700 mb-2">
                     Tu cuenta tiene un correo electrónico asociado:
                   </p>
@@ -203,7 +203,7 @@ export default function PaginaRecuperarContrasena() {
                     id="email_confirmacion"
                     value={emailConfirmacion}
                     onChange={(e) => setEmailConfirmacion(e.target.value)}
-                    className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="ejemplo@correo.com"
                     required
                     disabled={cargando}
@@ -258,7 +258,7 @@ export default function PaginaRecuperarContrasena() {
                     id="correo_alternativo"
                     value={correoAlternativo}
                     onChange={(e) => setCorreoAlternativo(e.target.value)}
-                    className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     placeholder="mi_otro_correo@ejemplo.com"
                     required
                     disabled={cargando}
