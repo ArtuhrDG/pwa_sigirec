@@ -27,6 +27,8 @@ export default function PaginaDashboard() {
   const [distIngresos, setDistIngresos] = useState([]);
 
   const [periodoFiltro, setPeriodoFiltro] = useState('mes');
+  const [pagina, setPagina] = useState(1);
+  const PAGE_SIZE = 5;
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
   const [naturaleza, setNaturaleza] = useState('todas');
@@ -61,7 +63,9 @@ export default function PaginaDashboard() {
     }
   }, [params]);
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  useEffect(() => { resetPagina(); cargarDatos(); }, [cargarDatos, resetPagina]);
+
+  const resetPagina = useCallback(() => setPagina(1), []);
 
   const aplicarFiltro = (tipo) => {
     const hoy = new Date();
@@ -209,32 +213,59 @@ export default function PaginaDashboard() {
             {movimientos.length === 0 ? (
               <div className="p-6 text-center text-gray-500">No hay movimientos en el periodo seleccionado</div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {movimientos.map((m) => {
-                      const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
-                      const esIngreso = nat === 'ingreso';
-                      return (
-                        <tr key={m.id_movimiento} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
-                          <td className="px-3 py-2 text-sm text-gray-600">{m.detalle || '-'}</td>
-                          <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
-                            {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
+                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {movimientos.slice(0, pagina * PAGE_SIZE).map((m) => {
+                        const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
+                        const esIngreso = nat === 'ingreso';
+                        return (
+                          <tr key={m.id_movimiento} className="hover:bg-gray-50">
+                            <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
+                            <td className="px-3 py-2 text-sm text-gray-600">{m.detalle || '-'}</td>
+                            <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
+                              {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {movimientos.length > PAGE_SIZE && (
+                  <div className="px-3 py-3 border-t border-gray-200 flex justify-between items-center">
+                    <p className="text-sm text-gray-500">
+                      Mostrando {Math.min(pagina * PAGE_SIZE, movimientos.length)} de {movimientos.length}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                        disabled={pagina === 1}
+                        className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-50"
+                      >
+                        Anterior
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPagina((p) => p + 1)}
+                        disabled={pagina * PAGE_SIZE >= movimientos.length}
+                        className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-50"
+                      >
+                        Siguiente
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>
