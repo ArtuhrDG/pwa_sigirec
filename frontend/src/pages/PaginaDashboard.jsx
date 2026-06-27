@@ -111,18 +111,18 @@ export default function PaginaDashboard() {
 
       {resumen && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className={`rounded-lg shadow-md p-3 border-t-4 col-span-2 ${resumen.saldo >= 0 ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-500' : 'bg-gradient-to-br from-red-50 to-red-100 border-red-500'}`}>
-              <p className={`text-sm font-medium ${resumen.saldo >= 0 ? 'text-green-700' : 'text-red-700'}`}>Saldo Actual</p>
-              <p className={`text-xl font-bold mt-1 ${resumen.saldo >= 0 ? 'text-green-900' : 'text-red-900'}`}>{formatearMoneda(resumen.saldo)}</p>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+            <div className={`bg-gradient-to-br rounded-lg shadow-md p-2.5 sm:p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
+              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Saldo Actual</p>
+              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.saldo)}</p>
             </div>
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-md p-3 border-t-4 border-blue-500">
-              <p className="text-sm font-medium text-blue-700">Total Ingresos</p>
-              <p className="text-xl font-bold text-blue-900 mt-1">{formatearMoneda(resumen.total_ingresos)}</p>
+            <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Ingresos</p>
+              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.total_ingresos)}</p>
             </div>
-            <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-3 border-t-4 border-red-500">
-              <p className="text-sm font-medium text-red-700">Total Gastos</p>
-              <p className="text-xl font-bold text-red-900 mt-1">{formatearMoneda(resumen.total_gastos)}</p>
+            <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
+              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Gastos</p>
+              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.total_gastos)}</p>
             </div>
           </div>
 

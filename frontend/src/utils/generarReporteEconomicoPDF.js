@@ -617,16 +617,25 @@ export default function generarReporteEconomicoPDF(data, usuarioNombre) {
       doc.text(`Sector: ${sector.nombre}`, MARGEN, y);
       y += 5;
 
-      const rows = sector.comuneros.map((c) => {
-        const detAportes = c.aportes_pendientes.map((a) => a.detalle).join(', ') || '-';
-        const detMultas = c.multas_pendientes.map((m) => m.detalle).join(', ') || '-';
-        return [
-          c.comunero,
-          detAportes,
-          detMultas,
-          fmt(c.total),
-        ];
-      });
+      // Generar filas expandidas: una fila por item pendiente
+      const rows = [];
+      for (const c of sector.comuneros) {
+        const maxItems = Math.max(c.aportes_pendientes.length || 1, c.multas_pendientes.length || 1);
+        for (let i = 0; i < maxItems; i++) {
+          const detA = c.aportes_pendientes[i]
+            ? `${c.aportes_pendientes[i].detalle} — ${fmt(c.aportes_pendientes[i].monto)}`
+            : '';
+          const detM = c.multas_pendientes[i]
+            ? `${c.multas_pendientes[i].detalle} — ${fmt(c.multas_pendientes[i].monto)}`
+            : '';
+          rows.push([
+            i === 0 ? c.comunero : '',
+            detA,
+            detM,
+            i === 0 ? fmt(c.total) : '',
+          ]);
+        }
+      }
       y = drawSimpleTable(doc, null,
         ['Comunero', 'Aportes Pendientes', 'Multas Pendientes', 'Total'],
         rows,

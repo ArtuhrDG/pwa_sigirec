@@ -58,6 +58,9 @@ export default function PaginaMovimientos() {
   const [success, setSuccess] = useState('');
   const [modoOffline, setModoOffline] = useState(false);
   const [generandoReporte, setGenerandoReporte] = useState(false);
+  const [tipoReporte, setTipoReporte] = useState('anual');
+  const [reporteFechaInicio, setReporteFechaInicio] = useState('');
+  const [reporteFechaFin, setReporteFechaFin] = useState('');
 
   const [filtroTipo, setFiltroTipo] = useState('');
   const [filtroIdTipo, setFiltroIdTipo] = useState('');
@@ -236,9 +239,17 @@ export default function PaginaMovimientos() {
     try {
       setGenerandoReporte(true);
       setError('');
-      const res = await obtenerDatosReporteEconomico({ anio: periodoAnio || new Date().getFullYear() });
+      const params = { anio: periodoAnio || new Date().getFullYear(), tipo: tipoReporte };
+      if (tipoReporte === 'personalizado') {
+        params.fecha_inicio = reporteFechaInicio;
+        params.fecha_fin = reporteFechaFin;
+      }
+      const res = await obtenerDatosReporteEconomico(params);
       if (res.ok && res.datos) {
-        generarReporteEconomicoPDF(res.datos, usuario?.nombre_usuario || 'Sistema');
+        const nombreCompleto = usuario?.nombres && usuario?.apellidos
+          ? `${usuario.nombres} ${usuario.apellidos}`
+          : usuario?.nombre_usuario || 'Sistema';
+        generarReporteEconomicoPDF(res.datos, nombreCompleto);
       } else {
         setError(res.mensaje || 'Error al obtener datos del reporte');
       }
@@ -266,15 +277,32 @@ export default function PaginaMovimientos() {
           <button type="button" onClick={() => abrirModalCrear('egreso')} className="flex-1 sm:flex-none justify-center bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
             <IconoAgregar size={20} /> Nuevo Egreso
           </button>
-          <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte} className="w-full sm:w-auto justify-center bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors disabled:bg-gray-400 text-sm sm:text-base">
-            {generandoReporte ? (
-              <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-            ) : (
-              <IconoPDF size={20} />
-            )}
-            {generandoReporte ? 'Generando...' : 'Informe Económico'}
-          </button>
         </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-sm p-3 mb-4 flex flex-wrap items-center gap-2">
+        <label className="text-sm font-medium text-gray-700">Informe:</label>
+        <select value={tipoReporte} onChange={(e) => setTipoReporte(e.target.value)} className="border rounded px-2 py-1.5 text-sm">
+          <option value="anual">Anual</option>
+          <option value="trimestre">Trimestral</option>
+          <option value="mensual">Mensual</option>
+          <option value="personalizado">Personalizado</option>
+        </select>
+        {tipoReporte === 'personalizado' && (
+          <>
+            <input type="date" value={reporteFechaInicio} onChange={(e) => setReporteFechaInicio(e.target.value)} className="border rounded px-2 py-1.5 text-sm" />
+            <span className="text-gray-400">a</span>
+            <input type="date" value={reporteFechaFin} onChange={(e) => setReporteFechaFin(e.target.value)} className="border rounded px-2 py-1.5 text-sm" />
+          </>
+        )}
+        <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte || (tipoReporte === 'personalizado' && (!reporteFechaInicio || !reporteFechaFin))} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition-colors disabled:bg-gray-400 text-sm">
+          {generandoReporte ? (
+            <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+          ) : (
+            <IconoPDF size={18} />
+          )}
+          {generandoReporte ? 'Generando...' : 'Descargar PDF'}
+        </button>
       </div>
 
 
