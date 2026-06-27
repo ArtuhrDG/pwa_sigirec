@@ -63,9 +63,9 @@ export default function PaginaDashboard() {
     }
   }, [params]);
 
-  useEffect(() => { resetPagina(); cargarDatos(); }, [cargarDatos, resetPagina]);
-
   const resetPagina = useCallback(() => setPagina(1), []);
+
+  useEffect(() => { resetPagina(); cargarDatos(); }, [cargarDatos, resetPagina]);
 
   const aplicarFiltro = (tipo) => {
     const hoy = new Date();
