@@ -2,3 +2,11 @@
 contexto/
 prototipo_pwa_guia/
 docs/
+
+# Ignorar archivos de configuración de IDE
+.idea/
+# Ignorar archivos de configuración de sistema operativo
+.DS_Store
+
+#ignorar archivos de pruebas de eficiencia
+tests/
