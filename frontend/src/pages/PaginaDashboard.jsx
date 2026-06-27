@@ -28,7 +28,7 @@ export default function PaginaDashboard() {
 
   const [periodoFiltro, setPeriodoFiltro] = useState('mes');
   const [pagina, setPagina] = useState(1);
-  const PAGE_SIZE = 5;
+  const PAGE_SIZE = 20;
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
   const [naturaleza, setNaturaleza] = useState('todas');
@@ -224,7 +224,7 @@ export default function PaginaDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {movimientos.slice(0, pagina * PAGE_SIZE).map((m) => {
+                      {movimientos.slice((pagina - 1) * PAGE_SIZE, pagina * PAGE_SIZE).map((m) => {
                         const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
                         const esIngreso = nat === 'ingreso';
                         return (
@@ -243,7 +243,7 @@ export default function PaginaDashboard() {
                 {movimientos.length > PAGE_SIZE && (
                   <div className="px-3 py-3 border-t border-gray-200 flex justify-between items-center">
                     <p className="text-sm text-gray-500">
-                      Mostrando {Math.min(pagina * PAGE_SIZE, movimientos.length)} de {movimientos.length}
+                      Página {pagina} de {Math.ceil(movimientos.length / PAGE_SIZE)} ({movimientos.length} registros)
                     </p>
                     <div className="flex gap-2">
                       <button
@@ -257,7 +257,7 @@ export default function PaginaDashboard() {
                       <button
                         type="button"
                         onClick={() => setPagina((p) => p + 1)}
-                        disabled={pagina * PAGE_SIZE >= movimientos.length}
+                        disabled={pagina >= Math.ceil(movimientos.length / PAGE_SIZE)}
                         className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-50"
                       >
                         Siguiente

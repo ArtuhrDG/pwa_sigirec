@@ -60,13 +60,12 @@ const servicioDashboard = {
     return resultado;
   },
 
-  async obtenerMovimientosRecientes(filtros = {}, limite = 10) {
+  async obtenerMovimientosRecientes(filtros = {}) {
     const where = buildWhereBase(filtros);
     return prisma.movimiento.findMany({
       where,
       include: { tipo_movimiento: true },
       orderBy: { fecha_movimiento: 'desc' },
-      take: limite,
     });
   },
 
