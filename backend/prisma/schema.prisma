@@ -146,7 +146,7 @@ model periodoGestion {
   estado             String?         @default("activo") @db.VarChar(20)
   cerrado_por        Int?
   usuario_cierre     usuario?        @relation(fields: [cerrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
-  directiva          directiva?
+  directivas         directiva[]
   movimientos        movimiento[]
 
   @@map("t_periodos_gestion")
@@ -157,7 +157,7 @@ model periodoGestion {
 // ===========================================================================
 model directiva {
   id_directiva          Int                @id @default(autoincrement())
-  id_periodo_gestion    Int                @unique(map: "uq_presidente_periodo", where: raw("(((cargo)::text = 'presidente'::text) AND (activo = true))"))
+  id_periodo_gestion    Int
   id_usuario            Int
   cargo                 String             @db.VarChar(20)
   activo                Boolean?           @default(true)
@@ -169,6 +169,7 @@ model directiva {
   periodo_gestion       periodoGestion     @relation(fields: [id_periodo_gestion], references: [id_periodo_gestion], onDelete: NoAction, onUpdate: NoAction)
   usuario_finalizador   usuario?           @relation("directiva_finalizado_por", fields: [finalizado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
+  @@unique([id_periodo_gestion, id_usuario, cargo])
   @@map("t_directivas")
 }
 
@@ -291,12 +292,16 @@ model t_multas {
   estado         String?       @default("pendiente") @db.VarChar(20)
   motivo         String?       @db.VarChar(250)
   fecha_multa    DateTime?     @default(dbgenerated("CURRENT_DATE")) @db.Date
-  registrado_por Int?
-  fecha_pago     DateTime?     @db.Date
-  metodo_pago    String?       @default("efectivo") @db.VarChar(20)
-  t_tipos_multa  t_tipos_multa @relation(fields: [id_tipo_multa], references: [id_tipo_multa], onDelete: NoAction, onUpdate: NoAction)
-  t_comuneros    comunero      @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
-  t_usuarios     usuario?      @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
+  registrado_por       Int?
+  fecha_pago           DateTime?     @db.Date
+  metodo_pago          String?       @default("efectivo") @db.VarChar(20)
+  origen               String?       @db.VarChar(20)
+  consolidado          Boolean?      @default(false)
+  notificado           Boolean?      @default(false)
+  fecha_sincronizacion DateTime?     @db.Timestamp(6)
+  t_tipos_multa        t_tipos_multa @relation(fields: [id_tipo_multa], references: [id_tipo_multa], onDelete: NoAction, onUpdate: NoAction)
+  t_comuneros          comunero      @relation(fields: [id_comunero], references: [id_comunero], onDelete: NoAction, onUpdate: NoAction)
+  t_usuarios           usuario?      @relation(fields: [registrado_por], references: [id_usuario], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([id_comunero, id_tipo_multa, fecha_multa])
   @@index([id_comunero], map: "idx_multas_comunero")
