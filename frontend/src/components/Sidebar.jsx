@@ -98,8 +98,8 @@ export default function Sidebar({ onLogout }) {
           ) : (
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div className="flex items-center gap-3">
-                <div className="size-10 bg-purple-700 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <span className="text-white font-bold">S</span>
+                <div className="size-10 bg-white rounded-lg flex items-center justify-center flex-shrink-0 border border-gray-200">
+                  <img src="/logo_sigirec.png" alt="SIGIREC" className="w-7 h-7 object-contain" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-gray-800">SIGIREC</h2>
