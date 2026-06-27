@@ -5,8 +5,10 @@ import { useOfflineLock } from '../hooks/useOfflineLock';
 
 const CARGOS_DIRECTIVA = [
   { cargo: 'presidente', label: 'Presidente' },
-  { cargo: 'tesorero', label: 'Tesorero' },
+  { cargo: 'vicepresidente', label: 'Vicepresidente' },
   { cargo: 'secretario', label: 'Secretario' },
+  { cargo: 'tesorero', label: 'Tesorero' },
+  { cargo: 'sindico', label: 'Síndico' },
 ];
 
 const MAX_VOCALES = 4;
@@ -261,7 +263,7 @@ export default function PaginaDirectiva() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       {/* Directivos principales */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
         {CARGOS_DIRECTIVA.map((c) => {
           const miembro = directiva?.[c.cargo];
           return (
