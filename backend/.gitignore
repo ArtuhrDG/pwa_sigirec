@@ -80,3 +80,8 @@ public/uploads/
 # Cache
 .cache/
 .parcel-cache/
+
+#pruebas
+
+test*.*
+server*.*
