@@ -131,9 +131,9 @@ function CatalogCard({ config }) {
   const getIdField = () => Object.keys(datos[0] || {}).find((k) => k.startsWith('id_')) || 'id';
 
   return (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden">
+    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
       <div className="border-b border-gray-200">
-        <button type="button" onClick={() => setExpandido(!expandido)} className="w-full flex justify-between items-center px-6 py-4 hover:bg-gray-50">
+        <button type="button" onClick={() => setExpandido(!expandido)} className="w-full flex justify-between items-center px-3 py-2 hover:bg-gray-50">
           <div className="flex items-center gap-3">
             <h3 className="text-lg font-semibold text-gray-800">{config.label}</h3>
             {!expandido && datos.length > 0 && <span className="text-sm text-gray-500">({datos.length})</span>}
@@ -242,9 +242,9 @@ function CatalogCard({ config }) {
 
 export default function PaginaDatosComunitarios() {
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Datos Comunitarios</h1>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Datos Comunitarios</h1>
         <p className="text-gray-600">Administración de tablas de catálogos del sistema</p>
       </div>
       <div className="space-y-4">

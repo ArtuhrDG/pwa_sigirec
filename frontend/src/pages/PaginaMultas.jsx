@@ -6,7 +6,7 @@ import useAuthStore from '../context/authStore';
 import syncQueueService from '../services/syncQueueService';
 import useOfflineStore from '../context/offlineStore';
 import cacheService from '../services/cacheService';
-import { IconoAgregar, IconoBusqueda, IconoCheck, IconoEditar, IconoEliminar, IconoCerrar, IconoChevronDown, IconoChevronUp } from '../utils/iconos';
+import { IconoAgregar, IconoBusqueda, IconoCheck, IconoEditar, IconoEliminar, IconoCerrar, IconoChevronDown, IconoChevronUp, IconoFiltroLimpiar } from '../utils/iconos';
 
 function ConfirmarPagoModal({ multa, idsMultas, comunero, total, metodo_pago, onMetodoPagoChange, onConfirm, onCancel, loading }) {
   const esIndividual = !!multa;
@@ -358,10 +358,10 @@ export default function PaginaMultas() {
   });
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Gesti&oacute;n de Multas</h1>
+          <h1 className="text-xl font-bold text-gray-800 mb-2">Gesti&oacute;n de Multas</h1>
           <p className="text-gray-600">Registra y administra las multas de los comuneros</p>
           <div className="mt-2">
             <SelectorPeriodo onChange={handlePeriodoChange} />
@@ -374,10 +374,10 @@ export default function PaginaMultas() {
 
 
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
-      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3 mb-4">
         <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg shadow-md p-3 sm:p-4 text-white">
           <p className="text-amber-100 text-xs sm:text-sm font-medium mb-1 truncate">Pendiente</p>
           <p className="text-lg sm:text-2xl font-bold">${stats.pendientes.toFixed(2)}</p>
@@ -401,7 +401,22 @@ export default function PaginaMultas() {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex justify-between items-center mb-3">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Filtros de Búsqueda</p>
+          <button
+            type="button"
+            onClick={() => {
+              setBusqueda('');
+              setFiltroEstado('');
+              setFiltroTipo('');
+            }}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1 text-xs font-medium"
+            title="Limpiar filtros"
+          >
+            <IconoFiltroLimpiar size={18} />
+            <span>Limpiar</span>
+          </button>
+        </div>
         <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
           <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full">
             <input type="text" placeholder="Buscar por nombre o cédula..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
@@ -413,13 +428,15 @@ export default function PaginaMultas() {
               <option value="pagado">Pagadas</option>
             </select>
           </div>
-          {!esSecretario && (
+          {!esSecretario ? (
             <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
               <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white">
                 <option value="">Todos los tipos</option>
                 {tipos.map((t) => <option key={t.id_tipo_multa} value={t.id_tipo_multa}>{t.nombre_tipo_multa}</option>)}
               </select>
             </div>
+          ) : (
+            <div className="hidden md:block w-full" />
           )}
         </div>
       </div>
@@ -433,9 +450,9 @@ export default function PaginaMultas() {
           {[...gruposComuneros.values()].map((grupo) => {
             const expandido = expandidos.has(grupo.id_comunero);
             return (
-              <div key={grupo.id_comunero} className="bg-white rounded-lg shadow-md overflow-hidden">
+              <div key={grupo.id_comunero} className="bg-white rounded-lg shadow-sm overflow-hidden">
                 <button type="button" onClick={() => toggleExpandido(grupo.id_comunero)} className="w-full text-left">
-                  <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b px-6 py-4 hover:bg-gray-200 transition-colors">
+                  <div className="bg-gradient-to-r from-gray-50 to-gray-100 border-b px-3 py-2 hover:bg-gray-200 transition-colors">
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-3">
                         <span className="text-gray-400">{expandido ? <IconoChevronUp size={20} /> : <IconoChevronDown size={20} />}</span>
@@ -466,7 +483,7 @@ export default function PaginaMultas() {
                       {grupo.multas.map((m) => (
                         <div
                           key={m.id_multa}
-                          className={`bg-white rounded-xl shadow-sm p-4 border-l-4 flex flex-col gap-3 transition-shadow ${
+                          className={`bg-white rounded-xl shadow-sm p-3 border-l-4 flex flex-col gap-2 transition-shadow ${
                             m.estado === 'pendiente' ? 'border-amber-500' : 'border-green-500'
                           }`}
                         >
@@ -575,12 +592,12 @@ export default function PaginaMultas() {
       {modalCrear && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="border-b px-6 py-4 flex justify-between items-center">
+            <div className="border-b px-3 py-2 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Nueva Multa</h2>
               <button type="button" onClick={() => setModalCrear(false)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleCrear} className="p-6">
-              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Comunero(s) *</label>
@@ -653,12 +670,12 @@ export default function PaginaMultas() {
       {modalEditar && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
-            <div className="border-b px-6 py-4 flex justify-between items-center">
+            <div className="border-b px-3 py-2 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">Editar Multa</h2>
               <button type="button" onClick={() => setModalEditar(null)} className="text-gray-500 hover:text-gray-700"><IconoCerrar size={24} /></button>
             </div>
             <form onSubmit={handleActualizar} className="p-6">
-              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+              {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Comunero</label>

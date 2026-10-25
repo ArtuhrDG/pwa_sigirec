@@ -1,7 +1,7 @@
 import prisma from '../utils/prisma.js';
 import servicioParametros from './servicioParametros.js';
 
-const CARGOS = ['presidente', 'tesorero', 'secretario'];
+const CARGOS = ['presidente', 'vicepresidente', 'secretario', 'tesorero', 'sindico'];
 
 async function _asignarDirectivo(idUsuario, tx) {
   const rol = await (tx || prisma).rol.findFirst({
@@ -69,8 +69,10 @@ const servicioDirectiva = {
       fecha_fin: periodo.fecha_fin,
       saldo_inicial: Number(periodo.saldo_inicial || 0),
       presidente: directivos.find((d) => d.cargo === 'presidente') || null,
-      tesorero: directivos.find((d) => d.cargo === 'tesorero') || null,
+      vicepresidente: directivos.find((d) => d.cargo === 'vicepresidente') || null,
       secretario: directivos.find((d) => d.cargo === 'secretario') || null,
+      tesorero: directivos.find((d) => d.cargo === 'tesorero') || null,
+      sindico: directivos.find((d) => d.cargo === 'sindico') || null,
       vocales,
     };
   },

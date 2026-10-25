@@ -13,7 +13,7 @@ const controladorDashboard = {
 
   async obtenerMovimientosRecientes(req, res) {
     try {
-      const movimientos = await servicioDashboard.obtenerMovimientosRecientes(req.query, 10);
+      const movimientos = await servicioDashboard.obtenerMovimientosRecientes(req.query);
       res.json({ ok: true, datos: movimientos });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: 'Error al obtener movimientos' });

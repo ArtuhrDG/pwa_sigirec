@@ -19,7 +19,7 @@ function esDinero(r) {
 }
 
 const servicioReporteEconomico = {
-  async obtenerDatosReporte({ anio } = {}) {
+  async obtenerDatosReporte({ anio, tipo, fecha_inicio, fecha_fin } = {}) {
     const anioNum = parseInt(anio) || new Date().getFullYear();
 
     const periodoActual = await prisma.periodoGestion.findUnique({
@@ -28,6 +28,40 @@ const servicioReporteEconomico = {
 
     if (!periodoActual) {
       throw new Error(`No existe periodo de gestión para el año ${anioNum}`);
+    }
+
+    // Verificar consolidaciones pendientes (aportes y multas cobrados pero no consolidados)
+    const [aportesNoConsolidados, multasNoConsolidadas] = await Promise.all([
+      prisma.registroAporte.count({
+        where: { estado: { in: ['pagado', 'exceptuado'] }, consolidado: false },
+      }),
+      prisma.t_multas.count({
+        where: { estado: 'pagado', consolidado: false },
+      }),
+    ]);
+    const totalPendientes = aportesNoConsolidados + multasNoConsolidadas;
+    if (totalPendientes > 0) {
+      throw new Error(
+        `Existen ${totalPendientes} pago(s) registrado(s) sin consolidar (${aportesNoConsolidados} aporte(s), ${multasNoConsolidadas} multa(s)). Consolide antes de generar el informe.`
+      );
+    }
+
+    // Calcular rango de fechas según tipo
+    let fechaInicio, fechaFin;
+    if (tipo === 'personalizado' && fecha_inicio && fecha_fin) {
+      fechaInicio = new Date(fecha_inicio);
+      fechaFin = new Date(fecha_fin);
+    } else if (tipo === 'trimestre') {
+      fechaFin = new Date();
+      fechaInicio = new Date();
+      fechaInicio.setMonth(fechaInicio.getMonth() - 3);
+    } else if (tipo === 'mensual') {
+      fechaFin = new Date();
+      fechaInicio = new Date(fechaFin.getFullYear(), fechaFin.getMonth(), 1);
+    } else {
+      // anual (default)
+      fechaInicio = periodoActual.fecha_inicio;
+      fechaFin = periodoActual.fecha_fin;
     }
 
     const periodoAnterior = await prisma.periodoGestion.findUnique({
@@ -46,14 +80,34 @@ const servicioReporteEconomico = {
       pendientesMultas,
     ] = await Promise.all([
       prisma.movimiento.findMany({
-        where: { id_periodo_gestion: periodoActual.id_periodo_gestion, estado: 'activo' },
+        where: {
+          id_periodo_gestion: periodoActual.id_periodo_gestion,
+          estado: 'activo',
+          OR: [
+            {
+              fecha_movimiento: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_movimiento: null,
+              fecha_creacion: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
+        },
         include: { tipo_movimiento: true },
         orderBy: { fecha_movimiento: 'asc' },
       }),
       prisma.registroAporte.findMany({
         where: {
           estado: 'pagado',
-          fecha_registro: { gte: periodoActual.fecha_inicio, lte: periodoActual.fecha_fin },
+          OR: [
+            {
+              fecha_registro: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_registro: null,
+              fecha_sincronizacion: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
         },
         include: {
           motivo_aporte: { include: { tipo_aporte: true } },
@@ -63,7 +117,16 @@ const servicioReporteEconomico = {
       }),
       prisma.t_multas.findMany({
         where: {
-          fecha_multa: { gte: periodoActual.fecha_inicio, lte: periodoActual.fecha_fin },
+          estado: { in: ['pagado', 'consolidado'] },
+          OR: [
+            {
+              fecha_pago: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_pago: null,
+              fecha_multa: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
         },
         include: {
           t_tipos_multa: true,

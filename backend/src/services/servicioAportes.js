@@ -32,6 +32,7 @@ async listarMotivos() {
 
       return {
         ...m,
+        exceptuados: exceptuados.map((e) => ({ id_comunero: e.id_comunero })),
         resumen: {
           total_registros: m.registros_aporte.length,
           pagados: pagados.length,
@@ -50,8 +51,8 @@ async listarMotivos() {
         tipo_aporte: true,
         usuario_creador: { select: { nombre_usuario: true } },
         registros_aporte: {
-          include: { comunero: true },
-          orderBy: { id_registro_aporte: 'desc' },
+          include: { comunero: { include: { sector: true } } },
+          orderBy: { fecha_registro: 'desc' },
         },
       },
     });

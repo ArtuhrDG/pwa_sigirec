@@ -81,7 +81,6 @@ public/uploads/
 .cache/
 .parcel-cache/
 
-#pruebas
-
+#archivos de prueba
 test*.*
 server*.*

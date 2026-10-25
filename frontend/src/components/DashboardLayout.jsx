@@ -30,6 +30,7 @@ const NOMBRES_PAGINA = {
 export default function DashboardLayout() {
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState(null);
   const menuRef = useRef(null);
   const usuario = useAuthStore((s) => s.usuario);
   const navigate = useNavigate();
@@ -67,17 +68,16 @@ export default function DashboardLayout() {
         {/* Header sticky siempre visible */}
         <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
           <div className="px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
-            {/* Espacio para el botón hamburguesa en mobile */}
-            <div className="w-10 lg:hidden flex-shrink-0" />
+            {/* Espacio para el botón hamburguesa */}
+            <div className="w-10 flex-shrink-0" />
 
             {/* Nombre de la página */}
             <h1 className="text-base sm:text-lg font-bold text-gray-800 flex-1 truncate">
               {nombrePagina}
             </h1>
 
-            {/* Selector de periodo — solo en desktop */}
             <div className="hidden md:flex items-center">
-              <SelectorPeriodo label="Período" />
+              <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={setPeriodoSeleccionado} />
             </div>
 
             {/* Notificaciones */}
@@ -125,15 +125,15 @@ export default function DashboardLayout() {
 
           {/* Selector de periodo en mobile — fila secundaria */}
           <div className="md:hidden px-4 pb-2 flex items-center gap-2 border-t border-gray-100 pt-2">
-            <SelectorPeriodo label="Período" />
+            <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={setPeriodoSeleccionado} />
           </div>
         </header>
 
         {/* Banner de estado offline / sincronización */}
         <OfflineBanner />
 
-        <div className="flex-1 container mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-          <Outlet />
+        <div className="flex-1 container mx-auto px-2 sm:px-4 lg:px-6 py-4 lg:py-6">
+          <Outlet context={{ periodoSeleccionado }} />
         </div>
       </main>
       <ScrollToTop />

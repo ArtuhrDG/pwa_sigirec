@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { obtenerDashboard, obtenerMovimientosRecientes, obtenerTendenciaMensual, obtenerDistribucionGastos, obtenerDistribucionIngresos } from '../services/servicioDashboard';
 import useAuthStore from '../context/authStore';
 
@@ -26,10 +27,51 @@ export default function PaginaDashboard() {
   const [distGastos, setDistGastos] = useState([]);
   const [distIngresos, setDistIngresos] = useState([]);
 
+  const { periodoSeleccionado } = useOutletContext() || {};
+  const periodoAnio = periodoSeleccionado?.anio || new Date().getFullYear();
+
   const [periodoFiltro, setPeriodoFiltro] = useState('mes');
-  const [fechaInicio, setFechaInicio] = useState('');
-  const [fechaFin, setFechaFin] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const PAGE_SIZE = 20;
+
+  const [fechaInicio, setFechaInicio] = useState(() => {
+    const hoy = new Date();
+    const anio = periodoSeleccionado?.anio || hoy.getFullYear();
+    if (anio === hoy.getFullYear()) {
+      const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      return inicio.toISOString().split('T')[0];
+    } else {
+      return `${anio}-01-01`;
+    }
+  });
+
+  const [fechaFin, setFechaFin] = useState(() => {
+    const hoy = new Date();
+    const anio = periodoSeleccionado?.anio || hoy.getFullYear();
+    if (anio === hoy.getFullYear()) {
+      return hoy.toISOString().split('T')[0];
+    } else {
+      return `${anio}-12-31`;
+    }
+  });
+
   const [naturaleza, setNaturaleza] = useState('todas');
+
+  useEffect(() => {
+    if (periodoAnio) {
+      const hoy = new Date();
+      if (periodoAnio === hoy.getFullYear()) {
+        const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        setFechaInicio(inicio.toISOString().split('T')[0]);
+        setFechaFin(hoy.toISOString().split('T')[0]);
+        setPeriodoFiltro('mes');
+      } else {
+        setFechaInicio(`${periodoAnio}-01-01`);
+        setFechaFin(`${periodoAnio}-12-31`);
+        setPeriodoFiltro('anio');
+      }
+    }
+  }, [periodoAnio]);
 
   const params = useMemo(() => {
     const p = {};
@@ -61,27 +103,36 @@ export default function PaginaDashboard() {
     }
   }, [params]);
 
-  useEffect(() => { cargarDatos(); }, [cargarDatos]);
+  const resetPagina = useCallback(() => setPagina(1), []);
+
+  useEffect(() => { resetPagina(); cargarDatos(); }, [cargarDatos, resetPagina]);
 
   const aplicarFiltro = (tipo) => {
+    const calendarAnio = periodoAnio || new Date().getFullYear();
     const hoy = new Date();
+    const esAnioActual = calendarAnio === hoy.getFullYear();
+
+    const refHoy = esAnioActual ? hoy : new Date(calendarAnio, 11, 31);
     let inicio;
+
     switch (tipo) {
       case 'mes':
-        inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        inicio = esAnioActual
+          ? new Date(refHoy.getFullYear(), refHoy.getMonth(), 1)
+          : new Date(refHoy.getFullYear(), 0, 1);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'trimestre':
-        inicio = new Date();
+        inicio = new Date(refHoy.getTime());
         inicio.setMonth(inicio.getMonth() - 3);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'anio':
-        inicio = new Date(hoy.getFullYear(), 0, 1);
+        inicio = new Date(refHoy.getFullYear(), 0, 1);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'todo':
         setFechaInicio('');
@@ -98,36 +149,50 @@ export default function PaginaDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
+    <div className="container mx-auto px-3 py-4 space-y-4">
       <div className="mb-2">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Dashboard</h1>
-        <p className="text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.nombre_usuario}</p>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Dashboard</h1>
+        <p className="text-sm text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.comunero ? `${usuario.comunero.nombres} ${usuario.comunero.apellidos}` : usuario?.nombre_usuario}</p>
       </div>
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
 
       {resumen && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className={`rounded-lg shadow-md p-5 border-t-4 col-span-2 ${resumen.saldo >= 0 ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-500' : 'bg-gradient-to-br from-red-50 to-red-100 border-red-500'}`}>
-              <p className={`text-sm font-medium ${resumen.saldo >= 0 ? 'text-green-700' : 'text-red-700'}`}>Saldo Actual</p>
-              <p className={`text-3xl font-bold mt-1 ${resumen.saldo >= 0 ? 'text-green-900' : 'text-red-900'}`}>{formatearMoneda(resumen.saldo)}</p>
+          <div className="flex overflow-x-auto gap-2 pb-2 sm:grid sm:grid-cols-3 sm:gap-3 mb-4 scrollbar-thin">
+            {/* Saldo Actual */}
+            {(() => {
+              const esSaldoPositivo = resumen.saldo >= 0;
+              const saldoBg = esSaldoPositivo ? 'bg-blue-100 border border-blue-200 text-blue-900' : 'bg-orange-100 border border-orange-200 text-orange-900';
+              const saldoLabelColor = esSaldoPositivo ? 'text-blue-700' : 'text-orange-700';
+              return (
+                <div className={`rounded-lg shadow-sm p-2.5 sm:p-4 border ${saldoBg} flex-shrink-0 w-32 xs:w-36 sm:w-auto`}>
+                  <p className={`text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate ${saldoLabelColor}`}>Saldo Actual</p>
+                  <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.saldo)}</p>
+                </div>
+              );
+            })()}
+            <div className="bg-green-100 border border-green-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-green-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+              <p className="text-green-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Ingresos</p>
+              <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.total_ingresos)}</p>
             </div>
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg shadow-md p-5 border-t-4 border-blue-500">
-              <p className="text-sm font-medium text-blue-700">Total Ingresos</p>
-              <p className="text-3xl font-bold text-blue-900 mt-1">{formatearMoneda(resumen.total_ingresos)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-red-50 to-red-100 rounded-lg shadow-md p-5 border-t-4 border-red-500">
-              <p className="text-sm font-medium text-red-700">Total Gastos</p>
-              <p className="text-3xl font-bold text-red-900 mt-1">{formatearMoneda(resumen.total_gastos)}</p>
+            <div className="bg-red-100 border border-red-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-red-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+              <p className="text-red-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Gastos</p>
+              <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.total_gastos)}</p>
             </div>
           </div>
 
           {data?.comunero && (
-            <div className="bg-white rounded-lg shadow-md p-5">
-              <h3 className="font-semibold text-gray-800 mb-3">Mis Contribuciones</h3>
+            <div className="bg-white border border-gray-150 rounded-lg shadow-sm p-3">
+              <h3 className="font-semibold text-gray-800 text-sm mb-3">Mis Contribuciones</h3>
               <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-sm text-gray-500">Aportes Pagados</p><p className="text-2xl font-bold text-green-600">{data.comunero.aportes_pagados}</p></div>
-                <div><p className="text-sm text-gray-500">Multas Pagadas</p><p className="text-2xl font-bold text-green-600">{data.comunero.multas_pagadas}</p></div>
+                <div className="bg-green-50/50 p-2.5 rounded-lg border border-green-100/50">
+                  <p className="text-xs text-green-600 font-medium mb-1">Aportes Pagados</p>
+                  <p className="text-lg font-bold text-green-800">{data.comunero.aportes_pagados}</p>
+                </div>
+                <div className="bg-blue-50/50 p-2.5 rounded-lg border border-blue-100/50">
+                  <p className="text-xs text-blue-600 font-medium mb-1">Multas Pagadas</p>
+                  <p className="text-lg font-bold text-blue-800">{data.comunero.multas_pagadas}</p>
+                </div>
               </div>
             </div>
           )}
@@ -196,7 +261,7 @@ export default function PaginaDashboard() {
           </div>
 
           <div className="bg-white rounded-lg shadow-md">
-            <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <div className="px-3 py-2 border-b border-gray-200 flex justify-between items-center">
               <h3 className="text-lg font-semibold text-gray-800">Listado del Balance</h3>
               <div className="flex gap-2">
                 {['todas', 'ingreso', 'egreso'].map((n) => (
@@ -209,32 +274,59 @@ export default function PaginaDashboard() {
             {movimientos.length === 0 ? (
               <div className="p-6 text-center text-gray-500">No hay movimientos en el periodo seleccionado</div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {movimientos.map((m) => {
-                      const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
-                      const esIngreso = nat === 'ingreso';
-                      return (
-                        <tr key={m.id_movimiento} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
-                          <td className="px-6 py-4 text-sm text-gray-600">{m.detalle || '-'}</td>
-                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
-                            {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+                        <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Detalle</th>
+                        <th className="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {movimientos.slice((pagina - 1) * PAGE_SIZE, pagina * PAGE_SIZE).map((m) => {
+                        const nat = m.tipo_movimiento?.naturaleza?.trim()?.toLowerCase();
+                        const esIngreso = nat === 'ingreso';
+                        return (
+                          <tr key={m.id_movimiento} className="hover:bg-gray-50">
+                            <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{formatearFecha(m.fecha_movimiento)}</td>
+                            <td className="px-3 py-2 text-sm text-gray-600">{m.detalle || '-'}</td>
+                            <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${esIngreso ? 'text-green-600' : 'text-red-600'}`}>
+                              {esIngreso ? '+' : '-'}{formatearMoneda(m.monto)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {movimientos.length > PAGE_SIZE && (
+                  <div className="px-3 py-3 border-t border-gray-200 flex justify-between items-center">
+                    <p className="text-sm text-gray-500">
+                      Página {pagina} de {Math.ceil(movimientos.length / PAGE_SIZE)} ({movimientos.length} registros)
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                        disabled={pagina === 1}
+                        className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-50"
+                      >
+                        Anterior
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPagina((p) => p + 1)}
+                        disabled={pagina >= Math.ceil(movimientos.length / PAGE_SIZE)}
+                        className="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-40 hover:bg-gray-50"
+                      >
+                        Siguiente
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>

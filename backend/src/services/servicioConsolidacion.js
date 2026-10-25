@@ -202,7 +202,7 @@ const servicioConsolidacion = {
 
       await tx.t_multas.updateMany({
         where: { id_multa: { in: pendientes.map((m) => m.id_multa) } },
-        data: { estado: 'consolidado' },
+        data: { estado: 'consolidado', consolidado: true },
       });
 
       return {

@@ -2,9 +2,12 @@ import prisma from '../utils/prisma.js';
 import { validarFechaPeriodoActivo } from '../utils/validadorFecha.js';
 
 function buildWhereBase(filtros = {}) {
-  const { tipo, fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
+  const { tipo, fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento, id_periodo_gestion } = filtros;
   const where = { estado: 'activo' };
 
+  if (id_periodo_gestion) {
+    where.id_periodo_gestion = parseInt(id_periodo_gestion);
+  }
   if (tipo) {
     where.tipo_movimiento = { naturaleza: tipo === 'ingreso' ? 'ingreso' : 'egreso' };
   }
@@ -20,6 +23,36 @@ function buildWhereBase(filtros = {}) {
     where.detalle = { contains: busqueda.trim(), mode: 'insensitive' };
   }
   return where;
+}
+
+async function asegurarMovimientoSaldoInicial(periodo) {
+  if (!periodo || Number(periodo.saldo_inicial || 0) <= 0) return;
+
+  const exist = await prisma.movimiento.findFirst({
+    where: {
+      id_periodo_gestion: periodo.id_periodo_gestion,
+      estado: 'activo',
+      detalle: { contains: 'Saldo inicial' }
+    }
+  });
+
+  if (!exist) {
+    const tipoIngreso = await prisma.tipoMovimiento.findFirst({
+      where: { naturaleza: { contains: 'ingreso', mode: 'insensitive' } }
+    });
+    if (tipoIngreso) {
+      await prisma.movimiento.create({
+        data: {
+          id_tipo_movimiento: tipoIngreso.id_tipo_movimiento,
+          id_periodo_gestion: periodo.id_periodo_gestion,
+          monto: Number(periodo.saldo_inicial),
+          detalle: `Saldo inicial del periodo ${periodo.anio}`,
+          fecha_movimiento: new Date(periodo.fecha_inicio),
+          registrado_por: 1, // Fallback a id 1 (sistema/admin)
+        }
+      });
+    }
+  }
 }
 
 const servicioMovimientos = {
@@ -44,8 +77,23 @@ const servicioMovimientos = {
   },
 
   async obtenerResumen(filtros = {}) {
-    const { fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento } = filtros;
+    const { fecha_desde, fecha_hasta, busqueda, id_tipo_movimiento, id_periodo_gestion } = filtros;
+
+    let periodo;
+    if (id_periodo_gestion) {
+      periodo = await prisma.periodoGestion.findUnique({ where: { id_periodo_gestion: parseInt(id_periodo_gestion) } });
+    } else {
+      periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    }
+
+    if (periodo) {
+      await asegurarMovimientoSaldoInicial(periodo);
+    }
+
     const whereBase = { estado: 'activo' };
+    if (periodo) {
+      whereBase.id_periodo_gestion = periodo.id_periodo_gestion;
+    }
 
     if (fecha_desde || fecha_hasta) {
       whereBase.fecha_movimiento = {};
@@ -73,10 +121,33 @@ const servicioMovimientos = {
     const totalIngresos = Number(ingresos._sum.monto || 0);
     const totalEgresos = Number(egresos._sum.monto || 0);
 
+    const whereAbs = { estado: 'activo' };
+    if (periodo) {
+      whereAbs.id_periodo_gestion = periodo.id_periodo_gestion;
+    }
+
+    const [absIngresos, absEgresos] = await Promise.all([
+      prisma.movimiento.aggregate({
+        where: { ...whereAbs, tipo_movimiento: { naturaleza: 'ingreso' } },
+        _sum: { monto: true },
+      }),
+      prisma.movimiento.aggregate({
+        where: { ...whereAbs, tipo_movimiento: { naturaleza: 'egreso' } },
+        _sum: { monto: true },
+      }),
+    ]);
+    const absoluteIngresos = Number(absIngresos._sum.monto || 0);
+    const absoluteEgresos = Number(absEgresos._sum.monto || 0);
+    const absoluteSaldoDisponible = absoluteIngresos - absoluteEgresos;
+
+    const saldoInicial = periodo ? Number(periodo.saldo_inicial || 0) : 0;
+
     return {
       total_ingresos: totalIngresos,
       total_egresos: totalEgresos,
       saldo: totalIngresos - totalEgresos,
+      saldo_inicial: saldoInicial,
+      saldo_disponible: absoluteSaldoDisponible,
     };
   },
 
@@ -119,6 +190,28 @@ const servicioMovimientos = {
       });
     }
 
+    // Validar saldo disponible si es egreso
+    if (tipo.naturaleza === 'egreso') {
+      await asegurarMovimientoSaldoInicial(periodo);
+      const [ingresos, egresos] = await Promise.all([
+        prisma.movimiento.aggregate({
+          where: { id_periodo_gestion: periodo.id_periodo_gestion, estado: 'activo', tipo_movimiento: { naturaleza: 'ingreso' } },
+          _sum: { monto: true },
+        }),
+        prisma.movimiento.aggregate({
+          where: { id_periodo_gestion: periodo.id_periodo_gestion, estado: 'activo', tipo_movimiento: { naturaleza: 'egreso' } },
+          _sum: { monto: true },
+        }),
+      ]);
+      const totalIngresos = Number(ingresos._sum.monto || 0);
+      const totalEgresos = Number(egresos._sum.monto || 0);
+      const saldoDisponible = totalIngresos - totalEgresos;
+
+      if (parseFloat(monto) > saldoDisponible) {
+        throw new Error(`Saldo insuficiente para registrar este egreso. Saldo disponible: $${saldoDisponible.toFixed(2)}`);
+      }
+    }
+
     return prisma.movimiento.create({
       data: {
         id_tipo_movimiento: parseInt(id_tipo_movimiento),
@@ -133,11 +226,64 @@ const servicioMovimientos = {
   },
 
   async actualizarMovimiento(id, datos) {
-    const existente = await prisma.movimiento.findUnique({ where: { id_movimiento: parseInt(id) } });
+    const existente = await prisma.movimiento.findUnique({
+      where: { id_movimiento: parseInt(id) },
+      include: { tipo_movimiento: true }
+    });
     if (!existente || existente.estado !== 'activo') throw new Error('Movimiento no encontrado');
+    if (existente.detalle && existente.detalle.includes('Saldo inicial')) {
+      throw new Error('No se permite modificar ni eliminar el movimiento de saldo inicial.');
+    }
     if (existente.consolidado) throw new Error('No se puede editar un movimiento consolidado');
 
     const { id_tipo_movimiento, monto, detalle, fecha_movimiento } = datos;
+
+    let nuevoTipo = existente.tipo_movimiento;
+    if (id_tipo_movimiento !== undefined && parseInt(id_tipo_movimiento) !== existente.id_tipo_movimiento) {
+      nuevoTipo = await prisma.tipoMovimiento.findUnique({ where: { id_tipo_movimiento: parseInt(id_tipo_movimiento) } });
+      if (!nuevoTipo) throw new Error('Tipo de movimiento no encontrado');
+    }
+
+    const nuevoMonto = monto !== undefined ? parseFloat(monto) : Number(existente.monto);
+
+    if (nuevoTipo.naturaleza === 'egreso') {
+      const periodo = await prisma.periodoGestion.findFirst({
+        where: { id_periodo_gestion: existente.id_periodo_gestion }
+      });
+
+      await asegurarMovimientoSaldoInicial(periodo);
+
+      // Calcular saldo base excluyendo este movimiento
+      const [ingresos, egresos] = await Promise.all([
+        prisma.movimiento.aggregate({
+          where: {
+            id_periodo_gestion: existente.id_periodo_gestion,
+            estado: 'activo',
+            id_movimiento: { not: existente.id_movimiento },
+            tipo_movimiento: { naturaleza: 'ingreso' }
+          },
+          _sum: { monto: true },
+        }),
+        prisma.movimiento.aggregate({
+          where: {
+            id_periodo_gestion: existente.id_periodo_gestion,
+            estado: 'activo',
+            id_movimiento: { not: existente.id_movimiento },
+            tipo_movimiento: { naturaleza: 'egreso' }
+          },
+          _sum: { monto: true },
+        }),
+      ]);
+
+      const totalIngresos = Number(ingresos._sum.monto || 0);
+      const totalEgresos = Number(egresos._sum.monto || 0);
+      const saldoBase = totalIngresos - totalEgresos;
+
+      if (nuevoMonto > saldoBase) {
+        throw new Error(`Saldo insuficiente para registrar este egreso. Saldo disponible máximo: $${saldoBase.toFixed(2)}`);
+      }
+    }
+
     const data = {};
     if (id_tipo_movimiento !== undefined) data.id_tipo_movimiento = parseInt(id_tipo_movimiento);
     if (monto !== undefined) data.monto = parseFloat(monto);
@@ -154,6 +300,9 @@ const servicioMovimientos = {
   async eliminarMovimiento(id) {
     const existente = await prisma.movimiento.findUnique({ where: { id_movimiento: parseInt(id) } });
     if (!existente || existente.estado !== 'activo') throw new Error('Movimiento no encontrado');
+    if (existente.detalle && existente.detalle.includes('Saldo inicial')) {
+      throw new Error('No se permite modificar ni eliminar el movimiento de saldo inicial.');
+    }
     if (existente.consolidado) throw new Error('No se puede eliminar un movimiento consolidado');
 
     return prisma.movimiento.update({

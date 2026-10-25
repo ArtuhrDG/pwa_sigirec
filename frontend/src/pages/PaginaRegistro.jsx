@@ -103,7 +103,7 @@ export default function PaginaRegistro() {
           </div>
 
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">{!comuneroVerificado ? 'Verificar Identidad' : 'Crear Usuario'}</h2>
+            <h2 className="text-xl font-bold text-gray-800 mb-2">{!comuneroVerificado ? 'Verificar Identidad' : 'Crear Usuario'}</h2>
             <p className="text-gray-600">{!comuneroVerificado ? 'Ingresa tu cédula para verificar que eres comunero' : 'Completa los datos para crear tu usuario'}</p>
           </div>
 

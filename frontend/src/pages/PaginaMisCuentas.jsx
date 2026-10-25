@@ -3,6 +3,15 @@ import { obtenerResumenMisCuentas, listarAportesPersonales, listarMultasPersonal
 import useAuthStore from '../context/authStore';
 import { jsPDF } from 'jspdf';
 
+const cargarImagen = (url) => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+  });
+};
+
 const drawLogo = (doc, x, y, w, h, label, color) => {
   doc.setFillColor(color[0], color[1], color[2]);
   doc.roundedRect(x, y, w, h, 2, 2, 'F');
@@ -12,7 +21,7 @@ const drawLogo = (doc, x, y, w, h, label, color) => {
   doc.text(label, x + w / 2, y + h / 2 + 3, { align: 'center' });
 };
 
-const generarComprobantePDF = (item, tipo, usuarioNombre) => {
+const generarComprobantePDF = async (item, tipo, usuarioNombre) => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pgW = 210;
   const margen = 20;
@@ -21,8 +30,22 @@ const generarComprobantePDF = (item, tipo, usuarioNombre) => {
 
   const esDinero = tipo === 'multa' || (item.tipo_contribucion || '').toLowerCase() === 'dinero';
 
-  drawLogo(doc, margen, 12, anchoLogo, altoLogo, 'SIGIREC', [30, 64, 175]);
-  drawLogo(doc, pgW - margen - anchoLogo, 12, anchoLogo, altoLogo, 'COMUNIDAD', [5, 150, 105]);
+  const [logoSigirec, logoComunidad] = await Promise.all([
+    cargarImagen('/logo_sigirec.png'),
+    cargarImagen('/logo_comunidad.png'),
+  ]);
+
+  if (logoSigirec) {
+    doc.addImage(logoSigirec, 'PNG', margen, 10, 12, 12);
+  } else {
+    drawLogo(doc, margen, 12, anchoLogo, altoLogo, 'SIGIREC', [30, 64, 175]);
+  }
+
+  if (logoComunidad) {
+    doc.addImage(logoComunidad, 'PNG', pgW - margen - 12, 10, 12, 12);
+  } else {
+    drawLogo(doc, pgW - margen - anchoLogo, 12, anchoLogo, altoLogo, 'COMUNIDAD', [5, 150, 105]);
+  }
 
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
@@ -167,16 +190,16 @@ export default function PaginaMisCuentas() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto px-3 py-4">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Mis Contribuciones</h1>
+        <h1 className="text-xl font-bold text-gray-800 mb-2">Mis Contribuciones</h1>
         <p className="text-gray-600">Consulta tus aportes y multas registradas</p>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
 
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-4 text-white">
             <p className="text-green-100 text-sm font-medium mb-1">Aportes Pagados</p>
             <p className="text-xl font-bold">{formatearMoneda(stats.aportes_total_dinero)}</p>
@@ -205,7 +228,7 @@ export default function PaginaMisCuentas() {
           <nav className="flex">
             {['resumen', 'aportes', 'multas'].map((tab) => (
               <button type="button" key={tab} onClick={() => { setVista(tab); setFiltroEstado('todos'); }}
-                className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${vista === tab ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${vista === tab ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
                 {tab === 'resumen' ? 'Resumen' : tab === 'aportes' ? `Mis Aportes` : 'Mis Multas'}
               </button>
             ))}
@@ -270,15 +293,15 @@ export default function PaginaMisCuentas() {
                     <tbody className="divide-y divide-gray-200">
                       {aportes.map((ap) => (
                         <tr key={ap.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 text-sm">{ap.motivo}</td>
-                          <td className="px-6 py-4 text-sm">
+                          <td className="px-3 py-2 text-sm">{ap.motivo}</td>
+                          <td className="px-3 py-2 text-sm">
                             {(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? 'Económico' : 'Material'}
                             {!((ap.tipo_contribucion || '').toLowerCase() === 'dinero') && ap.detalle && <div className="text-xs text-gray-400">{ap.detalle}</div>}
                           </td>
-                          <td className={`px-6 py-4 whitespace-nowrap text-sm font-semibold text-right ${(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? 'text-green-600' : 'text-gray-500'}`}>
+                          <td className={`px-3 py-2 whitespace-nowrap text-sm font-semibold text-right ${(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? 'text-green-600' : 'text-gray-500'}`}>
                             {(ap.tipo_contribucion || '').toLowerCase() === 'dinero' ? formatearMoneda(ap.monto) : (ap.detalle || formatearMoneda(ap.monto))}
                           </td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-2 text-center">
                             <span className={`text-xs px-2 py-1 rounded-full font-medium ${
                               ap.estado === 'pagado' ? 'bg-green-100 text-green-800' :
                               ap.estado === 'exceptuado' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
@@ -286,9 +309,9 @@ export default function PaginaMisCuentas() {
                               {ap.estado === 'pagado' ? 'Pagado' : ap.estado === 'exceptuado' ? 'Exceptuado' : 'Pendiente'}
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-2 text-center">
                             {ap.estado === 'pagado' ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={async () => { setError(''); try { await generarComprobantePDF(ap, 'aporte', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>
@@ -336,10 +359,10 @@ export default function PaginaMisCuentas() {
                     <tbody className="divide-y divide-gray-200">
                       {multas.map((m) => (
                         <tr key={m.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 text-sm">{m.tipo_multa}</td>
-                          <td className="px-6 py-4 text-sm">{m.motivo || '-'}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-red-600 text-right">{formatearMoneda(m.monto)}</td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-2 text-sm">{m.tipo_multa}</td>
+                          <td className="px-3 py-2 text-sm">{m.motivo || '-'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap text-sm font-semibold text-red-600 text-right">{formatearMoneda(m.monto)}</td>
+                          <td className="px-3 py-2 text-center">
                             <span className={`text-xs px-2 py-1 rounded-full font-medium ${
                               m.estado === 'pagado' || m.estado === 'consolidado' ? 'bg-green-100 text-green-800' :
                               m.estado === 'pendiente' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'
@@ -347,9 +370,9 @@ export default function PaginaMisCuentas() {
                               {m.estado === 'pagado' ? 'Pagado' : m.estado === 'consolidado' ? 'Consolidado' : m.estado === 'exceptuado' ? 'Exceptuado' : 'Pendiente'}
                             </span>
                           </td>
-                          <td className="px-6 py-4 text-center">
+                          <td className="px-3 py-2 text-center">
                             {['pagado', 'consolidado'].includes(m.estado) ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={async () => { setError(''); try { await generarComprobantePDF(m, 'multa', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>

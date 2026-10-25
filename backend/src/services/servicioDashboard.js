@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import servicioMovimientos from './servicioMovimientos.js';
 
 const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
   // Solo incluir movimientos activos — excluir los anulados del dashboard
@@ -14,10 +15,12 @@ const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
   return where;
 };
 
-
 const servicioDashboard = {
   async obtenerDashboard(filtros = {}) {
     const where = buildWhereBase(filtros);
+
+    // Obtener el resumen absoluto para asegurar la existencia del saldo inicial y el saldo disponible real
+    const resumenAbs = await servicioMovimientos.obtenerResumen();
 
     const [totalIngresos, totalGastos] = await Promise.all([
       prisma.movimiento.aggregate({
@@ -37,7 +40,7 @@ const servicioDashboard = {
       resumen: {
         total_ingresos: ingresos,
         total_gastos: gastos,
-        saldo: ingresos - gastos,
+        saldo: resumenAbs.saldo_disponible, // Saldo disponible real en caja
       },
     };
 
@@ -60,13 +63,12 @@ const servicioDashboard = {
     return resultado;
   },
 
-  async obtenerMovimientosRecientes(filtros = {}, limite = 10) {
+  async obtenerMovimientosRecientes(filtros = {}) {
     const where = buildWhereBase(filtros);
     return prisma.movimiento.findMany({
       where,
       include: { tipo_movimiento: true },
       orderBy: { fecha_movimiento: 'desc' },
-      take: limite,
     });
   },
 

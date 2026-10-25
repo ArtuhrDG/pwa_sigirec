@@ -64,7 +64,13 @@ const useAuthStore = create((set, get) => ({
     const usuario = get().usuario;
     if (!usuario) return false;
     if (usuario.roles && usuario.roles.includes('administrador')) return true;
-    return usuario.cargo && cargos.includes(usuario.cargo);
+    
+    const cargosFinales = [...cargos];
+    if (cargosFinales.includes('presidente') && !cargosFinales.includes('vicepresidente')) {
+      cargosFinales.push('vicepresidente');
+    }
+    
+    return usuario.cargo && cargosFinales.includes(usuario.cargo);
   },
 }));
 
