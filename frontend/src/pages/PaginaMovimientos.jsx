@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { listarMovimientos, listarTiposMovimiento, obtenerResumen, crearMovimiento, actualizarMovimiento, eliminarMovimiento } from '../services/servicioMovimientos';
 import SelectorPeriodo from '../components/SelectorPeriodo';
 import { obtenerDatosReporteEconomico } from '../services/servicioReporteEconomico';
@@ -7,7 +8,7 @@ import syncQueueService from '../services/syncQueueService';
 import useOfflineStore from '../context/offlineStore';
 import cacheService from '../services/cacheService';
 import useAuthStore from '../context/authStore';
-import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoPDF } from '../utils/iconos';
+import { IconoAgregar, IconoEditar, IconoEliminar, IconoCerrar, IconoPDF, IconoFiltroLimpiar } from '../utils/iconos';
 
 function ConfirmarEliminarModal({ movimiento, onConfirm, onCancel, loading }) {
   return (
@@ -73,16 +74,33 @@ export default function PaginaMovimientos() {
   const [form, setForm] = useState({ ...formVacio });
   const [naturalezaMov, setNaturalezaMov] = useState('ingreso');
   const [eliminarTarget, setEliminarTarget] = useState(null);
-  const [periodoAnio, setPeriodoAnio] = useState(null); // año del periodo activo para validación de fechas
+  const { periodoSeleccionado } = useOutletContext() || {};
+  const periodoAnio = periodoSeleccionado?.anio || null;
+
+  const esEgresoExcedido = useMemo(() => {
+    if (naturalezaMov !== 'egreso') return false;
+    const montoIngresado = parseFloat(form.monto) || 0;
+    const saldoDisp = resumen?.saldo_disponible || 0;
+
+    if (editando) {
+      const montoAnterior = Number(editando.monto) || 0;
+      return montoIngresado > (saldoDisp + montoAnterior);
+    } else {
+      return montoIngresado > saldoDisp;
+    }
+  }, [naturalezaMov, form.monto, resumen, editando]);
 
   const paramsFiltro = {};
+  if (periodoSeleccionado?.id_periodo_gestion) {
+    paramsFiltro.id_periodo_gestion = periodoSeleccionado.id_periodo_gestion;
+  }
   if (filtroTipo) paramsFiltro.tipo = filtroTipo;
   if (filtroIdTipo) paramsFiltro.id_tipo_movimiento = filtroIdTipo;
   if (filtroFechaDesde) paramsFiltro.fecha_desde = filtroFechaDesde;
   if (filtroFechaHasta) paramsFiltro.fecha_hasta = filtroFechaHasta;
   if (busqueda) paramsFiltro.busqueda = busqueda;
 
-  const cacheKey = `movimientos_${filtroTipo}_${filtroIdTipo}_${filtroFechaDesde}_${filtroFechaHasta}_${busqueda}`;
+  const cacheKey = `movimientos_${periodoSeleccionado?.id_periodo_gestion || 'active'}_${filtroTipo}_${filtroIdTipo}_${filtroFechaDesde}_${filtroFechaHasta}_${busqueda}`;
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -124,7 +142,7 @@ export default function PaginaMovimientos() {
     } finally {
       setLoading(false);
     }
-  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda, cacheKey, limpiarIndicadorCache, setDatosDesdeCache]);
+  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda, cacheKey, limpiarIndicadorCache, setDatosDesdeCache, periodoSeleccionado]);
 
   useEffect(() => {
     const timeout = setTimeout(() => cargarDatos(), 500);
@@ -133,9 +151,7 @@ export default function PaginaMovimientos() {
 
   useEffect(() => { cargarDatos(); }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, cargarDatos]);
 
-  const handlePeriodoChange = (periodo) => {
-    setPeriodoAnio(periodo?.anio || null);
-  };
+
 
   const fechaMinPeriodo = periodoAnio ? `${periodoAnio}-01-01` : undefined;
   const fechaMaxPeriodo = periodoAnio ? `${periodoAnio}-12-31` : undefined;
@@ -246,10 +262,10 @@ export default function PaginaMovimientos() {
       }
       const res = await obtenerDatosReporteEconomico(params);
       if (res.ok && res.datos) {
-        const nombreCompleto = usuario?.nombres && usuario?.apellidos
-          ? `${usuario.nombres} ${usuario.apellidos}`
+        const nombreCompleto = usuario?.comunero?.nombres && usuario?.comunero?.apellidos
+          ? `${usuario.comunero.nombres} ${usuario.comunero.apellidos}`
           : usuario?.nombre_usuario || 'Sistema';
-        generarReporteEconomicoPDF(res.datos, nombreCompleto);
+        await generarReporteEconomicoPDF(res.datos, nombreCompleto);
       } else {
         setError(res.mensaje || 'Error al obtener datos del reporte');
       }
@@ -265,10 +281,7 @@ export default function PaginaMovimientos() {
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-xl font-bold text-gray-800 mb-2">Ingresos y Egresos</h1>
-          <p className="text-gray-600">Registra y administra los movimientos econ&oacute;micos de la comunidad</p>
-          <div className="mt-2">
-            <SelectorPeriodo onChange={handlePeriodoChange} />
-          </div>
+          <p className="text-gray-600">Registra y administra los movimientos económicos de la comunidad</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button type="button" onClick={() => abrirModalCrear('ingreso')} className="flex-1 sm:flex-none justify-center bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors text-sm sm:text-base">
@@ -295,7 +308,7 @@ export default function PaginaMovimientos() {
             <input type="date" value={reporteFechaFin} onChange={(e) => setReporteFechaFin(e.target.value)} className="border rounded px-2 py-1.5 text-sm" />
           </>
         )}
-        <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte || (tipoReporte === 'personalizado' && (!reporteFechaInicio || !reporteFechaFin))} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition-colors disabled:bg-gray-400 text-sm">
+        <button type="button" onClick={handleDescargarReporte} disabled={generandoReporte || (tipoReporte === 'personalizado' && (!reporteFechaInicio || !reporteFechaFin))} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-1.5 px-2.5 rounded-lg flex items-center gap-1.5 transition-colors disabled:bg-gray-400 text-sm">
           {generandoReporte ? (
             <span className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
           ) : (
@@ -311,28 +324,52 @@ export default function PaginaMovimientos() {
       {success && <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg">{success}</div>}
 
       {resumen && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
-            <p className="text-green-100 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
+        <div className="flex overflow-x-auto gap-2 pb-2 sm:grid sm:grid-cols-3 sm:gap-3 mb-4 scrollbar-thin">
+          <div className="bg-green-100 border border-green-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-green-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+            <p className="text-green-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
               <span className="hidden xs:inline">Total </span>Ingresos
             </p>
-            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.total_ingresos.toFixed(2)}</p>
+            <p className="text-base sm:text-lg md:text-xl font-bold truncate">${resumen.total_ingresos.toFixed(2)}</p>
           </div>
-          <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
-            <p className="text-red-100 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
+          <div className="bg-red-100 border border-red-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-red-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+            <p className="text-red-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">
               <span className="hidden xs:inline">Total </span>Egresos
             </p>
-            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.total_egresos.toFixed(2)}</p>
+            <p className="text-base sm:text-lg md:text-xl font-bold truncate">${resumen.total_egresos.toFixed(2)}</p>
           </div>
-          <div className={`bg-gradient-to-br rounded-lg shadow-md p-2.5 sm:p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
-            <p className="text-opacity-90 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Saldo</p>
-            <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">${resumen.saldo.toFixed(2)}</p>
-          </div>
+          {(() => {
+            const esSaldoPositivo = resumen.saldo >= 0;
+            const saldoBg = esSaldoPositivo ? 'bg-blue-100 border border-blue-200 text-blue-900' : 'bg-orange-100 border border-orange-200 text-orange-900';
+            const saldoLabelColor = esSaldoPositivo ? 'text-blue-700' : 'text-orange-700';
+            return (
+              <div className={`rounded-lg shadow-sm p-2.5 sm:p-4 border ${saldoBg} flex-shrink-0 w-32 xs:w-36 sm:w-auto`}>
+                <p className={`text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate ${saldoLabelColor}`}>Saldo</p>
+                <p className="text-base sm:text-lg md:text-xl font-bold truncate">${resumen.saldo.toFixed(2)}</p>
+              </div>
+            );
+          })()}
         </div>
       )}
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
+        <div className="flex justify-between items-center mb-3">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Filtros de Búsqueda</p>
+          <button
+            type="button"
+            onClick={() => {
+              setBusqueda('');
+              setFiltroTipo('');
+              setFiltroIdTipo('');
+              setFiltroFechaDesde('');
+              setFiltroFechaHasta('');
+            }}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1 text-xs font-medium"
+            title="Limpiar filtros"
+          >
+            <IconoFiltroLimpiar size={18} />
+            <span>Limpiar</span>
+          </button>
+        </div>
         <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-5 md:overflow-visible md:pb-0">
           <div className="min-w-[180px] md:min-w-0 flex-shrink-0 snap-start w-full">
             <input type="text" placeholder="Buscar por detalle..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />
@@ -382,6 +419,7 @@ export default function PaginaMovimientos() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {movimientos.map((m) => {
                   const esConsolidado = m.consolidado;
+                  const esSaldoInicial = m.detalle && m.detalle.includes('Saldo inicial');
                   return (
                     <tr key={m.id_movimiento} className={`hover:bg-gray-50 ${m.estado !== 'activo' ? 'opacity-50' : ''}`}>
                       <td className="px-3 py-2 whitespace-nowrap text-sm text-gray-900">{new Date(m.fecha_movimiento).toLocaleDateString()}</td>
@@ -399,7 +437,7 @@ export default function PaginaMovimientos() {
                         {m.estado === 'anulado' ? <span className="line-through">${Number(m.monto).toFixed(2)}</span> : `${esIngreso(m) ? '+' : '-'}$${Number(m.monto).toFixed(2)}`}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-center space-x-1">
-                        {m.estado === 'activo' && (
+                        {m.estado === 'activo' && !esSaldoInicial && (
                           <>
                             <button type="button" onClick={() => abrirModalEditar(m)} disabled={esConsolidado} className={`p-1 rounded transition-colors ${esConsolidado ? 'text-gray-300 cursor-not-allowed' : 'text-blue-600 hover:bg-blue-50'}`} title={esConsolidado ? 'Movimiento consolidado - no editable' : 'Editar'}>
                               <IconoEditar size={18} />
@@ -408,6 +446,9 @@ export default function PaginaMovimientos() {
                               <IconoEliminar size={18} />
                             </button>
                           </>
+                        )}
+                        {m.estado === 'activo' && esSaldoInicial && (
+                          <span className="text-xs text-gray-400 italic font-medium px-2 py-1 bg-gray-100 rounded">Saldo inicial</span>
                         )}
                       </td>
                     </tr>
@@ -421,11 +462,10 @@ export default function PaginaMovimientos() {
           <div className="sm:hidden space-y-4">
             {movimientos.map((m) => {
               const esConsolidado = m.consolidado;
+              const esSaldoInicial = m.detalle && m.detalle.includes('Saldo inicial');
               const esIngresoMov = esIngreso(m);
               return (
-                <div
-                  key={m.id_movimiento}
-                  className={`bg-white rounded-xl shadow-sm p-3 border-l-4 flex flex-col gap-2 transition-shadow ${
+                <div key={m.id_movimiento} className={`bg-white p-4 rounded-lg shadow-sm border-l-4 flex flex-col gap-3 transition-shadow ${
                     esIngresoMov ? 'border-green-500' : 'border-red-500'
                   } ${m.estado !== 'activo' ? 'opacity-60' : ''}`}
                 >
@@ -467,7 +507,7 @@ export default function PaginaMovimientos() {
                     </div>
                   </div>
 
-                  {m.estado === 'activo' && !esConsolidado && (
+                  {m.estado === 'activo' && !esConsolidado && !esSaldoInicial && (
                     <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
                       <button
                         type="button"
@@ -485,6 +525,11 @@ export default function PaginaMovimientos() {
                         <IconoEliminar size={14} />
                         <span>Anular</span>
                       </button>
+                    </div>
+                  )}
+                  {m.estado === 'activo' && esSaldoInicial && (
+                    <div className="flex justify-end pt-2 border-t border-gray-100">
+                      <span className="text-xs text-gray-400 italic font-medium px-2 py-0.5 bg-gray-100 rounded">Saldo inicial del periodo</span>
                     </div>
                   )}
                 </div>
@@ -522,6 +567,11 @@ export default function PaginaMovimientos() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Monto *</label>
                   <input type="number" step="0.01" min="0.01" required value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="0.00" />
+                  {esEgresoExcedido && (
+                    <p className="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
+                      <span>⚠️ Advertencia: Saldo insuficiente. El saldo disponible máximo es de ${(resumen?.saldo_disponible + (editando ? Number(editando.monto) : 0)).toFixed(2)}.</span>
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Detalle</label>
@@ -547,7 +597,7 @@ export default function PaginaMovimientos() {
               </div>
               <div className="flex gap-3 mt-6">
                 <button type="button" onClick={() => { setModal(null); setEditando(null); }} className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancelar</button>
-                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
+                <button type="submit" disabled={loading || esEgresoExcedido} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:bg-gray-400">
                   {loading ? 'Guardando...' : editando ? 'Actualizar' : 'Registrar'}
                 </button>
               </div>

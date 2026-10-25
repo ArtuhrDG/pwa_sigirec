@@ -27,8 +27,13 @@ const verificarCargo = (...cargosPermitidos) => {
       return next();
     }
 
+    const cargosFinales = [...cargosPermitidos];
+    if (cargosFinales.includes('presidente') && !cargosFinales.includes('vicepresidente')) {
+      cargosFinales.push('vicepresidente');
+    }
+
     // Verificar cargo del usuario contra los permitidos
-    if (req.usuario.cargo && cargosPermitidos.includes(req.usuario.cargo)) {
+    if (req.usuario.cargo && cargosFinales.includes(req.usuario.cargo)) {
       return next();
     }
 

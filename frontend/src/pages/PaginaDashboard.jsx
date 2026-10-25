@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { obtenerDashboard, obtenerMovimientosRecientes, obtenerTendenciaMensual, obtenerDistribucionGastos, obtenerDistribucionIngresos } from '../services/servicioDashboard';
 import useAuthStore from '../context/authStore';
 
@@ -26,12 +27,51 @@ export default function PaginaDashboard() {
   const [distGastos, setDistGastos] = useState([]);
   const [distIngresos, setDistIngresos] = useState([]);
 
+  const { periodoSeleccionado } = useOutletContext() || {};
+  const periodoAnio = periodoSeleccionado?.anio || new Date().getFullYear();
+
   const [periodoFiltro, setPeriodoFiltro] = useState('mes');
   const [pagina, setPagina] = useState(1);
   const PAGE_SIZE = 20;
-  const [fechaInicio, setFechaInicio] = useState('');
-  const [fechaFin, setFechaFin] = useState('');
+
+  const [fechaInicio, setFechaInicio] = useState(() => {
+    const hoy = new Date();
+    const anio = periodoSeleccionado?.anio || hoy.getFullYear();
+    if (anio === hoy.getFullYear()) {
+      const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      return inicio.toISOString().split('T')[0];
+    } else {
+      return `${anio}-01-01`;
+    }
+  });
+
+  const [fechaFin, setFechaFin] = useState(() => {
+    const hoy = new Date();
+    const anio = periodoSeleccionado?.anio || hoy.getFullYear();
+    if (anio === hoy.getFullYear()) {
+      return hoy.toISOString().split('T')[0];
+    } else {
+      return `${anio}-12-31`;
+    }
+  });
+
   const [naturaleza, setNaturaleza] = useState('todas');
+
+  useEffect(() => {
+    if (periodoAnio) {
+      const hoy = new Date();
+      if (periodoAnio === hoy.getFullYear()) {
+        const inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        setFechaInicio(inicio.toISOString().split('T')[0]);
+        setFechaFin(hoy.toISOString().split('T')[0]);
+        setPeriodoFiltro('mes');
+      } else {
+        setFechaInicio(`${periodoAnio}-01-01`);
+        setFechaFin(`${periodoAnio}-12-31`);
+        setPeriodoFiltro('anio');
+      }
+    }
+  }, [periodoAnio]);
 
   const params = useMemo(() => {
     const p = {};
@@ -68,24 +108,31 @@ export default function PaginaDashboard() {
   useEffect(() => { resetPagina(); cargarDatos(); }, [cargarDatos, resetPagina]);
 
   const aplicarFiltro = (tipo) => {
+    const calendarAnio = periodoAnio || new Date().getFullYear();
     const hoy = new Date();
+    const esAnioActual = calendarAnio === hoy.getFullYear();
+
+    const refHoy = esAnioActual ? hoy : new Date(calendarAnio, 11, 31);
     let inicio;
+
     switch (tipo) {
       case 'mes':
-        inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+        inicio = esAnioActual
+          ? new Date(refHoy.getFullYear(), refHoy.getMonth(), 1)
+          : new Date(refHoy.getFullYear(), 0, 1);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'trimestre':
-        inicio = new Date();
+        inicio = new Date(refHoy.getTime());
         inicio.setMonth(inicio.getMonth() - 3);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'anio':
-        inicio = new Date(hoy.getFullYear(), 0, 1);
+        inicio = new Date(refHoy.getFullYear(), 0, 1);
         setFechaInicio(inicio.toISOString().split('T')[0]);
-        setFechaFin(hoy.toISOString().split('T')[0]);
+        setFechaFin(refHoy.toISOString().split('T')[0]);
         break;
       case 'todo':
         setFechaInicio('');
@@ -105,33 +152,47 @@ export default function PaginaDashboard() {
     <div className="container mx-auto px-3 py-4 space-y-4">
       <div className="mb-2">
         <h1 className="text-xl font-bold text-gray-800 mb-2">Dashboard</h1>
-        <p className="text-sm text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.nombre_usuario}</p>
+        <p className="text-sm text-gray-600">Resumen económico de la comunidad — Bienvenido, {usuario?.comunero ? `${usuario.comunero.nombres} ${usuario.comunero.apellidos}` : usuario?.nombre_usuario}</p>
       </div>
       {error && <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg">{error}</div>}
 
       {resumen && (
         <>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-            <div className={`bg-gradient-to-br rounded-lg shadow-md p-2.5 sm:p-4 text-white ${resumen.saldo >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'}`}>
-              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Saldo Actual</p>
-              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.saldo)}</p>
+          <div className="flex overflow-x-auto gap-2 pb-2 sm:grid sm:grid-cols-3 sm:gap-3 mb-4 scrollbar-thin">
+            {/* Saldo Actual */}
+            {(() => {
+              const esSaldoPositivo = resumen.saldo >= 0;
+              const saldoBg = esSaldoPositivo ? 'bg-blue-100 border border-blue-200 text-blue-900' : 'bg-orange-100 border border-orange-200 text-orange-900';
+              const saldoLabelColor = esSaldoPositivo ? 'text-blue-700' : 'text-orange-700';
+              return (
+                <div className={`rounded-lg shadow-sm p-2.5 sm:p-4 border ${saldoBg} flex-shrink-0 w-32 xs:w-36 sm:w-auto`}>
+                  <p className={`text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate ${saldoLabelColor}`}>Saldo Actual</p>
+                  <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.saldo)}</p>
+                </div>
+              );
+            })()}
+            <div className="bg-green-100 border border-green-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-green-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+              <p className="text-green-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Ingresos</p>
+              <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.total_ingresos)}</p>
             </div>
-            <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
-              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Ingresos</p>
-              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.total_ingresos)}</p>
-            </div>
-            <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-lg shadow-md p-2.5 sm:p-4 text-white">
-              <p className="text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Gastos</p>
-              <p className="text-sm xs:text-base sm:text-2xl font-bold truncate">{formatearMoneda(resumen.total_gastos)}</p>
+            <div className="bg-red-100 border border-red-200 rounded-lg shadow-sm p-2.5 sm:p-4 text-red-900 flex-shrink-0 w-32 xs:w-36 sm:w-auto">
+              <p className="text-red-700 text-xs sm:text-sm font-medium mb-0.5 sm:mb-1 truncate">Total Gastos</p>
+              <p className="text-base sm:text-lg md:text-xl font-bold truncate">{formatearMoneda(resumen.total_gastos)}</p>
             </div>
           </div>
 
           {data?.comunero && (
-            <div className="bg-white rounded-lg shadow-md p-3">
-              <h3 className="font-semibold text-gray-800 mb-3">Mis Contribuciones</h3>
+            <div className="bg-white border border-gray-150 rounded-lg shadow-sm p-3">
+              <h3 className="font-semibold text-gray-800 text-sm mb-3">Mis Contribuciones</h3>
               <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-sm text-gray-500">Aportes Pagados</p><p className="text-2xl font-bold text-green-600">{data.comunero.aportes_pagados}</p></div>
-                <div><p className="text-sm text-gray-500">Multas Pagadas</p><p className="text-2xl font-bold text-green-600">{data.comunero.multas_pagadas}</p></div>
+                <div className="bg-green-50/50 p-2.5 rounded-lg border border-green-100/50">
+                  <p className="text-xs text-green-600 font-medium mb-1">Aportes Pagados</p>
+                  <p className="text-lg font-bold text-green-800">{data.comunero.aportes_pagados}</p>
+                </div>
+                <div className="bg-blue-50/50 p-2.5 rounded-lg border border-blue-100/50">
+                  <p className="text-xs text-blue-600 font-medium mb-1">Multas Pagadas</p>
+                  <p className="text-lg font-bold text-blue-800">{data.comunero.multas_pagadas}</p>
+                </div>
               </div>
             </div>
           )}

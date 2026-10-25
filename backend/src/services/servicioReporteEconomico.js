@@ -30,22 +30,19 @@ const servicioReporteEconomico = {
       throw new Error(`No existe periodo de gestión para el año ${anioNum}`);
     }
 
-    // Verificar consolidaciones pendientes
-    const [movNoConsolidados, aportesNoConsolidados, multasNoConsolidadas] = await Promise.all([
-      prisma.movimiento.count({
-        where: { id_periodo_gestion: periodoActual.id_periodo_gestion, consolidado: false },
-      }),
+    // Verificar consolidaciones pendientes (aportes y multas cobrados pero no consolidados)
+    const [aportesNoConsolidados, multasNoConsolidadas] = await Promise.all([
       prisma.registroAporte.count({
-        where: { consolidado: false },
+        where: { estado: { in: ['pagado', 'exceptuado'] }, consolidado: false },
       }),
       prisma.t_multas.count({
-        where: { consolidado: false },
+        where: { estado: 'pagado', consolidado: false },
       }),
     ]);
-    const totalPendientes = movNoConsolidados + aportesNoConsolidados + multasNoConsolidadas;
+    const totalPendientes = aportesNoConsolidados + multasNoConsolidadas;
     if (totalPendientes > 0) {
       throw new Error(
-        `Existen ${totalPendientes} registro(s) sin consolidar (${movNoConsolidados} movimientos, ${aportesNoConsolidados} aportes, ${multasNoConsolidadas} multas). Consolide antes de generar el informe.`
+        `Existen ${totalPendientes} pago(s) registrado(s) sin consolidar (${aportesNoConsolidados} aporte(s), ${multasNoConsolidadas} multa(s)). Consolide antes de generar el informe.`
       );
     }
 
@@ -86,7 +83,15 @@ const servicioReporteEconomico = {
         where: {
           id_periodo_gestion: periodoActual.id_periodo_gestion,
           estado: 'activo',
-          fecha_movimiento: { gte: fechaInicio, lte: fechaFin },
+          OR: [
+            {
+              fecha_movimiento: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_movimiento: null,
+              fecha_creacion: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
         },
         include: { tipo_movimiento: true },
         orderBy: { fecha_movimiento: 'asc' },
@@ -94,7 +99,15 @@ const servicioReporteEconomico = {
       prisma.registroAporte.findMany({
         where: {
           estado: 'pagado',
-          fecha_registro: { gte: fechaInicio, lte: fechaFin },
+          OR: [
+            {
+              fecha_registro: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_registro: null,
+              fecha_sincronizacion: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
         },
         include: {
           motivo_aporte: { include: { tipo_aporte: true } },
@@ -104,7 +117,16 @@ const servicioReporteEconomico = {
       }),
       prisma.t_multas.findMany({
         where: {
-          fecha_multa: { gte: fechaInicio, lte: fechaFin },
+          estado: { in: ['pagado', 'consolidado'] },
+          OR: [
+            {
+              fecha_pago: { gte: fechaInicio, lte: fechaFin },
+            },
+            {
+              fecha_pago: null,
+              fecha_multa: { gte: fechaInicio, lte: fechaFin },
+            },
+          ],
         },
         include: {
           t_tipos_multa: true,

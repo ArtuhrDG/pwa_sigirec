@@ -10,3 +10,6 @@ docs/
 
 #ignorar archivos de pruebas de eficiencia
 tests/
+
+#agentes
+AGENTS.md

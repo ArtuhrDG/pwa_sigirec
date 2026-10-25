@@ -99,9 +99,12 @@ export default function PaginaLogin() {
         </div>
 
         <div className="relative z-10 flex flex-col justify-center items-center w-full px-12 text-white">
-          <div className="mb-8">
-            <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center shadow-2xl">
-              <img src="/logo_sigirec.png" alt="SIGIREC" className="w-20 h-20 object-contain" />
+          <div className="mb-8 flex gap-4">
+            <div className="w-28 h-28 bg-white rounded-full flex items-center justify-center shadow-2xl">
+              <img src="/logo_sigirec.png" alt="SIGIREC" className="w-16 h-16 object-contain" />
+            </div>
+            <div className="w-28 h-28 bg-white rounded-full flex items-center justify-center shadow-2xl">
+              <img src="/logo_comunidad.png" alt="Comunidad" className="w-16 h-16 object-contain" />
             </div>
           </div>
 
@@ -129,8 +132,13 @@ export default function PaginaLogin() {
         <div className="w-full max-w-md">
           {/* Logo para móvil */}
           <div className="lg:hidden flex flex-col items-center mb-8">
-            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-lg mb-4 border border-gray-200">
-              <img src="/logo_sigirec.png" alt="SIGIREC" className="w-14 h-14 object-contain" />
+            <div className="flex gap-3 mb-4">
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg border border-gray-200">
+                <img src="/logo_sigirec.png" alt="SIGIREC" className="w-10 h-10 object-contain" />
+              </div>
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg border border-gray-200">
+                <img src="/logo_comunidad.png" alt="Comunidad" className="w-10 h-10 object-contain" />
+              </div>
             </div>
             <h1 className="text-2xl font-bold text-purple-900">SIGIREC</h1>
           </div>

@@ -1,5 +1,14 @@
 import { jsPDF } from 'jspdf';
 
+const cargarImagen = (url) => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+  });
+};
+
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const COLOR_PRIMARY = [30, 64, 175];
 const COLOR_ACCENT = [5, 150, 105];
@@ -104,27 +113,46 @@ function drawSimpleTable(doc, title, headers, rows, startY, opts = {}) {
   }
 
   function drawRowVals(rowValues, yPos, isEven) {
-    if (yPos + rowH > pgH - bottomMargin) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+
+    // Dividir cada celda para ajustarse al ancho de la columna
+    const cellLines = [];
+    let maxLines = 1;
+    for (let i = 0; i < nCols; i++) {
+      const valStr = String(rowValues[i] || '');
+      const lines = doc.splitTextToSize(valStr, widths[i] - 3.5);
+      cellLines.push(lines);
+      if (lines.length > maxLines) {
+        maxLines = lines.length;
+      }
+    }
+
+    const thisRowH = maxLines * 4.2; // 4.2 puntos de alto por línea
+
+    if (yPos + thisRowH > pgH - bottomMargin) {
       drawFooter(doc, opts.usuarioNombre);
       addPage(doc);
       yPos = margin + 3;
       drawHeader(yPos);
       yPos += colHeaderH + 1;
     }
-    let xOff = margin;
+
     if (isEven) {
       doc.setFillColor(COLOR_STRIPE[0], COLOR_STRIPE[1], COLOR_STRIPE[2]);
-      doc.rect(margin, yPos, tableW, rowH, 'F');
+      doc.rect(margin, yPos, tableW, thisRowH, 'F');
     }
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(fontSize);
+
     doc.setTextColor(50, 50, 50);
-    for (let i = 0; i < rowValues.length; i++) {
+    let xOff = margin;
+    for (let i = 0; i < nCols; i++) {
       const align = i === nCols - 1 ? 'right' : 'left';
-      doc.text(String(rowValues[i]), xOff + 1.5, yPos + rowH - 1.2, { align });
+      const xPos = align === 'right' ? xOff + widths[i] - 1.5 : xOff + 1.5;
+      doc.text(cellLines[i], xPos, yPos + 3.2, { align });
       xOff += widths[i];
     }
-    return yPos + rowH;
+
+    return yPos + thisRowH;
   }
 
   drawHeader(y);
@@ -143,7 +171,7 @@ function drawSimpleTable(doc, title, headers, rows, startY, opts = {}) {
   return y + 2;
 }
 
-export default function generarReporteEconomicoPDF(data, usuarioNombre) {
+export default async function generarReporteEconomicoPDF(data, usuarioNombre) {
   const {
     comunidad,
     periodo_actual,
@@ -165,8 +193,23 @@ export default function generarReporteEconomicoPDF(data, usuarioNombre) {
   const logoW = 45;
   const logoH = 13;
 
-  drawLogo(doc, MARGEN, 30, logoW, logoH, 'SIGIREC', COLOR_PRIMARY);
-  drawLogo(doc, pgW - MARGEN - logoW, 30, logoW, logoH, 'COMUNIDAD', COLOR_ACCENT);
+  const [logoSigirec, logoComunidad] = await Promise.all([
+    cargarImagen('/logo_sigirec.png'),
+    cargarImagen('/logo_comunidad.png'),
+  ]);
+
+  if (logoComunidad) {
+    doc.addImage(logoComunidad, 'PNG', pgW - MARGEN - 14, 26, 14, 14);
+  } else {
+    drawLogo(doc, pgW - MARGEN - logoW, 30, logoW, logoH, 'COMUNIDAD', COLOR_ACCENT);
+  }
+
+  if (logoSigirec) {
+    doc.addImage(logoSigirec, 'PNG', MARGEN, 26, 14, 14);
+  } else {
+    drawLogo(doc, MARGEN, 30, logoW, logoH, 'SIGIREC', COLOR_PRIMARY);
+  }
+
 
   doc.setFontSize(22);
   doc.setFont('helvetica', 'bold');
@@ -205,7 +248,7 @@ export default function generarReporteEconomicoPDF(data, usuarioNombre) {
   doc.text('Pág. 1', pgW - MARGEN, pgH - 15, { align: 'right' });
 
   // --- LANDSCAPE pages: Data sections ---
-  doc.addPage('l', 'a4');
+  doc.addPage('l', 'letter');
   doc.setPage(2);
 
   // Sección 1: Resumen Gestión Anterior
@@ -617,24 +660,21 @@ export default function generarReporteEconomicoPDF(data, usuarioNombre) {
       doc.text(`Sector: ${sector.nombre}`, MARGEN, y);
       y += 5;
 
-      // Generar filas expandidas: una fila por item pendiente
+      // Generar una fila por comunero con saltos de línea para múltiples aportes/multas
       const rows = [];
       for (const c of sector.comuneros) {
-        const maxItems = Math.max(c.aportes_pendientes.length || 1, c.multas_pendientes.length || 1);
-        for (let i = 0; i < maxItems; i++) {
-          const detA = c.aportes_pendientes[i]
-            ? `${c.aportes_pendientes[i].detalle} — ${fmt(c.aportes_pendientes[i].monto)}`
-            : '';
-          const detM = c.multas_pendientes[i]
-            ? `${c.multas_pendientes[i].detalle} — ${fmt(c.multas_pendientes[i].monto)}`
-            : '';
-          rows.push([
-            i === 0 ? c.comunero : '',
-            detA,
-            detM,
-            i === 0 ? fmt(c.total) : '',
-          ]);
-        }
+        const detA = c.aportes_pendientes
+          .map((a) => `${a.detalle} — ${fmt(a.monto)}`)
+          .join('\n');
+        const detM = c.multas_pendientes
+          .map((m) => `${m.detalle} — ${fmt(m.monto)}`)
+          .join('\n');
+        rows.push([
+          c.comunero,
+          detA || '-',
+          detM || '-',
+          fmt(c.total),
+        ]);
       }
       y = drawSimpleTable(doc, null,
         ['Comunero', 'Aportes Pendientes', 'Multas Pendientes', 'Total'],

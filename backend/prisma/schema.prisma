@@ -16,6 +16,8 @@ model infoComunidad {
   direccion           String?   @db.VarChar(300)
   telefono            String?   @db.VarChar(50)
   correo_electronico  String?   @db.VarChar(150)
+  acuerdo_ministerial String?   @db.VarChar(10)
+  ruc                 String?   @db.VarChar(20)
   fecha_creacion      DateTime? @default(now()) @db.Timestamp(6)
   fecha_actualizacion DateTime? @default(now()) @db.Timestamp(6)
 
@@ -293,6 +295,7 @@ model t_multas {
   motivo         String?       @db.VarChar(250)
   fecha_multa    DateTime?     @default(dbgenerated("CURRENT_DATE")) @db.Date
   registrado_por       Int?
+  creado_por           Int?
   fecha_pago           DateTime?     @db.Date
   metodo_pago          String?       @default("efectivo") @db.VarChar(20)
   origen               String?       @db.VarChar(20)

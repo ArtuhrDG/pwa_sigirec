@@ -4,7 +4,7 @@ import useOfflineStore from '../context/offlineStore';
 import { listarPendientes, registrarPagoAporte, exceptuarRegistro } from '../services/servicioAportes';
 import syncQueueService from '../services/syncQueueService';
 import cacheService from '../services/cacheService';
-import { IconoCerrar, IconoChevron, IconoBusqueda } from '../utils/iconos';
+import { IconoCerrar, IconoChevron, IconoBusqueda, IconoFiltroLimpiar } from '../utils/iconos';
 import { normalizarTexto } from '../utils/validadores';
 
 export default function PaginaCobroAportes() {
@@ -231,8 +231,23 @@ export default function PaginaCobroAportes() {
       </div>
 
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros de Búsqueda</p>
-        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+        <div className="flex justify-between items-center mb-3">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Filtros de Búsqueda</p>
+          <button
+            type="button"
+            onClick={() => {
+              setBusquedaComunero('');
+              setFiltroEstado('pendientes');
+              setFiltroTipoAporte('');
+            }}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1 text-xs font-medium"
+            title="Limpiar filtros"
+          >
+            <IconoFiltroLimpiar size={18} />
+            <span>Limpiar</span>
+          </button>
+        </div>
+        <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-thin scroll-smooth items-center snap-x md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
           <div className="min-w-[200px] md:min-w-0 flex-shrink-0 snap-start w-full relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input type="text" placeholder="Buscar comunero..." value={busquedaComunero} onChange={(e) => setBusquedaComunero(e.target.value)} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" />

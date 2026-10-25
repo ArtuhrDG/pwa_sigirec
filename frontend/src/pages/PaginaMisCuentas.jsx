@@ -3,6 +3,15 @@ import { obtenerResumenMisCuentas, listarAportesPersonales, listarMultasPersonal
 import useAuthStore from '../context/authStore';
 import { jsPDF } from 'jspdf';
 
+const cargarImagen = (url) => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = url;
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+  });
+};
+
 const drawLogo = (doc, x, y, w, h, label, color) => {
   doc.setFillColor(color[0], color[1], color[2]);
   doc.roundedRect(x, y, w, h, 2, 2, 'F');
@@ -12,7 +21,7 @@ const drawLogo = (doc, x, y, w, h, label, color) => {
   doc.text(label, x + w / 2, y + h / 2 + 3, { align: 'center' });
 };
 
-const generarComprobantePDF = (item, tipo, usuarioNombre) => {
+const generarComprobantePDF = async (item, tipo, usuarioNombre) => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pgW = 210;
   const margen = 20;
@@ -21,8 +30,22 @@ const generarComprobantePDF = (item, tipo, usuarioNombre) => {
 
   const esDinero = tipo === 'multa' || (item.tipo_contribucion || '').toLowerCase() === 'dinero';
 
-  drawLogo(doc, margen, 12, anchoLogo, altoLogo, 'SIGIREC', [30, 64, 175]);
-  drawLogo(doc, pgW - margen - anchoLogo, 12, anchoLogo, altoLogo, 'COMUNIDAD', [5, 150, 105]);
+  const [logoSigirec, logoComunidad] = await Promise.all([
+    cargarImagen('/logo_sigirec.png'),
+    cargarImagen('/logo_comunidad.png'),
+  ]);
+
+  if (logoSigirec) {
+    doc.addImage(logoSigirec, 'PNG', margen, 10, 12, 12);
+  } else {
+    drawLogo(doc, margen, 12, anchoLogo, altoLogo, 'SIGIREC', [30, 64, 175]);
+  }
+
+  if (logoComunidad) {
+    doc.addImage(logoComunidad, 'PNG', pgW - margen - 12, 10, 12, 12);
+  } else {
+    drawLogo(doc, pgW - margen - anchoLogo, 12, anchoLogo, altoLogo, 'COMUNIDAD', [5, 150, 105]);
+  }
 
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
@@ -288,7 +311,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-3 py-2 text-center">
                             {ap.estado === 'pagado' ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(ap, 'aporte', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={async () => { setError(''); try { await generarComprobantePDF(ap, 'aporte', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>
@@ -349,7 +372,7 @@ export default function PaginaMisCuentas() {
                           </td>
                           <td className="px-3 py-2 text-center">
                             {['pagado', 'consolidado'].includes(m.estado) ? (
-                              <button type="button" onClick={() => { setError(''); try { generarComprobantePDF(m, 'multa', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
+                              <button type="button" onClick={async () => { setError(''); try { await generarComprobantePDF(m, 'multa', usuario?.nombres ? `${usuario.nombres} ${usuario.apellidos || ''}` : usuario?.nombre_usuario); } catch (e) { setError('Error al generar PDF: ' + e.message); } }}
                                 className="text-blue-600 hover:text-blue-800 text-xs font-medium underline">
                                 PDF
                               </button>

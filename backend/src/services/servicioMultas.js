@@ -104,7 +104,7 @@ const servicioMultas = {
         monto: parseFloat(monto),
         motivo: motivo?.trim() || null,
         fecha_multa: fecha_multa ? new Date(fecha_multa) : undefined,
-        registrado_por: usuarioId,
+        creado_por: usuarioId,
       },
       include: {
         t_tipos_multa: true,
@@ -150,7 +150,7 @@ const servicioMultas = {
         monto: parseFloat(monto),
         motivo: motivo?.trim() || null,
         fecha_multa: fecha_multa ? new Date(fecha_multa) : undefined,
-        registrado_por: usuarioId,
+        creado_por: usuarioId,
       });
     }
 
@@ -203,7 +203,7 @@ const servicioMultas = {
 
     const multaPagada = await prisma.t_multas.update({
       where: { id_multa: parseInt(idMulta) },
-      data: { estado: 'pagado', metodo_pago: metodoPagoFinal, fecha_pago: new Date() },
+      data: { estado: 'pagado', metodo_pago: metodoPagoFinal, fecha_pago: new Date(), registrado_por: usuarioId },
       include: {
         t_tipos_multa: true,
         t_comuneros: { include: { sector: true } },
@@ -239,7 +239,7 @@ const servicioMultas = {
     });
     const result = await prisma.t_multas.updateMany({
       where: { id_multa: { in: idsMultas.map(Number) }, estado: 'pendiente' },
-      data: { estado: 'pagado', fecha_pago: new Date() },
+      data: { estado: 'pagado', fecha_pago: new Date(), registrado_por: usuarioId },
     });
 
     const notificados = new Set();

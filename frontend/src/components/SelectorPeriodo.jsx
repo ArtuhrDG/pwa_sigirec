@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { listarPeriodos, obtenerPeriodoActivo } from '../services/servicioPeriodo';
 
-export default function SelectorPeriodo({ onChange, label = 'Periodo' }) {
+export default function SelectorPeriodo({ value, onChange, label = 'Periodo' }) {
   const [periodos, setPeriodos] = useState([]);
   const [activo, setActivo] = useState(null);
   const [seleccionado, setSeleccionado] = useState(null);
@@ -19,13 +19,24 @@ export default function SelectorPeriodo({ onChange, label = 'Periodo' }) {
         const todosDatos = resTodos.datos || [];
         setActivo(activoDatos);
         setPeriodos(todosDatos);
-        setSeleccionado(activoDatos?.id_periodo_gestion || null);
-        if (onChange && activoDatos) onChange(activoDatos);
+        
+        if (value) {
+          setSeleccionado(value.id_periodo_gestion);
+        } else {
+          setSeleccionado(activoDatos?.id_periodo_gestion || null);
+          if (onChange && activoDatos) onChange(activoDatos);
+        }
       } catch { /* silent */ }
       finally { setLoading(false); }
     };
     cargar();
   }, []);
+
+  useEffect(() => {
+    if (value) {
+      setSeleccionado(value.id_periodo_gestion);
+    }
+  }, [value]);
 
   const handleChange = (e) => {
     const id = parseInt(e.target.value);

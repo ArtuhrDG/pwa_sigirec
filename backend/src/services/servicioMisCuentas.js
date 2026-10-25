@@ -56,7 +56,12 @@ const servicioMisCuentas = {
       where,
       include: {
         motivo_aporte: { include: { tipo_aporte: true } },
-        usuario: { select: { nombre_usuario: true } },
+        usuario: {
+          select: {
+            nombre_usuario: true,
+            comunero: { select: { nombres: true, apellidos: true } },
+          },
+        },
       },
       orderBy: { fecha_registro: { sort: 'desc', nulls: 'last' } },
     });
@@ -72,7 +77,9 @@ const servicioMisCuentas = {
       metodo_pago: r.metodo_pago,
       detalle: r.detalle,
       fecha_registro: r.fecha_registro,
-      registrado_por: r.usuario?.nombre_usuario || null,
+      registrado_por: r.usuario?.comunero
+        ? `${r.usuario.comunero.nombres} ${r.usuario.comunero.apellidos}`
+        : r.usuario?.nombre_usuario || null,
     }));
   },
 
@@ -87,7 +94,12 @@ const servicioMisCuentas = {
       where,
       include: {
         t_tipos_multa: true,
-        t_usuarios: { select: { nombre_usuario: true } },
+        t_usuarios: {
+          select: {
+            nombre_usuario: true,
+            comunero: { select: { nombres: true, apellidos: true } },
+          },
+        },
       },
       orderBy: { fecha_multa: 'desc' },
     });
@@ -99,7 +111,9 @@ const servicioMisCuentas = {
       monto: Number(m.monto),
       estado: m.estado,
       fecha_multa: m.fecha_multa,
-      registrado_por: m.t_usuarios?.nombre_usuario || null,
+      registrado_por: m.t_usuarios?.comunero
+        ? `${m.t_usuarios.comunero.nombres} ${m.t_usuarios.comunero.apellidos}`
+        : m.t_usuarios?.nombre_usuario || null,
     }));
   },
 };

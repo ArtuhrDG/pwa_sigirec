@@ -15,6 +15,7 @@ import {
   IconoEliminar,
   IconoCerrar,
   IconoCheck,
+  IconoFiltroLimpiar,
 } from '../utils/iconos';
 
 // ── Validación de cédula ecuatoriana ─────────────────────────────────────────
@@ -536,9 +537,23 @@ export default function PaginaComuneros() {
         ))}
       </div>
 
-      {/* Filtros */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
-        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Filtros</p>
+        <div className="flex justify-between items-center mb-3">
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Filtros</p>
+          <button
+            type="button"
+            onClick={() => {
+              setBusqueda('');
+              setEstadoFiltro('');
+              setSectorFiltro('');
+            }}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors flex items-center gap-1 text-xs font-medium"
+            title="Limpiar filtros"
+          >
+            <IconoFiltroLimpiar size={18} />
+            <span>Limpiar</span>
+          </button>
+        </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1 relative">
             <IconoBusqueda className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />

@@ -6,7 +6,8 @@ ALTER TABLE "t_multas"
   ADD COLUMN IF NOT EXISTS "origen" VARCHAR(20),
   ADD COLUMN IF NOT EXISTS "consolidado" BOOLEAN DEFAULT false,
   ADD COLUMN IF NOT EXISTS "notificado" BOOLEAN DEFAULT false,
-  ADD COLUMN IF NOT EXISTS "fecha_sincronizacion" TIMESTAMP(6);
+  ADD COLUMN IF NOT EXISTS "fecha_sincronizacion" TIMESTAMP(6),
+  ADD COLUMN IF NOT EXISTS "creado_por" INTEGER;
 
 -- Drop the old partial unique on id_periodo_gestion (only for active president)
 DROP INDEX IF EXISTS "uq_presidente_periodo";
