@@ -162,12 +162,13 @@ export default function PaginaDirectiva() {
   };
 
   const abrirCerrarPeriodo = () => {
+    if (!directiva?.cierre_habilitado) return;
     setError('');
     setCargosNuevoPeriodo(CARGOS_DIRECTIVA.map((c) => ({ cargo: c.cargo, id_usuario: '' })));
     setVocalesNuevoPeriodo([{ id_usuario: '' }]);
-    const year = new Date().getFullYear() + 1;
-    setFechaInicio(`${year}-01-01`);
-    setFechaFin(`${year}-12-31`);
+    const sigAnio = directiva?.periodo ? directiva.periodo + 1 : new Date().getFullYear();
+    setFechaInicio(`${sigAnio}-01-01`);
+    setFechaFin(`${sigAnio}-12-31`);
     // Cargar TODOS los comuneros incluyendo directivos actuales (pueden ser reelegidos)
     listarCandidatosReemplazo(null, true).then((res) => {
       if (res.ok) setComunerosCierrePeriodo(res.datos || []);
@@ -266,7 +267,28 @@ export default function PaginaDirectiva() {
         </div>
         <div className="flex gap-2 flex-wrap">
           {tieneMiembros && (
-            <button type="button" onClick={abrirCerrarPeriodo} disabled={bloqueadoOffline} title={bloqueadoOffline ? 'No disponible sin conexión' : ''} className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed">Cerrar Periodo Administrativo</button>
+            <div className="flex flex-col items-end">
+              <button
+                type="button"
+                onClick={abrirCerrarPeriodo}
+                disabled={bloqueadoOffline || !directiva?.cierre_habilitado}
+                title={
+                  bloqueadoOffline
+                    ? 'No disponible sin conexión'
+                    : !directiva?.cierre_habilitado
+                    ? directiva?.cierre_motivo_inhabilitado || 'Cierre no disponible en esta fecha'
+                    : 'Cerrar periodo administrativo y elegir nueva directiva'
+                }
+                className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cerrar Periodo Administrativo
+              </button>
+              {!directiva?.cierre_habilitado && directiva?.cierre_motivo_inhabilitado && (
+                <span className="text-xs text-orange-600 mt-1 max-w-xs text-right">
+                  {directiva.cierre_motivo_inhabilitado}
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>

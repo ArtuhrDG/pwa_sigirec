@@ -61,6 +61,26 @@ const servicioDirectiva = {
     const vocales = miembros.filter((d) => d.cargo === 'vocal');
     const directivos = miembros.filter((d) => CARGOS.includes(d.cargo));
 
+    // Validar si el cierre de periodo administrativo está habilitado según parámetros
+    const ahora = new Date();
+    const mesPermitido = await servicioParametros.obtenerNumero('mes_inicio_cierre_periodo', 12);
+    const diaPermitido = await servicioParametros.obtenerNumero('dia_inicio_cierre_periodo', 1);
+    const mesActual = ahora.getMonth() + 1;
+    const diaActual = ahora.getDate();
+
+    const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const nombreMes = MESES_ES[(mesPermitido - 1)] || ('mes ' + mesPermitido);
+
+    let cierreHabilitado = true;
+    let motivoCierreInhabilitado = '';
+    if (mesActual !== mesPermitido) {
+      cierreHabilitado = false;
+      motivoCierreInhabilitado = `El cierre de periodo solo está habilitado en ${nombreMes}.`;
+    } else if (diaActual < diaPermitido) {
+      cierreHabilitado = false;
+      motivoCierreInhabilitado = `El cierre de periodo se habilita a partir del día ${diaPermitido} de ${nombreMes}.`;
+    }
+
     return {
       periodo: periodo.anio,
       id_periodo: periodo.id_periodo_gestion,
@@ -74,6 +94,10 @@ const servicioDirectiva = {
       tesorero: directivos.find((d) => d.cargo === 'tesorero') || null,
       sindico: directivos.find((d) => d.cargo === 'sindico') || null,
       vocales,
+      cierre_habilitado: cierreHabilitado,
+      cierre_motivo_inhabilitado: motivoCierreInhabilitado,
+      mes_cierre_permitido: mesPermitido,
+      dia_cierre_permitido: diaPermitido,
     };
   },
 
