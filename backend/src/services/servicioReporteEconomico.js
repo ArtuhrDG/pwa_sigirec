@@ -33,7 +33,7 @@ const servicioReporteEconomico = {
     // Verificar consolidaciones pendientes (aportes y multas cobrados pero no consolidados)
     const [aportesNoConsolidados, multasNoConsolidadas] = await Promise.all([
       prisma.registroAporte.count({
-        where: { estado: { in: ['pagado', 'exceptuado'] }, consolidado: false },
+        where: { estado: 'pagado', consolidado: false },
       }),
       prisma.t_multas.count({
         where: { estado: 'pagado', consolidado: false },
