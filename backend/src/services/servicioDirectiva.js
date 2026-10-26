@@ -1,4 +1,4 @@
-import prisma from '../utils/prisma.js';
+﻿import prisma from '../utils/prisma.js';
 import servicioParametros from './servicioParametros.js';
 
 const CARGOS = ['presidente', 'vicepresidente', 'secretario', 'tesorero', 'sindico'];
@@ -144,7 +144,7 @@ const servicioDirectiva = {
 
       // Si motivo es renuncia_voluntaria o decision_comunidad → generar multa
       if (motivo === 'renuncia_voluntaria' || motivo === 'decision_comunidad') {
-        const monto = await servicioParametros.obtenerNumero('multa.valor_incumplimiento_directivo', 10);
+        const monto = await servicioParametros.obtenerNumero('multa_incumplimiento_directivo', 10);
         const tipoMulta = await tx.t_tipos_multa.findFirst({
           where: { nombre_tipo_multa: { contains: 'incumplimiento', mode: 'insensitive' } },
         });
@@ -229,9 +229,9 @@ const servicioDirectiva = {
   async cerrarPeriodoAdministrativo(nuevosCargos, usuarioActualId, fechaInicio, fechaFin) {
     const ahora = new Date();
 
-    // Leer mes y dia de cierre desde parametros del sistema (defecto: diciembre dia 1)
-    const mesPermitido = await servicioParametros.obtenerNumero('directiva.mes_cierre', 12); // 1-12
-    const diaPermitido = await servicioParametros.obtenerNumero('directiva.dia_cierre', 1);  // 1-31
+    // Leer mes y dia de inicio de cierre desde parametros del sistema (defecto: diciembre dia 1)
+    const mesPermitido = await servicioParametros.obtenerNumero('mes_inicio_cierre_periodo', 12); // 1-12
+    const diaPermitido = await servicioParametros.obtenerNumero('dia_inicio_cierre_periodo', 1);  // 1-31
     const mesActual = ahora.getMonth() + 1; // convertir de 0-11 a 1-12
     const diaActual = ahora.getDate();
 

@@ -4,16 +4,18 @@ import servicioParametros from '../services/servicioParametros.js';
 
 const router = Router();
 
-// Reglas de validación por clave de parámetro
+// Reglas de validación por clave de parámetro de la base de datos
 const REGLAS_VALIDACION = {
-  'directiva.dia_cierre':  { tipo: 'entero', min: 1, max: 31,   label: 'El día' },
-  'directiva.mes_cierre':  { tipo: 'entero', min: 1, max: 12,   label: 'El mes' },
-  'login.max_intentos':    { tipo: 'entero', min: 1, max: 20,   label: 'El número de intentos' },
-  'login.minutos_bloqueo': { tipo: 'entero', min: 1, max: 1440, label: 'Los minutos de bloqueo' },
-  'notif.intervalo_meses': { tipo: 'entero', min: 1, max: 12,   label: 'El intervalo en meses' },
-  'notif.umbral_deudas':   { tipo: 'entero', min: 1, max: 50,   label: 'El umbral de deudas' },
-  'periodo.dias_min_cierre':             { tipo: 'entero', min: 1,  max: 365,  label: 'Los días mínimos' },
-  'multa.valor_incumplimiento_directivo': { tipo: 'decimal', min: 0, max: 9999, label: 'El valor de la multa' },
+  // Parámetros de directiva y periodo
+  'dia_inicio_cierre_periodo':       { tipo: 'entero', min: 1, max: 31,   label: 'El día de inicio de cierre' },
+  'mes_inicio_cierre_periodo':       { tipo: 'entero', min: 1, max: 12,   label: 'El mes de inicio de cierre' },
+  // Parámetros de autenticación
+  'max_intentos_login':              { tipo: 'entero', min: 1, max: 20,   label: 'El número de intentos' },
+  'tiempo_bloqueo_minutos':          { tipo: 'entero', min: 1, max: 1440, label: 'Los minutos de bloqueo' },
+  // Parámetros de multas y notificaciones
+  'dias_recordatorio_multa':         { tipo: 'entero', min: 1, max: 365,  label: 'Los días de recordatorio' },
+  'multa_incumplimiento_directivo':   { tipo: 'decimal', min: 0, max: 9999, label: 'El valor de la multa' },
+  'umbral_deudas':                   { tipo: 'entero', min: 1, max: 50,   label: 'El umbral de deudas' },
 };
 
 router.get('/', auth, async (req, res) => {
@@ -35,7 +37,6 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(400).json({ ok: false, mensaje: 'El valor es requerido' });
     }
 
-    // Obtener el parámetro para saber su clave y aplicar validación de rango
     const parametro = await servicioParametros.obtenerById(req.params.id);
     if (!parametro) {
       return res.status(404).json({ ok: false, mensaje: 'Parámetro no encontrado' });
