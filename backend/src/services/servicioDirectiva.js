@@ -1,4 +1,4 @@
-﻿import prisma from '../utils/prisma.js';
+import prisma from '../utils/prisma.js';
 import servicioParametros from './servicioParametros.js';
 
 const CARGOS = ['presidente', 'vicepresidente', 'secretario', 'tesorero', 'sindico'];
@@ -251,12 +251,12 @@ const servicioDirectiva = {
       const aportesSinConsolidar = await prisma.registroAporte.count({
         where: { estado: 'pagado', consolidado: false },
       });
-      const movSinConsolidar = await prisma.movimiento.count({
-        where: { id_periodo_gestion: periodo.id_periodo_gestion, estado: 'activo', consolidado: false },
+      const multasSinConsolidar = await prisma.t_multas.count({
+        where: { estado: 'pagado', consolidado: false },
       });
-      if (aportesSinConsolidar > 0 || movSinConsolidar > 0) {
+      if (aportesSinConsolidar > 0 || multasSinConsolidar > 0) {
         throw new Error(
-          `Existen ${aportesSinConsolidar} aporte(s) y ${movSinConsolidar} movimiento(s) sin consolidar. Consolide antes de cerrar el periodo.`
+          `Existen ${aportesSinConsolidar > 0 && multasSinConsolidar > 0 ? `${aportesSinConsolidar} aporte(s) y ${multasSinConsolidar} multa(s)` : aportesSinConsolidar > 0 ? `${aportesSinConsolidar} aporte(s)` : `${multasSinConsolidar} multa(s)`} sin consolidar. Consolide antes de cerrar el periodo.`
         );
       }
 

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { obtenerDirectiva, listarHistorialPeriodos, listarCandidatosReemplazo, reemplazarMiembro, asignarRoles, cerrarPeriodoAdministrativo } from '../services/servicioDirectiva';
 import { IconoCerrar, IconoEditar } from '../utils/iconos';
 import { useOfflineLock } from '../hooks/useOfflineLock';
@@ -436,7 +436,7 @@ export default function PaginaDirectiva() {
             <div className="p-6">
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
                 <p className="text-sm text-orange-700">
-                  <span className="font-medium">Importante:</span> Esta acción cerrará el periodo actual y creará uno nuevo. Todos los aportes y movimientos deben estar consolidados. Los directivos actuales <span className="font-medium">pueden ser reelegidos</span> en el mismo o en diferente cargo.
+                  <span className="font-medium">Importante:</span> Esta acción cerrará el periodo actual y creará uno nuevo. Todos los aportes y multas deben estar consolidados. Los directivos actuales <span className="font-medium">pueden ser reelegidos</span> en el mismo o en diferente cargo.
                 </p>
               </div>
 
