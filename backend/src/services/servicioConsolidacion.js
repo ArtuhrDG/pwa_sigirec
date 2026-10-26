@@ -175,7 +175,11 @@ const servicioConsolidacion = {
     const nombreTipo = pendientes[0].t_tipos_multa?.nombre_tipo_multa || 'Multa';
     const detalle = `Multas ${nombreTipo} ${anio}`;
 
-    const periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    const anioNum = parseInt(anio);
+    let periodo = anioNum ? await prisma.periodoGestion.findUnique({ where: { anio: anioNum } }) : null;
+    if (!periodo) {
+      periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    }
 
     return prisma.$transaction(async (tx) => {
       let tipoMovimiento = await tx.tipoMovimiento.findFirst({
@@ -237,7 +241,11 @@ const servicioConsolidacion = {
     const descripcion = pendientes[0].motivo_aporte?.descripcion || 'Aporte';
     const detalle = `Aporte ${descripcion} ${anio}`;
 
-    const periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    const anioNum = parseInt(anio);
+    let periodo = anioNum ? await prisma.periodoGestion.findUnique({ where: { anio: anioNum } }) : null;
+    if (!periodo) {
+      periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    }
 
     return prisma.$transaction(async (tx) => {
       let tipoMovimiento = await tx.tipoMovimiento.findFirst({

@@ -1,9 +1,12 @@
 import prisma from '../utils/prisma.js';
 import servicioMovimientos from './servicioMovimientos.js';
 
-const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
+const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza, id_periodo_gestion } = {}) => {
   // Solo incluir movimientos activos — excluir los anulados del dashboard
   const where = { estado: 'activo' };
+  if (id_periodo_gestion) {
+    where.id_periodo_gestion = parseInt(id_periodo_gestion);
+  }
   if (fecha_inicio || fecha_fin) {
     where.fecha_movimiento = {};
     if (fecha_inicio) where.fecha_movimiento.gte = new Date(fecha_inicio);
@@ -15,12 +18,22 @@ const buildWhereBase = ({ fecha_inicio, fecha_fin, naturaleza } = {}) => {
   return where;
 };
 
+async function resolverIdPeriodo(filtros = {}) {
+  let idPeriodo = filtros.id_periodo_gestion;
+  if (!idPeriodo && filtros.todos !== 'true' && filtros.todos !== true) {
+    const periodoActivo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    if (periodoActivo) idPeriodo = periodoActivo.id_periodo_gestion;
+  }
+  return idPeriodo ? parseInt(idPeriodo) : null;
+}
+
 const servicioDashboard = {
   async obtenerDashboard(filtros = {}) {
-    const where = buildWhereBase(filtros);
+    const idPeriodo = await resolverIdPeriodo(filtros);
+    const where = buildWhereBase({ ...filtros, id_periodo_gestion: idPeriodo });
 
     // Obtener el resumen absoluto para asegurar la existencia del saldo inicial y el saldo disponible real
-    const resumenAbs = await servicioMovimientos.obtenerResumen();
+    const resumenAbs = await servicioMovimientos.obtenerResumen({ id_periodo_gestion: idPeriodo });
 
     const [totalIngresos, totalGastos] = await Promise.all([
       prisma.movimiento.aggregate({
@@ -64,7 +77,8 @@ const servicioDashboard = {
   },
 
   async obtenerMovimientosRecientes(filtros = {}) {
-    const where = buildWhereBase(filtros);
+    const idPeriodo = await resolverIdPeriodo(filtros);
+    const where = buildWhereBase({ ...filtros, id_periodo_gestion: idPeriodo });
     return prisma.movimiento.findMany({
       where,
       include: { tipo_movimiento: true },
@@ -73,7 +87,8 @@ const servicioDashboard = {
   },
 
   async obtenerTendenciaMensual(filtros = {}) {
-    const where = buildWhereBase(filtros);
+    const idPeriodo = await resolverIdPeriodo(filtros);
+    const where = buildWhereBase({ ...filtros, id_periodo_gestion: idPeriodo });
 
     const movimientos = await prisma.movimiento.findMany({
       where,
@@ -95,8 +110,10 @@ const servicioDashboard = {
   },
 
   async obtenerDistribucion(filtros = {}, naturaleza) {
+    const idPeriodo = await resolverIdPeriodo(filtros);
     const where = {
       estado: 'activo', // Excluir movimientos anulados
+      ...(idPeriodo ? { id_periodo_gestion: idPeriodo } : {}),
       tipo_movimiento: { naturaleza: { contains: naturaleza, mode: 'insensitive' } },
     };
     if (filtros.fecha_inicio) where.fecha_movimiento = { ...where.fecha_movimiento, gte: new Date(filtros.fecha_inicio) };

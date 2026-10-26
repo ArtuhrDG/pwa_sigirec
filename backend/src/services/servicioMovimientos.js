@@ -68,7 +68,12 @@ const servicioMovimientos = {
   },
 
   async listarMovimientos(filtros = {}) {
-    const where = buildWhereBase(filtros);
+    let idPeriodo = filtros.id_periodo_gestion;
+    if (!idPeriodo && filtros.todos !== 'true' && filtros.todos !== true) {
+      const periodoActivo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+      if (periodoActivo) idPeriodo = periodoActivo.id_periodo_gestion;
+    }
+    const where = buildWhereBase({ ...filtros, id_periodo_gestion: idPeriodo });
 
     return prisma.movimiento.findMany({
       where,
