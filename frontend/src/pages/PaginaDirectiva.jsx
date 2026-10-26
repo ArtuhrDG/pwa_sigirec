@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo } from 'react';
 import { obtenerDirectiva, listarHistorialPeriodos, listarCandidatosReemplazo, reemplazarMiembro, asignarRoles, cerrarPeriodoAdministrativo } from '../services/servicioDirectiva';
 import { IconoCerrar, IconoEditar } from '../utils/iconos';
 import { useOfflineLock } from '../hooks/useOfflineLock';
@@ -167,6 +167,10 @@ export default function PaginaDirectiva() {
     const year = new Date().getFullYear() + 1;
     setFechaInicio(`${year}-01-01`);
     setFechaFin(`${year}-12-31`);
+    // Cargar TODOS los comuneros incluyendo directivos actuales (pueden ser reelegidos)
+    listarCandidatosReemplazo(null, true).then((res) => {
+      if (res.ok) setComunerosCierrePeriodo(res.datos || []);
+    });
     setModalCerrarPeriodo(true);
   };
 
@@ -223,6 +227,13 @@ export default function PaginaDirectiva() {
       return c ? c.sector?.id_sector : null;
     }).filter(Boolean);
   }, [vocales, todosComuneros]);
+
+  const sectoresOcupadosNuevoPeriodo = useMemo(() => {
+    return vocalesNuevoPeriodo.map((v) => {
+      const c = comunerosCierrePeriodo.find((cu) => cu.id_usuario === parseInt(v.id_usuario));
+      return c ? c.sector?.id_sector : null;
+    }).filter(Boolean);
+  }, [vocalesNuevoPeriodo, comunerosCierrePeriodo]);
 
   const tieneMiembros = directiva && (
     CARGOS_DIRECTIVA.some((c) => directiva[c.cargo]) || (directiva.vocales || []).length > 0
@@ -424,7 +435,7 @@ export default function PaginaDirectiva() {
             <div className="p-6">
               <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
                 <p className="text-sm text-orange-700">
-                  <span className="font-medium">Importante:</span> Esta acción cerrará el periodo actual y creará uno nuevo. Solo disponible en diciembre. Todos los aportes y movimientos deben estar consolidados.
+                  <span className="font-medium">Importante:</span> Esta acción cerrará el periodo actual y creará uno nuevo. Todos los aportes y movimientos deben estar consolidados. Los directivos actuales <span className="font-medium">pueden ser reelegidos</span> en el mismo o en diferente cargo.
                 </p>
               </div>
 
@@ -444,12 +455,12 @@ export default function PaginaDirectiva() {
                   <label className="block text-sm font-medium text-gray-700 mb-2 capitalize">Nuevo {nc.cargo} *</label>
                   <select value={nc.id_usuario} onChange={(e) => { const u = [...cargosNuevoPeriodo]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setCargosNuevoPeriodo(u); }} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                     <option value="">Seleccione un comunero</option>
-                    {todosComuneros.filter((c) => {
+                    {comunerosCierrePeriodo.filter((c) => {
                       if (String(c.id_usuario) === String(nc.id_usuario)) return true;
                       if (idsSelNuevoPeriodo.has(c.id_usuario)) return false;
                       return true;
                     }).map((c) => (
-                      <option key={c.id_usuario} value={c.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
+                      <option key={c.id_usuario} value={c.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ?  [] : ''}</option>
                     ))}
                   </select>
                 </div>
@@ -461,12 +472,14 @@ export default function PaginaDirectiva() {
                   <div key={idx} className="flex gap-2 mb-2">
                     <select value={v.id_usuario} onChange={(e) => { const u = [...vocalesNuevoPeriodo]; u[idx] = { ...u[idx], id_usuario: e.target.value }; setVocalesNuevoPeriodo(u); }} className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                       <option value="">Seleccione un vocal</option>
-                      {todosComuneros.filter((c) => {
+                      {comunerosCierrePeriodo.filter((c) => {
                         if (String(c.id_usuario) === String(v.id_usuario)) return true;
                         if (idsSelNuevoPeriodo.has(c.id_usuario)) return false;
+                        if (!c.sector) return true;
+                        if (sectoresOcupadosNuevoPeriodo.includes(c.sector.id_sector)) return false;
                         return true;
                       }).map((c) => (
-                        <option key={c.id_usuario} value={c.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ? ` [${c.sector.nombre_sector}]` : ''}</option>
+                        <option key={c.id_usuario} value={c.id_usuario}>{c.nombres} {c.apellidos} - {c.cedula}{c.sector ?  [] : ''}</option>
                       ))}
                     </select>
                     {vocalesNuevoPeriodo.length > 1 && idx === vocalesNuevoPeriodo.length - 1 && v.id_usuario === '' && (
@@ -487,7 +500,7 @@ export default function PaginaDirectiva() {
         </div>
       )}
 
-      {/* Historial */}
+            {/* Historial */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">Historial de Periodos</h3>
         {historial.length === 0 ? <p className="text-gray-500">No hay periodos registrados</p> : (
