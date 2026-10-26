@@ -336,11 +336,19 @@ const servicioReporteEconomico = {
     };
 
     for (const a of pendientesAportes) {
-      const monto = esDinero(a) ? Number(a.monto || 0) : 0;
-      addPendiente(a.comunero, 'aporte', `${a.motivo_aporte?.descripcion || 'Aporte'}`, monto);
+      // Si el registro pendiente no tiene monto propio, se usa el monto_base del motivo de aporte
+      const montoRegistro = a.monto != null ? Number(a.monto) : null;
+      const montoBase = a.motivo_aporte?.monto_base != null ? Number(a.motivo_aporte.monto_base) : 0;
+      // Los registros pendientes no tienen tipo_contribucion asignado aun; se asume 'dinero' por defecto
+      const esDineroODefault = (a.tipo_contribucion || 'dinero').toLowerCase() === 'dinero';
+      const monto = esDineroODefault ? (montoRegistro ?? montoBase) : 0;
+      addPendiente(a.comunero, 'aporte', a.motivo_aporte?.descripcion || 'Aporte', monto);
     }
     for (const m of pendientesMultas) {
-      addPendiente(m.t_comuneros, 'multa', `${m.t_tipos_multa?.nombre_tipo_multa || 'Multa'}`, Number(m.monto));
+      // Combinar tipo + motivo especifico para mayor claridad en el informe
+      const tipoMulta = m.t_tipos_multa?.nombre_tipo_multa || 'Multa';
+      const motivoDetalle = m.motivo ? (tipoMulta + ': ' + m.motivo) : tipoMulta;
+      addPendiente(m.t_comuneros, 'multa', motivoDetalle, Number(m.monto));
     }
 
     const cuentasPorCobrarList = Object.values(cuentasPorCobrar).map((s) => ({
