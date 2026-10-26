@@ -9,6 +9,10 @@ const servicioParametros = {
     return prisma.parametroSistema.findUnique({ where: { clave } });
   },
 
+  async obtenerById(id) {
+    return prisma.parametroSistema.findUnique({ where: { id_parametro: parseInt(id) } });
+  },
+
   async actualizar(id, valor) {
     return prisma.parametroSistema.update({
       where: { id_parametro: parseInt(id) },

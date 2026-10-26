@@ -77,13 +77,19 @@ const servicioDirectiva = {
     };
   },
 
-  // Retorna comuneros CON usuario que NO son directivos activos actualmente
-  // Si sectorId se provee, filtra solo comuneros de ese sector
-  async listarCandidatosReemplazo(sectorId) {
-    const idsDirectivosActivos = await prisma.directiva.findMany({
-      where: { activo: true },
-      select: { id_usuario: true },
-    }).then((rows) => rows.map((r) => r.id_usuario));
+  // Retorna comuneros con usuario activo para asignar cargos.
+  // incluirDirectivos=false (reemplazo individual): excluye directivos activos.
+  // incluirDirectivos=true  (cierre de periodo):    incluye todos, incluso directivos
+  //   que pueden ser reelegidos en el mismo o diferente cargo.
+  // Si sectorId se provee, filtra solo comuneros de ese sector.
+  async listarCandidatosReemplazo(sectorId, incluirDirectivos = false) {
+    let idsDirectivosActivos = [];
+    if (!incluirDirectivos) {
+      idsDirectivosActivos = await prisma.directiva.findMany({
+        where: { activo: true },
+        select: { id_usuario: true },
+      }).then((rows) => rows.map((r) => r.id_usuario));
+    }
 
     const where = { usuario: { isNot: null } };
     if (sectorId) where.id_sector = parseInt(sectorId);
@@ -138,7 +144,7 @@ const servicioDirectiva = {
 
       // Si motivo es renuncia_voluntaria o decision_comunidad → generar multa
       if (motivo === 'renuncia_voluntaria' || motivo === 'decision_comunidad') {
-        const monto = await servicioParametros.obtenerNumero('multa_incumplimiento_directivo', 10);
+        const monto = await servicioParametros.obtenerNumero('multa.valor_incumplimiento_directivo', 10);
         const tipoMulta = await tx.t_tipos_multa.findFirst({
           where: { nombre_tipo_multa: { contains: 'incumplimiento', mode: 'insensitive' } },
         });
@@ -222,9 +228,21 @@ const servicioDirectiva = {
 
   async cerrarPeriodoAdministrativo(nuevosCargos, usuarioActualId, fechaInicio, fechaFin) {
     const ahora = new Date();
-    const mesActual = ahora.getMonth();
-    if (mesActual !== 11) {
-      throw new Error('Solo se puede cerrar el periodo administrativo en el mes de diciembre');
+
+    // Leer mes y dia de cierre desde parametros del sistema (defecto: diciembre dia 1)
+    const mesPermitido = await servicioParametros.obtenerNumero('directiva.mes_cierre', 12); // 1-12
+    const diaPermitido = await servicioParametros.obtenerNumero('directiva.dia_cierre', 1);  // 1-31
+    const mesActual = ahora.getMonth() + 1; // convertir de 0-11 a 1-12
+    const diaActual = ahora.getDate();
+
+    const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const nombreMes = MESES_ES[(mesPermitido - 1)] || ('mes ' + mesPermitido);
+
+    if (mesActual !== mesPermitido) {
+      throw new Error('El cierre del periodo administrativo solo esta habilitado en ' + nombreMes + '. Verifique los Parametros del Sistema.');
+    }
+    if (diaActual < diaPermitido) {
+      throw new Error('El cierre del periodo administrativo se habilita a partir del dia ' + diaPermitido + ' de ' + nombreMes + '. Hoy es dia ' + diaActual + '.');
     }
 
     // Verificar consolidaciones pendientes

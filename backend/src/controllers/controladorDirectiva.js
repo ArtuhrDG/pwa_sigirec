@@ -13,7 +13,9 @@ const controladorDirectiva = {
   async listarCandidatosReemplazo(req, res) {
     try {
       const sectorId = req.query.id_sector || null;
-      const candidatos = await servicioDirectiva.listarCandidatosReemplazo(sectorId);
+      // incluir_directivos=true en cierre de periodo: directivos salientes pueden ser reelegidos
+      const incluirDirectivos = req.query.incluir_directivos === 'true';
+      const candidatos = await servicioDirectiva.listarCandidatosReemplazo(sectorId, incluirDirectivos);
       res.json({ ok: true, datos: candidatos });
     } catch (error) {
       res.status(500).json({ ok: false, mensaje: 'Error al obtener candidatos' });
