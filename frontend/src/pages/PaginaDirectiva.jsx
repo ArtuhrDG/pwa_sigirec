@@ -46,6 +46,7 @@ export default function PaginaDirectiva() {
   const [vocalesNuevoPeriodo, setVocalesNuevoPeriodo] = useState([{ id_usuario: '' }]);
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaFin, setFechaFin] = useState('');
+  const [comunerosCierrePeriodo, setComunerosCierrePeriodo] = useState([]);
 
   const cargarDatos = async () => {
     try {
