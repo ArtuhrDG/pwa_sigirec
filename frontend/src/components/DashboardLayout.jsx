@@ -30,7 +30,22 @@ const NOMBRES_PAGINA = {
 export default function DashboardLayout() {
   const [perfilAbierto, setPerfilAbierto] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const [periodoSeleccionado, setPeriodoSeleccionado] = useState(null);
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState(() => {
+    try {
+      const guardado = sessionStorage.getItem('sigirec_periodo_seleccionado');
+      return guardado ? JSON.parse(guardado) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const handleCambioPeriodo = (periodo) => {
+    setPeriodoSeleccionado(periodo);
+    try {
+      if (periodo) sessionStorage.setItem('sigirec_periodo_seleccionado', JSON.stringify(periodo));
+      else sessionStorage.removeItem('sigirec_periodo_seleccionado');
+    } catch { /* silent */ }
+  };
   const menuRef = useRef(null);
   const usuario = useAuthStore((s) => s.usuario);
   const navigate = useNavigate();
@@ -77,7 +92,7 @@ export default function DashboardLayout() {
             </h1>
 
             <div className="hidden md:flex items-center">
-              <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={setPeriodoSeleccionado} />
+              <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={handleCambioPeriodo} />
             </div>
 
             {/* Notificaciones */}
@@ -125,7 +140,7 @@ export default function DashboardLayout() {
 
           {/* Selector de periodo en mobile — fila secundaria */}
           <div className="md:hidden px-4 pb-2 flex items-center gap-2 border-t border-gray-100 pt-2">
-            <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={setPeriodoSeleccionado} />
+            <SelectorPeriodo label="Período" value={periodoSeleccionado} onChange={handleCambioPeriodo} />
           </div>
         </header>
 

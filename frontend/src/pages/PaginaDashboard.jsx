@@ -75,11 +75,14 @@ export default function PaginaDashboard() {
 
   const params = useMemo(() => {
     const p = {};
+    if (periodoSeleccionado?.id_periodo_gestion) {
+      p.id_periodo_gestion = periodoSeleccionado.id_periodo_gestion;
+    }
     if (fechaInicio) p.fecha_inicio = fechaInicio;
     if (fechaFin) p.fecha_fin = fechaFin;
     if (naturaleza !== 'todas') p.naturaleza = naturaleza;
     return p;
-  }, [fechaInicio, fechaFin, naturaleza]);
+  }, [fechaInicio, fechaFin, naturaleza, periodoSeleccionado]);
 
   const cargarDatos = useCallback(async () => {
     try {

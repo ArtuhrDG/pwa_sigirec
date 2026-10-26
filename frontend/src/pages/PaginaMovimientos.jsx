@@ -68,6 +68,12 @@ export default function PaginaMovimientos() {
   const [filtroFechaDesde, setFiltroFechaDesde] = useState('');
   const [filtroFechaHasta, setFiltroFechaHasta] = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaDebounced, setBusquedaDebounced] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBusquedaDebounced(busqueda), 500);
+    return () => clearTimeout(timer);
+  }, [busqueda]);
 
   const [modal, setModal] = useState(null);
   const [editando, setEditando] = useState(null);
@@ -90,17 +96,22 @@ export default function PaginaMovimientos() {
     }
   }, [naturalezaMov, form.monto, resumen, editando]);
 
-  const paramsFiltro = {};
-  if (periodoSeleccionado?.id_periodo_gestion) {
-    paramsFiltro.id_periodo_gestion = periodoSeleccionado.id_periodo_gestion;
-  }
-  if (filtroTipo) paramsFiltro.tipo = filtroTipo;
-  if (filtroIdTipo) paramsFiltro.id_tipo_movimiento = filtroIdTipo;
-  if (filtroFechaDesde) paramsFiltro.fecha_desde = filtroFechaDesde;
-  if (filtroFechaHasta) paramsFiltro.fecha_hasta = filtroFechaHasta;
-  if (busqueda) paramsFiltro.busqueda = busqueda;
+  const paramsFiltro = useMemo(() => {
+    const p = {};
+    if (periodoSeleccionado?.id_periodo_gestion) {
+      p.id_periodo_gestion = periodoSeleccionado.id_periodo_gestion;
+    }
+    if (filtroTipo) p.tipo = filtroTipo;
+    if (filtroIdTipo) p.id_tipo_movimiento = filtroIdTipo;
+    if (filtroFechaDesde) p.fecha_desde = filtroFechaDesde;
+    if (filtroFechaHasta) p.fecha_hasta = filtroFechaHasta;
+    if (busquedaDebounced) p.busqueda = busquedaDebounced;
+    return p;
+  }, [periodoSeleccionado, filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busquedaDebounced]);
 
-  const cacheKey = `movimientos_${periodoSeleccionado?.id_periodo_gestion || 'active'}_${filtroTipo}_${filtroIdTipo}_${filtroFechaDesde}_${filtroFechaHasta}_${busqueda}`;
+  const cacheKey = useMemo(() => {
+    return `movimientos_${periodoSeleccionado?.id_periodo_gestion || 'active'}_${filtroTipo}_${filtroIdTipo}_${filtroFechaDesde}_${filtroFechaHasta}_${busquedaDebounced}`;
+  }, [periodoSeleccionado, filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busquedaDebounced]);
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -142,14 +153,11 @@ export default function PaginaMovimientos() {
     } finally {
       setLoading(false);
     }
-  }, [filtroTipo, filtroIdTipo, filtroFechaDesde, filtroFechaHasta, busqueda, cacheKey, limpiarIndicadorCache, setDatosDesdeCache, periodoSeleccionado]);
+  }, [paramsFiltro, cacheKey, limpiarIndicadorCache, setDatosDesdeCache]);
 
   useEffect(() => {
-    const timeout = setTimeout(() => cargarDatos(), 500);
-    return () => clearTimeout(timeout);
-  }, [busqueda]);
-
-  useEffect(() => { cargarDatos(); }, [filtroTipo, filtroFechaDesde, filtroFechaHasta, cargarDatos]);
+    cargarDatos();
+  }, [cargarDatos]);
 
 
 
