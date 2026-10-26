@@ -247,7 +247,11 @@ const servicioDirectiva = {
 
     // Verificar consolidaciones pendientes
     const periodo = await prisma.periodoGestion.findFirst({ where: { estado: 'activo' } });
+    let saldoFinal = 0;
+    let anioPeriodoCerrado = null;
+
     if (periodo) {
+      anioPeriodoCerrado = periodo.anio;
       const aportesSinConsolidar = await prisma.registroAporte.count({
         where: { estado: 'pagado', consolidado: false },
       });
@@ -271,13 +275,24 @@ const servicioDirectiva = {
           _sum: { monto: true },
         }),
       ]);
-      const saldoFinal = Number(totalIngresos._sum.monto || 0) - Number(totalGastos._sum.monto || 0);
+      saldoFinal = Number(totalIngresos._sum.monto || 0) - Number(totalGastos._sum.monto || 0);
+    }
 
-      const miembrosActuales = await prisma.directiva.findMany({
-        where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
-      });
+    // Definir fechas y año del nuevo periodo
+    const nuevoAnio = fechaInicio ? new Date(fechaInicio).getFullYear() : (periodo ? periodo.anio + 1 : ahora.getFullYear() + 1);
+    const inicio = fechaInicio ? new Date(fechaInicio) : new Date(nuevoAnio, 0, 1);
+    const fin = fechaFin ? new Date(fechaFin) : new Date(nuevoAnio, 11, 31);
+    const saldoInicialNuevo = saldoFinal > 0 ? saldoFinal : 0;
 
-      await prisma.$transaction(async (tx) => {
+    const miembrosActuales = periodo ? await prisma.directiva.findMany({
+      where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
+    }) : [];
+
+    const usuariosAsignados = new Set();
+    const creados = [];
+
+    await prisma.$transaction(async (tx) => {
+      if (periodo) {
         await tx.directiva.updateMany({
           where: { id_periodo_gestion: periodo.id_periodo_gestion, activo: true },
           data: { activo: false, fecha_finalizacion: new Date(), motivo_finalizacion: 'Cierre de periodo administrativo', finalizado_por: usuarioActualId },
@@ -289,45 +304,64 @@ const servicioDirectiva = {
           where: { id_periodo_gestion: periodo.id_periodo_gestion },
           data: { estado: 'cerrado', saldo_final: saldoFinal, cerrado_por: usuarioActualId },
         });
-      });
-    }
+      }
 
-    // Crear nuevo periodo
-    const inicio = fechaInicio ? new Date(fechaInicio) : new Date(ahora.getFullYear() + 1, 0, 1);
-    const fin = fechaFin ? new Date(fechaFin) : new Date(ahora.getFullYear() + 1, 11, 31);
-    const nuevoAnio = inicio.getFullYear();
-    const nuevoPeriodo = await prisma.periodoGestion.create({
-      data: {
-        anio: nuevoAnio,
-        fecha_inicio: inicio,
-        fecha_fin: fin,
-        saldo_inicial: 0,
-        estado: 'activo',
-      },
-    });
-
-    // Asignar nuevos directivos
-    const usuariosAsignados = new Set();
-    const creados = [];
-    for (const nc of nuevosCargos) {
-      if (!nc.id_usuario) continue;
-      const idUsuario = parseInt(nc.id_usuario);
-      const d = await prisma.directiva.create({
+      const nuevoPeriodo = await tx.periodoGestion.create({
         data: {
-          id_periodo_gestion: nuevoPeriodo.id_periodo_gestion,
-          id_usuario: idUsuario,
-          cargo: nc.cargo,
-          activo: true,
+          anio: nuevoAnio,
+          fecha_inicio: inicio,
+          fecha_fin: fin,
+          saldo_inicial: saldoInicialNuevo,
+          estado: 'activo',
         },
       });
-      creados.push(d);
-      usuariosAsignados.add(idUsuario);
-    }
+
+      // Pasar como primer ingreso el saldo del periodo anterior
+      if (saldoInicialNuevo > 0) {
+        let tipoIngreso = await tx.tipoMovimiento.findFirst({
+          where: { nombre_tipo_movimiento: { contains: 'Saldo Inicial', mode: 'insensitive' } },
+        });
+        if (!tipoIngreso) {
+          tipoIngreso = await tx.tipoMovimiento.findFirst({
+            where: { naturaleza: { contains: 'ingreso', mode: 'insensitive' } },
+          });
+        }
+        if (tipoIngreso) {
+          await tx.movimiento.create({
+            data: {
+              id_tipo_movimiento: tipoIngreso.id_tipo_movimiento,
+              id_periodo_gestion: nuevoPeriodo.id_periodo_gestion,
+              monto: saldoInicialNuevo,
+              detalle: `Saldo inicial del periodo ${nuevoAnio}${anioPeriodoCerrado ? ` (cierre de ${anioPeriodoCerrado})` : ''}`,
+              fecha_movimiento: inicio,
+              registrado_por: usuarioActualId || 1,
+            },
+          });
+        }
+      }
+
+      // Asignar nuevos directivos
+      for (const nc of nuevosCargos) {
+        if (!nc.id_usuario) continue;
+        const idUsuario = parseInt(nc.id_usuario);
+        const d = await tx.directiva.create({
+          data: {
+            id_periodo_gestion: nuevoPeriodo.id_periodo_gestion,
+            id_usuario: idUsuario,
+            cargo: nc.cargo,
+            activo: true,
+          },
+        });
+        creados.push(d);
+        usuariosAsignados.add(idUsuario);
+      }
+    });
+
     for (const idUsuario of usuariosAsignados) {
       await _asignarDirectivo(idUsuario, prisma);
     }
 
-    return { mensaje: `Periodo ${nuevoAnio} creado exitosamente con nueva directiva`, miembros: creados.length, periodo: nuevoAnio };
+    return { mensaje: `Periodo ${nuevoAnio} creado exitosamente con nueva directiva`, miembros: creados.length, periodo: nuevoAnio, saldo_inicial: saldoInicialNuevo };
   },
 
   async cerrarPeriodo(usuarioActualId) {

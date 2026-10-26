@@ -37,9 +37,14 @@ async function asegurarMovimientoSaldoInicial(periodo) {
   });
 
   if (!exist) {
-    const tipoIngreso = await prisma.tipoMovimiento.findFirst({
-      where: { naturaleza: { contains: 'ingreso', mode: 'insensitive' } }
+    let tipoIngreso = await prisma.tipoMovimiento.findFirst({
+      where: { nombre_tipo_movimiento: { contains: 'Saldo Inicial', mode: 'insensitive' } }
     });
+    if (!tipoIngreso) {
+      tipoIngreso = await prisma.tipoMovimiento.findFirst({
+        where: { naturaleza: { contains: 'ingreso', mode: 'insensitive' } }
+      });
+    }
     if (tipoIngreso) {
       await prisma.movimiento.create({
         data: {
